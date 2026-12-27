@@ -1,6 +1,7 @@
 """Niğde + Bor için Overture Maps açık verisini indirip docs/veri altına yazar.
 
 Kurulum: pip install duckdb      Çalıştırma: python3 araclar/veri_indir.py
+Ardından araclar/anit_modelle.py çalıştırılmalı.
 """
 import json
 import math

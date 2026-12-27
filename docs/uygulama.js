@@ -8,11 +8,13 @@ const GUNDUZ = {
   zemin: '#eee8dd', yesil: '#cbd9b0', tarla: '#e6dfc4', su: '#9cc4d6', yol: '#ffffff', ana: '#f6d9a2', kenar: '#cfc4b3',
   yaya: '#cdb79c', yazi: '#443c35', hale: '#fffaf2', alcak: '#e2cfb7', orta: '#d3ae8c', yuksek: '#b9805f',
   bilinen: '#a8552f', bilinmeyen: '#ddd8cf', foto: '#176b87', gok: '#9fc6e2', ufuk: '#f3eadc', isik: '#ffffff', siddet: 0.4, golge: '#6b5f4c',
+  anit: { tas: '#dcb878', acik: '#ecd9b0', koyu: '#a98a58', golge: '#6d5436', kubbe: '#7fa18e', kursun: '#98a3ab', alem: '#c9992e', kadran: '#fbfaf5' },
 };
 const GECE = {
   zemin: '#1a2030', yesil: '#1e2f2d', tarla: '#212738', su: '#17364f', yol: '#46506c', ana: '#a37a4a', kenar: '#111623',
   yaya: '#3b435a', yazi: '#e4e0d8', hale: '#141926', alcak: '#3d465f', orta: '#58607c', yuksek: '#8a7f8c',
   bilinen: '#f0a066', bilinmeyen: '#343c52', foto: '#6cc6e4', gok: '#0c1120', ufuk: '#29304a', isik: '#b9c6ff', siddet: 0.3, golge: '#05070d',
+  anit: { tas: '#d79a4e', acik: '#efc27c', koyu: '#8a6136', golge: '#4a3322', kubbe: '#5f8f86', kursun: '#7384a0', alem: '#ffd36b', kadran: '#fff6d8' },
 };
 
 let gece = false;
@@ -22,6 +24,8 @@ const renk = () => (gece ? GECE : GUNDUZ);
 const binaRengi = (r) => (vurgula
   ? ['case', ['==', ['get', 'k'], 1], r.bilinen, r.bilinmeyen]
   : ['interpolate', ['linear'], ['get', 'h'], 3, r.alcak, 12, r.orta, 30, r.yuksek]);
+
+const anitRengi = (r) => ['match', ['get', 'r'], ...Object.entries(r.anit).flat(), r.anit.tas];
 
 const isik = (r) => ({ anchor: 'map', position: [1.4, 215, 45], color: r.isik, intensity: r.siddet });
 const gok = (r) => ({
@@ -56,6 +60,8 @@ function stil() {
         type: 'geojson', data: 'veri/binalar.geojson', generateId: true, tolerance: 0.1,
         attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft',
       },
+      // Kale ve camiler: araclar/anit_modelle.py üretir
+      anit: { type: 'geojson', data: 'veri/anitlar.geojson', tolerance: 0 },
       foto: {
         type: 'vector', tiles: ['https://api.panoramax.xyz/api/map/{z}/{x}/{y}.mvt'], minzoom: 0, maxzoom: 15,
         attribution: '<a href="https://panoramax.fr">Panoramax</a>',
@@ -77,11 +83,20 @@ function stil() {
       { id: 'foto-hat', type: 'line', source: 'foto', 'source-layer': 'sequences', minzoom: 11, paint: { 'line-color': r.foto, 'line-width': 3 } },
       { id: 'foto-nokta', type: 'circle', source: 'foto', 'source-layer': 'pictures', minzoom: 13, paint: { 'circle-color': r.foto, 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
       {
-        id: 'binalar', type: 'fill-extrusion', source: 'bina', minzoom: 13,
+        id: 'binalar', type: 'fill-extrusion', source: 'bina', minzoom: 13, filter: ['!', ['has', 'm']],
         paint: {
           'fill-extrusion-color': binaRengi(r),
           'fill-extrusion-height': ['get', 'h'],
           'fill-extrusion-vertical-gradient': true,
+        },
+      },
+      {
+        id: 'anitlar', type: 'fill-extrusion', source: 'anit', minzoom: 13,
+        paint: {
+          'fill-extrusion-color': anitRengi(r),
+          'fill-extrusion-base': ['get', 'b'],
+          'fill-extrusion-height': ['get', 'h'],
+          'fill-extrusion-vertical-gradient': false,
         },
       },
       osm('yol-adi', 'symbol', 'transportation_name', { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'text-field': ad, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 19, 16] }, paint: yazi }),
@@ -160,6 +175,16 @@ function fotoOgesi(boyutlar, alt) {
   return img;
 }
 
+function anitKarti(p) {
+  kart(
+    oge('h2', p.ad || 'Cami'),
+    oge('p', p.kaynak
+      ? 'Fotoğraflara ve yayımlanmış bilgilere göre yapılmış yaklaşık model.'
+      : 'Temsili model: kubbe ve minare gerçeğinden farklı olabilir.', { className: 'soluk' }),
+    p.kaynak && bag('Yapı hakkında bilgi (Kültür ve Turizm Bakanlığı)', p.kaynak),
+  );
+}
+
 async function fotoKarti(id) {
   kart(oge('h2', 'Sokak fotoğrafı'), oge('p', 'Yükleniyor…'));
   try {
@@ -184,11 +209,12 @@ harita.on('click', (e) => {
   const kutu = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
   const foto = harita.queryRenderedFeatures(kutu, { layers: ['foto-nokta'] })[0];
   if (foto) return fotoKarti(foto.properties.id);
-  const bina = harita.queryRenderedFeatures(e.point, { layers: ['binalar'] })[0];
-  if (bina) return binaKarti(bina.properties, e.lngLat);
+  const yapi = harita.queryRenderedFeatures(e.point, { layers: ['anitlar', 'binalar'] })[0];
+  if (yapi?.layer.id === 'anitlar') return anitKarti(yapi.properties);
+  if (yapi) return binaKarti(yapi.properties, e.lngLat);
   $('kart').hidden = true;
 });
-for (const k of ['binalar', 'foto-nokta']) {
+for (const k of ['binalar', 'anitlar', 'foto-nokta']) {
   harita.on('mouseenter', k, () => { harita.getCanvas().style.cursor = 'pointer'; });
   harita.on('mouseleave', k, () => { harita.getCanvas().style.cursor = ''; });
 }
