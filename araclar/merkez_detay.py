@@ -1,13 +1,22 @@
-"""Niğde merkezindeki binalar için çatı, cephe, ağaç ve gölge verisi üretir (görünüm temsilidir).
+"""Niğde merkezindeki binalar için çatı, cephe, ağaç ve gölge verisi üretir.
 
-Kurulum: pip install duckdb pillow shapely      Çalıştırma: python3 araclar/merkez_detay.py
+Büyük binaların çatı rengi Sentinel-2 uydusundan, ağaçlar Meta/WRI ağaç boyu haritasından gelir; gerisi temsilidir.
+
+Kurulum: pip install duckdb pillow shapely rasterio      Çalıştırma: python3 araclar/merkez_detay.py
 anit_modelle.py'den sonra çalıştırılmalı; ayrıntılı binaları binalar.geojson'da "d" ile işaretler.
 Uzunluklar desimetre, konumlar O noktasına göre (doğu, kuzey).
 """
 import json
 import math
 import random
+import statistics
+import urllib.request
 
+import numpy as np
+import rasterio
+from rasterio.warp import transform_bounds
+from rasterio.warp import transform as izdusum
+from rasterio.windows import from_bounds
 from shapely import STRtree, force_2d, transform
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box, shape
 from shapely.ops import unary_union
@@ -20,6 +29,77 @@ GENISLIK = {"motorway": 16, "trunk": 14, "primary": 13, "secondary": 12, "tertia
             "unclassified": 7, "living_street": 6, "service": 5, "pedestrian": 6}
 GUNES = math.radians(35)  # gölgenin düştüğü yön (kuzeydoğu); haritadaki ışıkla aynı
 KIREMIT, SAC, DUZ = 0, 1, 2
+RENK_ALANI = 300  # m²; Sentinel-2 pikseli 10 m, daha küçük çatılarda komşular karışır
+STAC = "https://earth-search.aws.element84.com/v1/search"
+AGAC_BOYU = "https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float/chm/122110203.tif"
+
+
+class Goruntu:
+    """Uzaktaki bir rasterin merkez alanını kaplayan parçası."""
+
+    def __init__(self, url):
+        with rasterio.open(url) as d:
+            p = from_bounds(*transform_bounds("EPSG:4326", d.crs, BATI, GUNEY, DOGU, KUZEY), d.transform)
+            p = p.round_offsets().round_lengths()
+            self.v, self.crs, self.donusum = d.read(window=p).astype(float), d.crs, d.window_transform(p)
+
+    def piksel(self, noktalar):
+        """Yerel metre noktalarının (sütun, satır) kesirli konumu."""
+        lon, lat = zip(*(derece(p) for p in noktalar))
+        x, y = izdusum("EPSG:4326", self.crs, lon, lat)
+        t = ~self.donusum
+        return [t * k for k in zip(x, y)]
+
+    def konum(self, sutun, satir):
+        lon, lat = izdusum(self.crs, "EPSG:4326", *zip(*(self.donusum * (a + 0.5, b + 0.5) for a, b in zip(sutun, satir))))
+        return [metre(k) for k in zip(lon, lat)]
+
+
+def uydu(yil):
+    """Son yazın en bulutsuz görüntülerinin piksel piksel ortancası."""
+    istek = {"collections": ["sentinel-2-l2a"], "limit": 12,
+             "intersects": {"type": "Point", "coordinates": list(O)},
+             "query": {"eo:cloud_cover": {"lt": 1}},
+             "datetime": f"{yil}-06-15T00:00:00Z/{yil}-09-20T00:00:00Z"}
+    q = urllib.request.Request(STAC, json.dumps(istek).encode(), {"content-type": "application/json", "User-Agent": "nigde-harita"})
+    adres = {f["assets"]["visual"]["href"] for f in json.load(urllib.request.urlopen(q, timeout=40))["features"]}
+    adres = sorted(a for a in adres if "_36SXH_" in a)[:7]  # aynı karo: pikseller üst üste gelir
+    hepsi = [Goruntu(a) for a in adres]
+    g = hepsi[0]
+    g.v = np.median([h.v for h in hepsi], axis=0)
+    print(len(hepsi), "uydu görüntüsü birleştirildi")
+    return g
+
+
+def cati_rengi(g, p):
+    """Çatının içine düşen noktaların ortalama rengi; kenar payı komşu renkleri azaltır."""
+    ic = p.buffer(-3)
+    if ic.is_empty:
+        ic = p
+    x0, y0, x1, y1 = ic.bounds
+    n = [(x, y) for x in np.arange(x0 + 0.5, x1, 2) for y in np.arange(y0 + 0.5, y1, 2) if ic.contains(Point(x, y))]
+    n = n or [ic.representative_point().coords[0]]
+    k = [g.v[:, min(max(int(b), 0), g.v.shape[1] - 1), min(max(int(a), 0), g.v.shape[2] - 1)] for a, b in g.piksel(n)]
+    return [float(v) for v in np.mean(k, axis=0)]
+
+
+def cati_tipi(renk, dik):
+    r, _, b = renk
+    if r > b * 1.28 and dik:
+        return KIREMIT
+    # Açık ya da mavi-gri geniş çatılar çoğunlukla sac; dik köşeli değilse düz çiz
+    return SAC if dik and (statistics.mean(renk) > 150 or b > r * 1.04) else DUZ
+
+
+def agac_tepeleri(g):
+    """Ağaç boyu haritasında yaklaşık 3,5 m çevresinin en yüksek noktaları = ağaç tepeleri."""
+    v = g.v[0]
+    r = 3
+    dolgu = np.pad(v, r)
+    enb = np.max([np.roll(dolgu, (i, j), (0, 1)) for i in range(-r, r + 1) for j in range(-r, r + 1)
+                  if i * i + j * j <= r * r + 1], axis=0)[r:-r, r:-r]
+    satir, sutun = np.nonzero((v == enb) & (v >= 2.5))
+    return [(k, float(v[a, b])) for k, a, b in zip(g.konum(sutun, satir), satir, sutun)]
 
 
 def yerel(g):
@@ -88,7 +168,7 @@ def main():
     alan = box(*metre((BATI, GUNEY)), *metre((DOGU, KUZEY)))
     surum = json.loads((VERI / "bilgi.json").read_text())["surum"]
     yol_ham = sorgu(surum, "transportation", "segment", "class as tur, subtype")
-    ortu_ham = sorgu(surum, "base", "land_use", "class as tur, subtype")
+    goruntu = uydu(surum[:4])
     agac_ham = sorgu(surum, "base", "land", "class as tur, subtype")
 
     yollar = []
@@ -98,7 +178,7 @@ def main():
             if g.intersects(alan):
                 yollar.append((g, GENISLIK[s["tur"]]))
     yol_agaci = STRtree([g for g, _ in yollar])
-    yol_alani = unary_union([g.buffer(w / 2) for g, w in yollar])
+    yol_ortasi = unary_union([g.buffer(w / 4) for g, w in yollar])
 
     mekan = [Point(metre(k[2:4])) for k in json.loads((VERI / "arama.json").read_text(encoding="utf-8"))
              if k[1] not in ("yol", "bina")]
@@ -120,7 +200,6 @@ def main():
         golgeler.append(golge(p, min(oz["h"], 25) * 0.55))
         if oz.get("m"):
             continue
-        oz["d"] = 1
         p = Polygon(p.simplify(0.15).exterior)
         if not p.exterior.is_ccw:
             p = Polygon(list(p.exterior.coords)[::-1])
@@ -131,6 +210,14 @@ def main():
             cati = SAC if dik and rnd.random() < 0.6 else DUZ
         else:
             cati = KIREMIT if dik and rnd.random() < 0.86 else DUZ
+        renk = None
+        oz["d"] = 1
+        if a >= RENK_ALANI:
+            renk = cati_rengi(goruntu, p)
+            cati = cati_tipi(renk, dik)
+            # Uydu görüntüsü doygun ve parlak; çizimdeki ışıkla dengelensin
+            renk = [round(min(v * 0.92 + 8, 225)) for v in renk]
+            oz["d"] = 2
         # Yola bakan cephe: balkon ve vitrin oraya konur
         on, dukkan = -1, 0
         yakin = yol_agaci.query_nearest(p.centroid)
@@ -142,45 +229,29 @@ def main():
         if len(mekan_agaci.query(p.buffer(6), predicate="intersects")):
             dukkan = 1
         binalar.append([round(min(rakim(k) for k in h) * 10), round(oz["h"] * 10), cati, on, dukkan, rnd.randrange(1000),
-                        [round(v * 10) for k in h for v in k], dik if cati != DUZ else []])
+                        [round(v * 10) for k in h for v in k], dik if cati != DUZ else [], renk])
 
-    # Ağaçlar: parklarda sık, yol kenarı ve bahçelerde seyrek; haritada kayıtlı ağaçlar aynen
+    # Ağaçlar: uydudan ölçülen ağaç tepeleri ve OpenStreetMap'te kayıtlı ağaçlar
     engel = STRtree(tabanlar)
-    agaclar = []
+    agaclar, yerler = [], set()
 
-    def dene(x, y):
+    def dene(x, y, boy):
+        hucre = (round(x / 3), round(y / 3))
         n = Point(x, y)
-        if alan.contains(n) and not len(engel.query(n.buffer(2.2), predicate="intersects")) and not yol_alani.contains(n):
-            agaclar.append([round(x * 10), round(y * 10), round(rakim((x, y)) * 10), rnd.randrange(35, 85)])
+        if hucre in yerler or not alan.contains(n) or len(engel.query(n, predicate="within")):
+            return
+        # Yolun tam ortasına düşenler çoğunlukla konum kaymasıdır
+        if yol_ortasi.contains(n):
+            return
+        yerler.add(hucre)
+        agaclar.append([round(x * 10), round(y * 10), round(rakim((x, y)) * 10), round(boy * 10)])
 
     for s in agac_ham:
         if s["tur"] == "tree":
-            dene(*metre(json.loads(s["geo"])["coordinates"]))
+            dene(*metre(json.loads(s["geo"])["coordinates"]), 6)
     kayitli = len(agaclar)
-    yesil = [yerel(shape(json.loads(s["geo"]))) for s in ortu_ham if s["tur"] in ("park", "cemetery", "garden", "grass")]
-    for g in yesil:
-        if g.geom_type not in ("Polygon", "MultiPolygon") or not g.intersects(alan):
-            continue
-        x0, y0, x1, y1 = g.intersection(alan).bounds
-        for _ in range(int((x1 - x0) * (y1 - y0) / 75)):
-            n = Point(rnd.uniform(x0, x1), rnd.uniform(y0, y1))
-            if g.contains(n):
-                dene(n.x, n.y)
-    for g, w in yollar:
-        if w < 7:
-            continue
-        for hat in getattr(g, "geoms", [g]):
-            for yan in (-1, 1):
-                d = rnd.uniform(0, 14)
-                kenar = hat.parallel_offset(w / 2 + 1.4, "left" if yan > 0 else "right")
-                while kenar.length > d:
-                    if rnd.random() < 0.3:
-                        n = kenar.interpolate(d)
-                        dene(n.x, n.y)
-                    d += 14
-    x0, y0, x1, y1 = alan.bounds
-    for _ in range(int(alan.area / 2200)):
-        dene(rnd.uniform(x0, x1), rnd.uniform(y0, y1))
+    for (x, y), boy in agac_tepeleri(Goruntu(AGAC_BOYU)):
+        dene(x, y, min(boy, 22))
 
     def yaz(ad, v):
         y = VERI / ad
@@ -195,6 +266,7 @@ def main():
             [[round(v, 6) for v in derece(k)] for k in r.coords] for r in (g.exterior, *g.interiors)]}} for g in b.geoms]})
     yaz("binalar.geojson", veri)
     t = [b[2] for b in binalar]
+    print(sum(b[8] is not None for b in binalar), "çatının rengi uydudan")
     print(len(binalar), "bina; kiremit/sac/düz:", t.count(0), t.count(1), t.count(2), "; dükkânlı:",
           sum(b[4] for b in binalar), "; ağaç:", len(agaclar), "kayıtlı:", kayitli)
 

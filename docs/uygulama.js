@@ -67,7 +67,7 @@ function stil() {
         type: 'geojson', data: 'veri/binalar.geojson', generateId: true, tolerance: 0.1,
         attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft',
       },
-      golgeler: { type: 'geojson', data: 'veri/golgeler.geojson', tolerance: 0.1 },
+      golgeler: { type: 'geojson', data: 'veri/golgeler.geojson', tolerance: 0.1, attribution: 'Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI' },
       // Kale ve camiler: araclar/anit_modelle.py üretir
       anit: { type: 'geojson', data: 'veri/anitlar.geojson', tolerance: 0 },
       foto: {
@@ -196,7 +196,7 @@ function binaKarti(p, { lng, lat }) {
     oge('h2', p.ad || 'Bina'),
     oge('p', p.k ? `Yükseklik: ${yukseklik}${p.f ? ` (${p.f} kat)` : ''}` : `Yükseklik: yaklaşık ${yukseklik} (tahmin)`),
     oge('p', `Taban alanı: ${p.a.toLocaleString('tr')} m²`),
-    p.d && oge('p', 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
+    p.d && oge('p', p.d === 2 ? 'Çatı rengi uydu görüntüsünden alındı. Pencere, balkon ve cephe rengi temsilidir.' : 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
     !p.k && oge('p', 'Bu binanın kat sayısı açık veride yok. Biliyorsan OpenStreetMap’e ekleyebilirsin; veri yenilendiğinde burada da görünür.', { className: 'soluk' }),
     bag(p.k ? 'OpenStreetMap’te düzenle' : 'Kat sayısını ekle', osm),
   );

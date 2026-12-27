@@ -19,7 +19,7 @@ Repo herkese açık olmalı. **Settings → Pages → Deploy from a branch** alt
 OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra bu komutla haritaya gelir:
 
 ```bash
-pip install duckdb pillow shapely
+pip install duckdb pillow shapely rasterio
 python3 araclar/veri_indir.py
 python3 araclar/anit_modelle.py
 python3 araclar/merkez_detay.py
@@ -39,7 +39,13 @@ kubbe ve minareleri temsilidir.
 ## Ayrıntılı merkez
 
 Niğde merkezindeki binalar `docs/merkez.js` ile çatılı, pencereli ve balkonlu çizilir; verisini
-`araclar/merkez_detay.py` üretir. Bina yerleri gerçektir. Çatı tipi, renk, pencere, balkon ve ağaçların çoğu temsilidir.
+`araclar/merkez_detay.py` üretir. 
+
+- **Gerçek veriden:** bina yerleri, 300 m² üstü çatıların rengi (Sentinel-2, 2026 yazı) ve ağaçların yeri ile boyu
+  (Meta/WRI haritası; kaynak görüntüler 2016 tarihli olabilir, yeni dikilen ya da kesilen ağaçları göstermez).
+- **Temsili:** küçük binaların çatıları, cephe renkleri, pencereler, balkonlar ve tabelalar.
+
+
 Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değiştir.
 
 ## Kaynaklar
@@ -51,6 +57,8 @@ Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değ
 | Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
 | Arazi | Mapzen Terrain Tiles (AWS Open Data) | Kaynak gösterme |
+| Çatı renkleri | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
+| Ağaçlar | Meta ve World Resources Institute, High Resolution Canopy Height Maps (2024); kaynak görüntü © 2016 Maxar | CC BY 4.0 |
 | Sokak fotoğrafları | Panoramax | Fotoğrafa göre (kartta yazar) |
 
 Haritadaki kaynak yazıları lisans gereğidir, kaldırılmamalı.

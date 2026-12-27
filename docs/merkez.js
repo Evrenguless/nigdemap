@@ -1,4 +1,5 @@
-// Niğde merkezinin ayrıntılı çizimi: çatı, pencere, balkon ve ağaçlar. Cepheler temsilidir.
+// Niğde merkezinin ayrıntılı çizimi: çatı, pencere, balkon ve ağaçlar.
+// Büyük çatıların rengi ve ağaçların yeri uydu verisinden; cepheler temsilidir.
 // Veriyi araclar/merkez_detay.py üretir. Kendi WebGL2 katmanımız olarak MapLibre içinde çalışır.
 
 const KAT = 3.2;
@@ -67,14 +68,14 @@ function kirmaCati(g, [cx, cy, aci, l, w], z, tur, renk) {
   g.dortgen([[nokta(-L, -G, 0), 0, 0], [nokta(L, -G, 0), 0, 0], [nokta(L, G, 0), 0, 0], [nokta(-L, G, 0), 0, 0]], [0, 0, -1], 0, 0, TUR.duz, [150, 135, 118]);
 }
 
-function binaEkle(g, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler]) {
+function binaEkle(g, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduRengi]) {
   const h = [];
   for (let i = 0; i < duz.length; i += 2) h.push([duz[i] / 10, duz[i + 1] / 10]);
   const z = rakim / 10;
   const H = yuk / 10;
   const kat = Math.max(1, Math.round(H / KAT));
   const renk = CEPHE[tohum % CEPHE.length];
-  const catiRenk = cati === 1 ? [150, 158, 164] : CATI[tohum % CATI.length];
+  const catiRenk = uyduRengi ?? (cati === 1 ? [150, 158, 164] : CATI[tohum % CATI.length]);
   const korkuluk = cati === 2 ? 0.8 : 0;
   g.tohum = tohum;
   h.forEach((a, i) => {
@@ -107,7 +108,7 @@ function binaEkle(g, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler]) {
       }
     }
   });
-  const ilk = h.map((p) => g.kose([...p, z + H - 0.05], [0, 0, 1], p[0], p[1], 0, 0, TUR.dam, [188, 182, 172]));
+  const ilk = h.map((p) => g.kose([...p, z + H - 0.05], [0, 0, 1], p[0], p[1], 0, 0, TUR.dam, cati === 2 && uyduRengi ? uyduRengi : [188, 182, 172]));
   for (const i of ucgenle(h)) g.dizin.push(ilk[i]);
   for (const d of dikler) kirmaCati(g, d, z + H - 0.12, cati === 1 ? TUR.sac : TUR.kiremit, catiRenk);
 }
