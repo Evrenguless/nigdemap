@@ -241,6 +241,13 @@ harita.on('error', (e) => {
   else if (e.sourceId === 'osm') duyur('Yollar yüklenemedi. İnternet bağlantını kontrol et.');
 });
 
+// Arazi inmeden kamera oynatılırsa yükseklik sonradan değişir ve görünüm tepede takılı kalır; yollar da yürüyüş için gerekli
+const yuklendi = () => ['arazi', 'osm'].every((k) => harita.getSource(k) && harita.isSourceLoaded(k)) && harita.getCenterElevation() > 0;
+async function araziyiBekle() {
+  const son = performance.now() + 15000;
+  while (!yuklendi() && performance.now() < son) await new Promise((r) => { setTimeout(r, 150); });
+}
+
 /* ---- Bilgi kartı ---- */
 function kart(...parcalar) {
   $('icerik').replaceChildren(...parcalar.filter(Boolean));
@@ -410,9 +417,13 @@ const dizinYukle = () => (dizin ??= fetch('veri/arama.json')
   .then((d) => d.map((k) => [sade(k[0]), k]))
   .catch((h) => { dizin = undefined; throw h; }));
 
-function git(x, y) {
+let sonGidis = 0;
+async function git(x, y) {
   if (yuruyor) yuruyusuBitir();
   $('sonuc').hidden = true;
+  const bu = ++sonGidis;
+  await araziyiBekle();
+  if (bu !== sonGidis) return; // bu arada başka yer seçildi
   harita.flyTo({ center: [x, y], zoom: 17.5, pitch: 60, duration: 2200 });
   isaret.setLngLat([x, y]).addTo(harita);
 }
@@ -482,7 +493,7 @@ function yuruyusuBitir() {
   $('yon').hidden = true;
   harita.keyboard.enable();
 }
-$('yuru').onclick = () => {
+$('yuru').onclick = async () => {
   $('yuru').blur();
   if (yuruyor) {
     yuruyusuBitir();
@@ -494,6 +505,10 @@ $('yuru').onclick = () => {
   $('yuru').setAttribute('aria-pressed', true);
   $('yon').hidden = false;
   harita.keyboard.disable();
+  const bu = ++sonGidis;
+  if (!yuklendi()) duyur('Yollar yükleniyor, birazdan sokağa ineceksin.');
+  await araziyiBekle();
+  if (!yuruyor || bu !== sonGidis) return; // beklerken vazgeçildi
   // En yakın yolun üstünden başla, bina içinde kalma
   const o = harita.project(harita.getCenter());
   const yollar = harita.queryRenderedFeatures([[o.x - 150, o.y - 150], [o.x + 150, o.y + 150]], { layers: ['ara-yol', 'ana-yol'] });
