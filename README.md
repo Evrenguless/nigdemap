@@ -77,6 +77,7 @@ kartlarında da aynı bağlantılar var. Google'dan veri ya da görüntü alınm
 |---|---|---|
 | Harita motoru | MapLibre GL JS | BSD-3 |
 | Binalar | Overture Maps (OpenStreetMap, Microsoft) | ODbL |
+| Overture'ın yola değdiği için elediği binalar (yola taşan kenarı kırpılmış) | Microsoft Global ML Building Footprints (2014–2024 görüntüleri) | CDLA-Permissive 2.0 |
 | Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
 | Arazi | Mapterhorn (Copernicus GLO-30) | Kaynak gösterme |
