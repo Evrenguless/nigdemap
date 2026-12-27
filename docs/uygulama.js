@@ -210,12 +210,18 @@ function kutulariAyarla() {
 }
 const veriAl = (ad, tur) => fetch(`veri/${ad}`).then((y) => { if (!y.ok) throw new Error(`${ad}: ${y.status}`); return y[tur](); });
 const resimAl = async (ad) => createImageBitmap(await veriAl(ad, 'blob'), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+// Tek resimde alt alta duran doku karelerini ayırır
+async function dokulariAl() {
+  const r = await resimAl('dokular.webp');
+  const n = r.width;
+  return Promise.all(Array.from({ length: r.height / n }, (_, i) => createImageBitmap(r, 0, i * n, n, n, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
+}
 Promise.all([
   veriAl('merkez.json', 'json'), veriAl('zemin.json', 'json'), veriAl('zemin.bin', 'arrayBuffer'),
-  resimAl('yuzey1.webp'), resimAl('yuzey2.webp'), veriAl('anitlar.geojson', 'json'),
+  resimAl('yuzey1.webp'), resimAl('yuzey2.webp'), resimAl('parsel.webp'), dokulariAl(), veriAl('anitlar.geojson', 'json'),
   new Promise((bitti) => { harita.once('style.load', bitti); }),
-]).then(([veri, zeminBilgi, zeminBayt, y1, y2, anit]) => {
-  merkez = merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey: [y1, y2], anit: anit.features }, () => ({
+]).then(([veri, zeminBilgi, zeminBayt, y1, y2, y3, dokular, anit]) => {
+  merkez = merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey: [y1, y2, y3], dokular, anit: anit.features }, () => ({
     gece, gorunur: ayrintili(), pus: onaltilik(ufuk(renk())), zemin: uydu && !netUydu,
     foto: (uydu && netUydu && harita.getSource('uydu')?.tiles?.[0]) || '',
   }));
@@ -502,6 +508,8 @@ $('yuru').onclick = async () => {
   }
   yuruyor = true;
   document.body.classList.add('yuruyor');
+  // Kaynak yazısı yürüme düğmelerini örtmesin; (i) düğmesiyle yine açılır
+  document.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show');
   $('yuru').setAttribute('aria-pressed', true);
   $('yon').hidden = false;
   harita.keyboard.disable();

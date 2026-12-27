@@ -239,9 +239,25 @@ function gurultuDokusu(gl) {
   return d;
 }
 
-function suzgec(gl) {
+function suzgec(gl, hedef = gl.TEXTURE_2D) {
   const ek = gl.getExtension('EXT_texture_filter_anisotropic');
-  if (ek) gl.texParameteri(gl.TEXTURE_2D, ek.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  if (ek) gl.texParameteri(hedef, ek.TEXTURE_MAX_ANISOTROPY_EXT, matchMedia('(pointer: coarse)').matches ? 2 : 4);
+}
+
+// Alt alta dizili doku fotoğraflarını katmanlı dokuya yükler
+function dokuDizisi(gl, kareler) {
+  const d = gl.createTexture();
+  const n = kareler[0].width;
+  gl.bindTexture(gl.TEXTURE_2D_ARRAY, d);
+  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texStorage3D(gl.TEXTURE_2D_ARRAY, Math.log2(n) + 1, gl.RGBA8, n, n, kareler.length);
+  kareler.forEach((k, i) => gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, n, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, k));
+  gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+  gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  suzgec(gl, gl.TEXTURE_2D_ARRAY);
+  return d;
 }
 
 function yuzeyDokusu(gl, resim) {
@@ -261,8 +277,8 @@ function yuzeyDokusu(gl, resim) {
 
 /** Merkezin arazi ağı: yükseklik (m), renk ve yeşillik. */
 class Zemin {
-  constructor({ x0, y0, nx, ny, adim, olcek, cizgi }, bayt) {
-    Object.assign(this, { x0, y0, nx, ny, adim, olcek, cizgi });
+  constructor({ x0, y0, nx, ny, adim, olcek, cizgi, duvar }, bayt) {
+    Object.assign(this, { x0, y0, nx, ny, adim, olcek, cizgi, duvar });
     this.h = new Int16Array(bayt, 0, nx * ny);
     this.renk = new Uint8Array(bayt, nx * ny * 2);
   }
@@ -303,21 +319,41 @@ class Zemin {
     return [b, new Uint32Array(d)];
   }
 
-  // Yol çizgileri; köşe başına yer, yön, tür
+  // Yol çizgileri; köşe başına yer, yön, tür, köşe (-1..1)
   cizgiler() {
     const v = [];
     const d = [];
     for (const [cx, cy, aci, boy, en, tur] of this.cizgi) {
       const a = (aci * Math.PI) / 180;
       const [c, s, l, w] = [Math.cos(a), Math.sin(a), boy / 20, en / 20];
-      const n = v.length / 7;
+      const n = v.length / 9;
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         const [x, y] = [cx / 10 + c * l * i - s * w * j, cy / 10 + s * l * i + c * w * j];
-        v.push(x, y, this.yukseklik(x, y) + 0.01 + tur * 0.02, ...this.yon(x, y), tur);
+        v.push(x, y, this.yukseklik(x, y) + 0.01 + tur * 0.02, ...this.yon(x, y), tur, i, j);
       }
       d.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }
     return [new Float32Array(v), new Uint32Array(d)];
+  }
+}
+
+// Bahçe duvarları: arazinin eğimini izleyen ince kutular
+function duvarEkle(g, zemin) {
+  for (const [ax, ay, bx, by, boy, tur] of zemin.duvar) {
+    const [a, b] = [[ax / 10, ay / 10], [bx / 10, by / 10]];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    const n = [u[1], -u[0], 0];
+    const H = boy / 10;
+    const [za, zb] = [zemin.yukseklik(...a), zemin.yukseklik(...b)];
+    const kay = ((ax + ay) % 97) / 10;
+    const p = (q, z, y, h) => [q[0] + n[0] * 0.1 * y, q[1] + n[1] * 0.1 * y, z + h];
+    g.tohum = tur;
+    for (const y of [1, -1]) {
+      g.dortgen([[p(a, za, y, -0.6), kay, -0.6], [p(b, zb, y, -0.6), kay + l, -0.6], [p(b, zb, y, H), kay + l, H], [p(a, za, y, H), kay, H]], [n[0] * y, n[1] * y, 0], 0, 0, TUR.bahce, [200, 190, 170]);
+    }
+    g.dortgen([[p(a, za, 1.3, H), kay, H], [p(b, zb, 1.3, H), kay + l, H], [p(b, zb, -1.3, H), kay + l, H + 0.26], [p(a, za, -1.3, H), kay, H + 0.26]], [0, 0, 1], 0, 0, TUR.bahce, [200, 190, 170]);
+    g.dortgen([[p(a, za, 1, -0.6), 0, 0], [p(a, za, -1, -0.6), 0.2, 0], [p(a, za, -1, H), 0.2, H], [p(a, za, 1, H), 0, H]], [-u[0], -u[1], 0], 0, 0, TUR.bahce, [200, 190, 170]);
   }
 }
 
@@ -428,10 +464,10 @@ function tampon(gl, hedef, veri) {
 
 /**
  * Merkezin iki katmanı: [zemin, yapılar]. Zemin önce çizilir ve derinliğe yazmaz; yapılar arazinin derinliğine göre çizilir.
- * veri: merkez.json, zemin: Zemin, yuzey: iki resim, anit: anitlar.geojson özellikleri
+ * veri: merkez.json, zemin: Zemin, yuzey: üç resim, dokular: kare resimler, anit: anitlar.geojson özellikleri
  * durum(): { gece, gorunur, zemin, pus: [r,g,b], foto: karo adresi ya da '' } — her karede okunur.
  */
-export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, anit }, durum) {
+export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, dokular, anit }, durum) {
   const [lon, lat] = veri.o;
   const cos = Math.cos((lat * Math.PI) / 180);
   const zemin = new Zemin(zeminBilgi, zeminBayt);
@@ -456,7 +492,7 @@ export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, anit }, d
     const kareler = Math.min(dokunmatik ? 5 : 8, Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / KARE));
     G.fotoYap = () => (G.foto ??= new Foto(gl, kareler, () => m.triggerRepaint()));
     for (const [ad, vs, fs] of [['bina', BINA_VS, BINA_FS], ['agac', AGAC_VS, AGAC_FS], ['zemin', ZEMIN_VS, ZEMIN_FS],
-      ['cizgi', CIZGI_VS, CIZGI_FS], ['golgeBina', GOLGE_BINA_VS, GOLGE_FS], ['golgeAgac', GOLGE_AGAC_VS, GOLGE_FS]]) G[ad] = program(gl, vs, dokunmatik ? fs.replace('YUMUSAK 1', 'YUMUSAK 0') : fs); // telefonda gölge kenarı daha ucuz
+      ['cizgi', CIZGI_VS, CIZGI_FS], ['golgeBina', GOLGE_BINA_VS, GOLGE_FS], ['golgeAgac', GOLGE_AGAC_VS, GOLGE_FS]]) G[ad] = program(gl, vs, dokunmatik ? fs.replace('YUMUSAK 1', 'YUMUSAK 0').replace('UCUZ 0', 'UCUZ 1') : fs); // telefonda gölge kenarı ve dokular daha ucuz
 
     const orgu = (kose, dizin, adim, alanlar) => {
       const vao = gl.createVertexArray();
@@ -470,13 +506,14 @@ export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, anit }, d
       [4, gl.UNSIGNED_BYTE, false, 28], [1, gl.UNSIGNED_BYTE, false, 32]];
     const g = new Orgu();
     for (const b of veri.bina) binaEkle(g, b);
+    duvarEkle(g, zemin);
     G.binaO = orgu(new Uint8Array(g.b, 0, g.n * BOYUT), new Uint32Array(g.dizin), BOYUT, BINA_ALAN);
     const a = anitOrgusu(anit, veri.o, 111320 * cos, zemin);
     G.anitO = orgu(new Uint8Array(a.b, 0, a.n * BOYUT), new Uint32Array(a.dizin), BOYUT, BINA_ALAN.slice(0, 1));
     const [ag, agDizin] = zemin.ag();
     G.zeminO = orgu(ag, agDizin, 28, [[3, gl.FLOAT, false, 0], [4, gl.UNSIGNED_BYTE, true, 24], [3, gl.FLOAT, false, 12]]);
     const [c, cDizin] = zemin.cizgiler();
-    G.cizgiO = orgu(c, cDizin, 28, [[3, gl.FLOAT, false, 0], [3, gl.FLOAT, false, 12], [1, gl.FLOAT, false, 24]]);
+    G.cizgiO = orgu(c, cDizin, 36, [[3, gl.FLOAT, false, 0], [3, gl.FLOAT, false, 12], [1, gl.FLOAT, false, 24], [2, gl.FLOAT, false, 28]]);
     G.agacO = orgu(...agacOrgusu(), 24, [[3, gl.FLOAT, false, 0], [3, gl.FLOAT, false, 12]]);
     tampon(gl, gl.ARRAY_BUFFER, new Float32Array(veri.agac.flat()).map((v) => v / 10));
     gl.enableVertexAttribArray(2);
@@ -487,6 +524,7 @@ export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, anit }, d
     gl.activeTexture(gl.TEXTURE0);
     G.gurultuD = gurultuDokusu(gl);
     G.yuzeyD = yuzey.map((r) => yuzeyDokusu(gl, r));
+    G.dokuD = dokuDizisi(gl, dokular);
     G.golgeBoy = dokunmatik ? 1536 : 2048;
     G.golgeD = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, G.golgeD);
@@ -597,6 +635,9 @@ export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, anit }, d
     gl.uniform1i(p.golge, 1);
     gl.uniform1i(p.gurultu, 2);
     if (p.derin) gl.uniform4f(p.derin, kare.A, kare.B, kare.wBirim, Math.min(1, (kare.z - 15) * 3));
+    gl.uniform1i(p.dokular, 6);
+    gl.activeTexture(gl.TEXTURE6);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, G.dokuD);
     [[1, G.golgeD], [2, G.gurultuD]].forEach(([i, d]) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, d); });
   }
   const gizliMi = () => !kare || !kare.gorunur || kare.z < 15;

@@ -24,6 +24,7 @@ python3 araclar/veri_indir.py
 python3 araclar/anit_modelle.py
 python3 araclar/merkez_detay.py
 python3 araclar/merkez_zemin.py
+python3 araclar/dokular.py   # yalnızca doku fotoğraflarını değiştirmek için
 ```
 
 ## Bina yükseklikleri
@@ -40,13 +41,16 @@ kubbe ve minareleri temsilidir.
 ## Ayrıntılı merkez
 
 Niğde merkezindeki binalar `docs/merkez.js` ile çatılı, pencereli ve balkonlu çizilir; verisini
-`araclar/merkez_detay.py` üretir. Zemin fotoğraf değil çizimdir (`araclar/merkez_zemin.py`); gölgeler güneşe göre hesaplanır.
+`araclar/merkez_detay.py` üretir. Zemin Niğde'nin fotoğrafı değil çizimdir (`araclar/merkez_zemin.py`): asfalt, parke, toprak, çim, taş ve
+kiremit yüzeyleri Poly Haven'ın genel doku fotoğraflarıyla kaplanır (`araclar/dokular.py`); gölgeler güneşe göre hesaplanır.
 
 - **Gerçek veriden:** bina yerleri, 300 m² üstü çatıların rengi (Sentinel-2, 2026 yazı) ve ağaçların yeri ile boyu
   (Meta/WRI haritası; kaynak görüntüler 2016 tarihli olabilir, yeni dikilen ya da kesilen ağaçları göstermez).
 - **Gerçek veriden (zemin):** yolların, parkların ve sahaların yeri (OpenStreetMap), toprağın rengi ve yeşillik (Sentinel-2).
 - **Temsili:** küçük binaların çatıları, cephe renkleri, pencereler, balkonlar, tabelalar, bacalar ve güneş enerjileri;
-  yol genişliği, kaldırımlar, şerit çizgileri ve zemin dokusu.
+  yol genişliği, kaldırımlar, şerit çizgileri, rögar kapakları, asfalt yamaları ve yüzey dokuları.
+- **Tahmini:** avluların sınırı ve türü (toprak, bahçe, beton, parke, asfalt) ile bahçe duvarları. Her bina çevresindeki
+  en yakın boş alanı alır; bahçe seçiminde uydunun gördüğü yeşillik kullanılır. Tapu parseli değildir.
 
 Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değiştir.
 
@@ -75,6 +79,7 @@ kartlarında da aynı bağlantılar var. Google'dan veri ya da görüntü alınm
 | Çatı renkleri ve uydu zemini | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
 | Ağaçlar | Meta ve World Resources Institute, High Resolution Canopy Height Maps (2024); kaynak görüntü © 2016 Maxar | CC BY 4.0 |
 | Net uydu zemini (isteğe bağlı) | MapTiler Satellite | Ücretsiz plan: ticari olmayan kullanım, logo zorunlu |
+| Yüzey dokuları | Poly Haven | CC0 (kamu malı) |
 | Sokak fotoğrafları | Panoramax | Fotoğrafa göre (kartta yazar) |
 
 Haritadaki kaynak yazıları lisans gereğidir, kaldırılmamalı.
