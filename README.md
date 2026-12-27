@@ -1,0 +1,42 @@
+# Niğde 3D Harita
+
+Niğde merkez ve Bor'un tarayıcıda gezilebilen 3D haritası. Kullanılan her şey ücretsizdir; üyelik veya API anahtarı gerekmez.
+
+## Çalıştırma
+
+```bash
+python3 -m http.server 8000 -d docs
+```
+
+Sonra tarayıcıda `http://localhost:8000` adresini aç.
+
+## Ücretsiz yayınlama (GitHub Pages)
+
+Repo herkese açık olmalı. **Settings → Pages → Deploy from a branch** altında dalı ve `/docs` klasörünü seç.
+
+## Veriyi yenileme
+
+OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra bu komutla haritaya gelir:
+
+```bash
+pip install duckdb
+python3 araclar/veri_indir.py
+```
+
+## Bina yükseklikleri
+
+Binaların çoğunun gerçek yüksekliği açık veride yok. Bunlara yalnızca taban alanına bakan kaba bir tahmin verilir ve
+bina kartında "tahmin" yazar. **Bilinen yükseklikler** düğmesi gerçek verisi olan binaları gösterir.
+
+## Kaynaklar
+
+| Ne için | Kaynak | Lisans |
+|---|---|---|
+| Harita motoru | MapLibre GL JS | BSD-3 |
+| Binalar | Overture Maps (OpenStreetMap, Microsoft) | ODbL |
+| Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
+| Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
+| Arazi | Mapzen Terrain Tiles (AWS Open Data) | Kaynak gösterme |
+| Sokak fotoğrafları | Panoramax | Fotoğrafa göre (kartta yazar) |
+
+Haritadaki kaynak yazıları lisans gereğidir, kaldırılmamalı.

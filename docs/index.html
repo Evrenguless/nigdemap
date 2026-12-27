@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Niğde 3D Harita</title>
+<meta name="description" content="Niğde ve Bor'un açık veriyle yapılmış, ücretsiz 3D haritası">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23a8552f' d='M3 29V13l8-5v6l8-6v7l10-5v19z'/></svg>">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="harita"></div>
+
+<div id="ust">
+  <h1>Niğde 3D</h1>
+  <div id="arama">
+    <input id="ara" type="search" placeholder="Sokak, yer veya bina ara" aria-label="Haritada ara" autocomplete="off">
+    <ul id="sonuc" hidden></ul>
+  </div>
+  <div class="dugmeler">
+    <select id="yerler" aria-label="Bir yere git"><option value="">Şuraya git…</option></select>
+    <button id="yuru" aria-pressed="false">Sokakta gez</button>
+    <button id="gece" aria-pressed="false">Gece</button>
+    <button id="tahmin" aria-pressed="false">Bilinen yükseklikler</button>
+  </div>
+</div>
+
+<div id="yon" hidden>
+  <button data-tus="sol" aria-label="Sola dön">↺</button>
+  <button data-tus="ileri" aria-label="İleri yürü">▲</button>
+  <button data-tus="sag" aria-label="Sağa dön">↻</button>
+  <button data-tus="geri" aria-label="Geri yürü">▼</button>
+</div>
+
+<section id="kart" hidden aria-live="polite">
+  <button id="kapat" aria-label="Kapat">✕</button>
+  <div id="icerik"></div>
+</section>
+<div id="durum" role="status">Harita yükleniyor…</div>
+<script type="module" src="uygulama.js"></script>
+</body>
+</html>
