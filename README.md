@@ -53,7 +53,8 @@ Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değ
 **Uydu** düğmesi varsayılan olarak `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.
 Net görüntü için Uydu açıkken **Net uydu ayarı** düğmesine basıp ücretsiz MapTiler anahtarını yapıştır. Bu anahtar yalnızca
 o cihazda saklanır. Tüm cihazlar için `docs/ayar.js` dosyasına da yazılabilir; o zaman herkese görünür, bu yüzden MapTiler
-panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık kota dolarsa harita kendiliğinden Sentinel-2 görüntüsüne döner.
+panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Anahtar varsa Uydu açık başlar ve
+merkezdeki çatılara da gerçek fotoğraf giydirilir. Aylık kota dolarsa harita kendiliğinden Sentinel-2 görüntüsüne döner.
 
 ## Kaynaklar
 

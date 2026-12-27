@@ -7,6 +7,9 @@ const CEPHE = [[236, 226, 205], [228, 212, 184], [243, 238, 228], [222, 200, 168
   [226, 218, 190], [205, 190, 170], [238, 222, 196], [216, 186, 160], [210, 216, 204], [246, 232, 204]];
 const CATI = [[178, 92, 64], [166, 82, 58], [188, 104, 74], [152, 80, 62], [172, 98, 78]];
 const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5 };
+const FOTO_Z = 17; // 512 piksellik karede piksel başına yaklaşık 0,47 m
+const KARE = 512;
+const BOS = new Uint8Array(KARE * KARE * 4);
 const BOYUT = 36; // bir köşenin bayt sayısı
 
 class Orgu {
@@ -131,6 +134,67 @@ function agacOrgusu() {
   return [new Float32Array(k), new Uint16Array(d)];
 }
 
+// Uydu fotoğrafının kamera çevresindeki parçası. Kareler halka gibi yeniden kullanılır: harita kaydıkça
+// yalnızca yeni görünen kareler indirilir.
+class Foto {
+  constructor(gl, adet, yenile) {
+    Object.assign(this, { gl, adet, yenile, yerler: new Map(), kuyruk: [], url: '' });
+    this.doku = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.doku);
+    const boy = adet * KARE;
+    gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(boy)) + 1, gl.RGBA8, boy, boy);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const ek = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (ek) gl.texParameteri(gl.TEXTURE_2D, ek.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  }
+
+  // Çizim sırasında çağrılır; dönen değer pencerenin sol üst karesi
+  guncelle(url, x, y) {
+    const { gl, adet } = this;
+    if (url !== this.url) { this.url = url; this.yerler.clear(); this.kuyruk = []; }
+    const kose = [Math.round(x - adet / 2), Math.round(y - adet / 2)];
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.doku);
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    let degisti = false;
+    for (let i = 0; i < adet; i++) {
+      for (let j = 0; j < adet; j++) {
+        const [kx, ky] = [kose[0] + i, kose[1] + j];
+        const yer = `${kx % adet},${ky % adet}`;
+        const kare = `${kx},${ky}`;
+        if (this.yerler.get(yer) === kare) continue;
+        this.yerler.set(yer, kare);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, (kx % adet) * KARE, (ky % adet) * KARE, KARE, KARE, gl.RGBA, gl.UNSIGNED_BYTE, BOS);
+        degisti = true;
+        this.indir(url, kx, ky, yer, kare);
+      }
+    }
+    for (const { resim, kx, ky, yer, kare } of this.kuyruk.splice(0, 6)) {
+      if (this.yerler.get(yer) === kare) {
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, (kx % adet) * KARE, (ky % adet) * KARE, gl.RGBA, gl.UNSIGNED_BYTE, resim);
+        degisti = true;
+      }
+      resim.close();
+    }
+    if (degisti) gl.generateMipmap(gl.TEXTURE_2D);
+    if (this.kuyruk.length) this.yenile();
+    return kose;
+  }
+
+  async indir(url, kx, ky, yer, kare) {
+    try {
+      const y = await fetch(url.replace('{z}', FOTO_Z).replace('{x}', kx).replace('{y}', ky));
+      if (!y.ok) return; // çatı modeldeki rengiyle kalır
+      const resim = await createImageBitmap(await y.blob(), { resizeWidth: KARE, resizeHeight: KARE });
+      if (this.url !== url || this.yerler.get(yer) !== kare) { resim.close(); return; }
+      this.kuyruk.push({ resim, kx, ky, yer, kare });
+      this.yenile();
+    } catch { /* bağlantı yok: çatı modeldeki rengiyle kalır */ }
+  }
+}
+
 const ISIK = `
 const vec3 GUNES = vec3(-0.405, -0.579, 0.707);
 vec3 aydinlat(vec3 c, vec3 n) {
@@ -138,7 +202,9 @@ vec3 aydinlat(vec3 c, vec3 n) {
   vec3 gunduz = c * (vec3(0.56, 0.60, 0.68) * (0.80 + 0.20 * n.z) + vec3(0.56, 0.51, 0.42) * g);
   vec3 geceC = c * vec3(0.20, 0.23, 0.36) * (0.75 + 0.35 * g);
   return mix(gunduz, geceC, gece);
-}`;
+}
+uniform vec4 pus; // renk, kameranın baktığı noktaya uzaklık
+vec3 puslu(vec3 c, float w) { return mix(c, pus.rgb, 0.75 * smoothstep(2.0, 14.0, w / pus.a)); }`;
 
 const BINA_VS = `#version 300 es
 precision highp float;
@@ -146,15 +212,20 @@ layout(location=0) in vec3 yer; layout(location=1) in vec2 uv; layout(location=2
 layout(location=3) in vec2 olcu; layout(location=4) in vec4 renk; layout(location=5) in float tohum;
 uniform mat4 matris;
 out vec2 vUv; out vec3 vRenk; out vec3 vYon; flat out vec2 vOlcu; flat out float vTur; flat out float vTohum;
+out vec2 vYer; out float vW;
 void main() {
+  vYer = yer.xy;
   vUv = uv; vYon = yon.xyz; vOlcu = olcu * 0.1; vRenk = renk.rgb / 255.0; vTur = renk.a; vTohum = tohum;
   gl_Position = matris * vec4(yer, 1.0);
+  vW = gl_Position.w;
 }`;
 
 const BINA_FS = `#version 300 es
 precision highp float;
 in vec2 vUv; in vec3 vRenk; in vec3 vYon; flat in vec2 vOlcu; flat in float vTur; flat in float vTohum;
+in vec2 vYer; in float vW;
 uniform float gece;
+uniform sampler2D foto; uniform vec4 fotoYer; uniform vec3 fotoPencere; // pencere: köşe ve kare sayısı (0 = foto yok)
 out vec4 cikti;
 ${ISIK}
 float rast(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + vTohum * 3.7) * 43758.5453); }
@@ -211,29 +282,40 @@ void main() {
   } else if (vTur < 4.5) {
     c *= 0.92 + 0.12 * rast(floor(vUv / 2.3));
   }
-  cikti = vec4(aydinlat(c, n) + parlak * gece, 1.0);
+  vec3 son = aydinlat(c, n) + parlak * gece;
+  if (vTur > 1.5 && vTur < 4.5 && fotoPencere.z > 0.0) {
+    vec2 t = fotoYer.xy + vYer * fotoYer.zw;
+    vec4 f = texture(foto, t / fotoPencere.z);
+    vec2 d = t - fotoPencere.xy;
+    float icinde = step(0.0, min(d.x, d.y)) * step(max(d.x, d.y), fotoPencere.z);
+    // Fotoğrafta ışık zaten var: eğime göre yalnızca hafif ton farkı ekle
+    vec3 fc = f.rgb * (0.92 + 0.22 * dot(n, GUNES)) * mix(vec3(1.0), vec3(0.24, 0.27, 0.40), gece);
+    son = mix(son, fc, f.a * icinde * 0.9);
+  }
+  cikti = vec4(puslu(son, vW), 1.0);
 }`;
 
 const AGAC_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 yer; layout(location=1) in vec3 renk; layout(location=2) in vec4 agac;
 uniform mat4 matris;
-out vec3 vRenk; out vec3 vYon;
+out vec3 vRenk; out vec3 vYon; out float vW;
 void main() {
   float s = fract(agac.x * 0.37 + agac.y * 0.73);
   float a = s * 6.283;
   vec2 d = mat2(cos(a), sin(a), -sin(a), cos(a)) * yer.xy * (0.8 + 0.5 * s);
-  vRenk = renk * mix(vec3(0.88, 0.95, 0.9), vec3(1.2, 1.1, 0.95), s);
+  vRenk = renk * mix(vec3(0.62, 0.72, 0.66), vec3(0.95, 0.88, 0.78), s);
   vYon = normalize(vec3(d * 1.6, yer.z - 0.45) + 1e-4);
   gl_Position = matris * vec4(agac.xyz + vec3(d, yer.z) * agac.w, 1.0);
+  vW = gl_Position.w;
 }`;
 const AGAC_FS = `#version 300 es
 precision highp float;
-in vec3 vRenk; in vec3 vYon;
+in vec3 vRenk; in vec3 vYon; in float vW;
 uniform float gece;
 out vec4 cikti;
 ${ISIK}
-void main() { cikti = vec4(aydinlat(vRenk * 1.25, normalize(vYon)), 1.0); }`;
+void main() { cikti = vec4(puslu(aydinlat(vRenk, normalize(vYon)), vW), 1.0); }`;
 
 function program(gl, vs, fs) {
   const p = gl.createProgram();
@@ -246,7 +328,9 @@ function program(gl, vs, fs) {
   }
   gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
-  return { p, matris: gl.getUniformLocation(p, 'matris'), gece: gl.getUniformLocation(p, 'gece') };
+  const u = { p };
+  for (const ad of ['matris', 'gece', 'pus', 'foto', 'fotoYer', 'fotoPencere']) u[ad] = gl.getUniformLocation(p, ad);
+  return u;
 }
 
 function tampon(gl, hedef, veri) {
@@ -255,7 +339,7 @@ function tampon(gl, hedef, veri) {
   gl.bufferData(hedef, veri, gl.STATIC_DRAW);
 }
 
-/** durum(): { gece, gorunur } — her karede okunur. */
+/** durum(): { gece, gorunur, pus: [r,g,b], foto: karo adresi ya da '' } — her karede okunur. */
 export function merkezKatmani(veri, durum) {
   const [lon, lat] = veri.o;
   const cos = Math.cos((lat * Math.PI) / 180);
@@ -271,11 +355,16 @@ export function merkezKatmani(veri, durum) {
   let agacVao;
   let adet;
   let agacAdet;
+  let foto;
+  const kareSayisi = 2 ** FOTO_Z;
 
   return {
     id: 'merkez', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) {
       harita = m;
+      // Telefonda daha küçük pencere: belleği korur
+      const kareler = Math.min(matchMedia('(pointer: coarse)').matches ? 5 : 8, Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / KARE));
+      foto = new Foto(gl, kareler, () => m.triggerRepaint());
       bina = program(gl, BINA_VS, BINA_FS);
       agac = program(gl, AGAC_VS, AGAC_FS);
       const g = new Orgu();
@@ -304,7 +393,7 @@ export function merkezKatmani(veri, durum) {
       gl.bindVertexArray(null);
     },
     render(gl, args) {
-      const { gece, gorunur } = durum();
+      const { gece, gorunur, pus, foto: adres } = durum();
       const z = harita.getZoom();
       if (!gorunur || z < 15) return;
       // Matrisi 64 bit çarp: ekran kartında 32 bit ile binalar titrerdi
@@ -322,8 +411,23 @@ export function merkezKatmani(veri, durum) {
       gl.disable(gl.CULL_FACE);
       gl.disable(gl.BLEND);
       gl.disable(gl.STENCIL_TEST);
-      const kur = (p) => { gl.useProgram(p.p); gl.uniformMatrix4fv(p.matris, false, r); gl.uniform1f(p.gece, gece ? 1 : 0); };
+      const { lng, lat: enlem } = harita.getCenter();
+      const [cx, cy] = [(lng + 180) / 360, (1 - Math.asinh(Math.tan((enlem * Math.PI) / 180)) / Math.PI) / 2];
+      const uzak = Math.max(m[3] * cx + m[7] * cy + m[15], 1e-6);
+      // Pencereyi bakılan yöne kaydır: ekranın üstü daha uzağı gösterir
+      const yon = (harita.getBearing() * Math.PI) / 180;
+      const ileri = Math.sin((harita.getPitch() * Math.PI) / 180) * foto.adet * 0.22;
+      const kose = adres ? foto.guncelle(adres, cx * kareSayisi + Math.sin(yon) * ileri, cy * kareSayisi - Math.cos(yon) * ileri) : [0, 0];
+      const kur = (p) => { gl.useProgram(p.p); gl.uniformMatrix4fv(p.matris, false, r); gl.uniform1f(p.gece, gece ? 1 : 0); gl.uniform4f(p.pus, ...pus, uzak); };
       kur(bina);
+      // Büyük kare numaraları ekran kartında yuvarlanır: halka boyunun katını çıkar
+      const n = foto.adet;
+      const taban = kose.map((v) => v - (v % n));
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, foto.doku);
+      gl.uniform1i(bina.foto, 0);
+      gl.uniform4f(bina.fotoYer, mx * kareSayisi - taban[0], my * kareSayisi - taban[1], birim * kareSayisi, sy * kareSayisi);
+      gl.uniform3f(bina.fotoPencere, kose[0] - taban[0], kose[1] - taban[1], adres ? n : 0);
       gl.bindVertexArray(binaVao);
       gl.drawElements(gl.TRIANGLES, adet, gl.UNSIGNED_INT, 0);
       if (z >= 15.4) {
