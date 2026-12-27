@@ -1,17 +1,18 @@
 import * as maplibregl from './lib/maplibre-gl.mjs';
+import { merkezKatmani } from './merkez.js';
 
 const $ = (id) => document.getElementById(id);
 const SINIR = [[34.3, 37.7], [35.0, 38.2]];
 const BASLANGIC = { center: [34.6775, 37.9675], zoom: 15.6, pitch: 62, bearing: -25 };
 
 const GUNDUZ = {
-  zemin: '#eee8dd', yesil: '#cbd9b0', tarla: '#e6dfc4', su: '#9cc4d6', yol: '#ffffff', ana: '#f6d9a2', kenar: '#cfc4b3',
+  zemin: '#eee8dd', yesil: '#cbd9b0', tarla: '#e6dfc4', su: '#9cc4d6', yol: '#ffffff', ana: '#f6d9a2', asfalt: '#a5a3a0', kenar: '#cfc4b3',
   yaya: '#cdb79c', yazi: '#443c35', hale: '#fffaf2', alcak: '#e2cfb7', orta: '#d3ae8c', yuksek: '#b9805f',
   bilinen: '#a8552f', bilinmeyen: '#ddd8cf', foto: '#176b87', gok: '#9fc6e2', ufuk: '#f3eadc', isik: '#ffffff', siddet: 0.4, golge: '#6b5f4c',
   anit: { tas: '#dcb878', acik: '#ecd9b0', koyu: '#a98a58', golge: '#6d5436', kubbe: '#7fa18e', kursun: '#98a3ab', alem: '#c9992e', kadran: '#fbfaf5' },
 };
 const GECE = {
-  zemin: '#1a2030', yesil: '#1e2f2d', tarla: '#212738', su: '#17364f', yol: '#46506c', ana: '#a37a4a', kenar: '#111623',
+  zemin: '#1a2030', yesil: '#1e2f2d', tarla: '#212738', su: '#17364f', yol: '#46506c', ana: '#a37a4a', asfalt: '#343a4d', kenar: '#111623',
   yaya: '#3b435a', yazi: '#e4e0d8', hale: '#141926', alcak: '#3d465f', orta: '#58607c', yuksek: '#8a7f8c',
   bilinen: '#f0a066', bilinmeyen: '#343c52', foto: '#6cc6e4', gok: '#0c1120', ufuk: '#29304a', isik: '#b9c6ff', siddet: 0.3, golge: '#05070d',
   anit: { tas: '#d79a4e', acik: '#efc27c', koyu: '#8a6136', golge: '#4a3322', kubbe: '#5f8f86', kursun: '#7384a0', alem: '#ffd36b', kadran: '#fff6d8' },
@@ -19,6 +20,9 @@ const GECE = {
 
 let gece = false;
 let vurgula = false;
+let merkezHazir = false;
+// Ayrıntılı merkez çizilirken aynı binaların sade kutuları gizlenir
+const ayrintili = () => merkezHazir && !vurgula;
 const renk = () => (gece ? GECE : GUNDUZ);
 
 const binaRengi = (r) => (vurgula
@@ -36,12 +40,15 @@ const gok = (r) => ({
 function stil() {
   const r = renk();
   const genislik = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 15, b, 19, c, 22, c * 8];
+  // Yaklaştıkça harita renginden asfalta geç
+  const asfalt = (c) => ['interpolate', ['linear'], ['zoom'], 16, c, 18, r.asfalt];
   const osm = (id, type, katman, ek) => ({ id, type, source: 'osm', 'source-layer': katman, ...ek });
   const sinif = (...s) => ['match', ['get', 'class'], s, true, false];
   const ana = sinif('motorway', 'trunk', 'primary', 'secondary');
   const ara = sinif('tertiary', 'minor', 'service');
   const ad = ['coalesce', ['get', 'name:tr'], ['get', 'name']];
   const yazi = { 'text-color': r.yazi, 'text-halo-color': r.hale, 'text-halo-width': 1.6 };
+  const kutu = { 'fill-extrusion-color': binaRengi(r), 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true };
   const yuvarlak = { 'line-cap': 'round', 'line-join': 'round' };
   return {
     version: 8,
@@ -60,6 +67,7 @@ function stil() {
         type: 'geojson', data: 'veri/binalar.geojson', generateId: true, tolerance: 0.1,
         attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft',
       },
+      golgeler: { type: 'geojson', data: 'veri/golgeler.geojson', tolerance: 0.1 },
       // Kale ve camiler: araclar/anit_modelle.py üretir
       anit: { type: 'geojson', data: 'veri/anitlar.geojson', tolerance: 0 },
       foto: {
@@ -77,18 +85,23 @@ function stil() {
       osm('patika', 'line', 'transportation', { minzoom: 14, filter: sinif('path', 'track'), paint: { 'line-color': r.yaya, 'line-width': genislik(0.3, 1.2, 6) } }),
       osm('ara-kenar', 'line', 'transportation', { minzoom: 13, filter: ara, layout: yuvarlak, paint: { 'line-color': r.kenar, 'line-width': genislik(0.6, 4.4, 38) } }),
       osm('ana-kenar', 'line', 'transportation', { filter: ana, layout: yuvarlak, paint: { 'line-color': r.kenar, 'line-width': genislik(2, 8.5, 62) } }),
-      osm('ara-yol', 'line', 'transportation', { minzoom: 12, filter: ara, layout: yuvarlak, paint: { 'line-color': r.yol, 'line-width': genislik(0.3, 3.2, 34) } }),
-      osm('ana-yol', 'line', 'transportation', { filter: ana, layout: yuvarlak, paint: { 'line-color': r.ana, 'line-width': genislik(1.2, 6.5, 56) } }),
+      osm('ara-yol', 'line', 'transportation', { minzoom: 12, filter: ara, layout: yuvarlak, paint: { 'line-color': asfalt(r.yol), 'line-width': genislik(0.3, 3.2, 34) } }),
+      osm('ana-yol', 'line', 'transportation', { filter: ana, layout: yuvarlak, paint: { 'line-color': asfalt(r.ana), 'line-width': genislik(1.2, 6.5, 56) } }),
       osm('demiryolu', 'line', 'transportation', { filter: sinif('rail'), paint: { 'line-color': r.yaya, 'line-width': genislik(0.6, 1.8, 8), 'line-dasharray': [3, 2] } }),
+      { id: 'golgeler', type: 'fill', source: 'golgeler', minzoom: 14.5, paint: { 'fill-color': r.golge, 'fill-opacity': gece ? 0.25 : 0.24, 'fill-antialias': false } },
       { id: 'foto-hat', type: 'line', source: 'foto', 'source-layer': 'sequences', minzoom: 11, paint: { 'line-color': r.foto, 'line-width': 3 } },
       { id: 'foto-nokta', type: 'circle', source: 'foto', 'source-layer': 'pictures', minzoom: 13, paint: { 'circle-color': r.foto, 'circle-radius': 7, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } },
       {
-        id: 'binalar', type: 'fill-extrusion', source: 'bina', minzoom: 13, filter: ['!', ['has', 'm']],
-        paint: {
-          'fill-extrusion-color': binaRengi(r),
-          'fill-extrusion-height': ['get', 'h'],
-          'fill-extrusion-vertical-gradient': true,
-        },
+        id: 'binalar', type: 'fill-extrusion', source: 'bina', minzoom: 13, filter: ['!', ['any', ['has', 'm'], ['has', 'd']]], paint: kutu,
+      },
+      {
+        id: 'binalar-merkez', type: 'fill-extrusion', source: 'bina', minzoom: 13, maxzoom: ayrintili() ? 15 : 24,
+        filter: ['has', 'd'], paint: kutu,
+      },
+      // Görünmez: ayrıntılı binalara tıklanabilsin diye
+      {
+        id: 'binalar-secim', type: 'fill-extrusion', source: 'bina', minzoom: 15, filter: ['has', 'd'],
+        paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 },
       },
       {
         id: 'anitlar', type: 'fill-extrusion', source: 'anit', minzoom: 13,
@@ -125,6 +138,31 @@ harita.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 't
 harita.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
 harita.addControl(new maplibregl.ScaleControl(), 'bottom-right');
 
+/* ---- Merkezin ayrıntılı çizimi ---- */
+let merkez;
+function merkeziEkle() {
+  if (!merkez || harita.getLayer('merkez')) return;
+  try {
+    harita.addLayer(merkez, 'yol-adi');
+    merkezHazir = true;
+  } catch (h) {
+    console.warn('Ayrıntılı merkez çizilemedi, sade görünüm kullanılıyor.', h);
+    merkez = undefined;
+    merkezHazir = false;
+  }
+  kutulariAyarla();
+}
+function kutulariAyarla() {
+  harita.setLayerZoomRange('binalar-merkez', 13, ayrintili() ? 15 : 24);
+}
+Promise.all([
+  fetch('veri/merkez.json').then((y) => { if (!y.ok) throw new Error(y.status); return y.json(); }),
+  new Promise((bitti) => { harita.once('style.load', bitti); }),
+]).then(([veri]) => {
+  merkez = merkezKatmani(veri, () => ({ gece, gorunur: ayrintili() }));
+  merkeziEkle();
+}).catch((h) => console.warn('Merkez verisi yüklenemedi.', h));
+
 harita.once('idle', () => { $('durum').textContent = ''; });
 let zaman;
 function duyur(metin) {
@@ -158,6 +196,7 @@ function binaKarti(p, { lng, lat }) {
     oge('h2', p.ad || 'Bina'),
     oge('p', p.k ? `Yükseklik: ${yukseklik}${p.f ? ` (${p.f} kat)` : ''}` : `Yükseklik: yaklaşık ${yukseklik} (tahmin)`),
     oge('p', `Taban alanı: ${p.a.toLocaleString('tr')} m²`),
+    p.d && oge('p', 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
     !p.k && oge('p', 'Bu binanın kat sayısı açık veride yok. Biliyorsan OpenStreetMap’e ekleyebilirsin; veri yenilendiğinde burada da görünür.', { className: 'soluk' }),
     bag(p.k ? 'OpenStreetMap’te düzenle' : 'Kat sayısını ekle', osm),
   );
@@ -209,12 +248,12 @@ harita.on('click', (e) => {
   const kutu = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
   const foto = harita.queryRenderedFeatures(kutu, { layers: ['foto-nokta'] })[0];
   if (foto) return fotoKarti(foto.properties.id);
-  const yapi = harita.queryRenderedFeatures(e.point, { layers: ['anitlar', 'binalar'] })[0];
+  const yapi = harita.queryRenderedFeatures(e.point, { layers: ['anitlar', 'binalar', 'binalar-merkez', 'binalar-secim'] })[0];
   if (yapi?.layer.id === 'anitlar') return anitKarti(yapi.properties);
   if (yapi) return binaKarti(yapi.properties, e.lngLat);
   $('kart').hidden = true;
 });
-for (const k of ['binalar', 'anitlar', 'foto-nokta']) {
+for (const k of ['binalar', 'binalar-merkez', 'binalar-secim', 'anitlar', 'foto-nokta']) {
   harita.on('mouseenter', k, () => { harita.getCanvas().style.cursor = 'pointer'; });
   harita.on('mouseleave', k, () => { harita.getCanvas().style.cursor = ''; });
 }
@@ -225,11 +264,13 @@ $('gece').onclick = () => {
   document.body.classList.toggle('gece', gece);
   $('gece').setAttribute('aria-pressed', gece);
   harita.setStyle(stil());
+  harita.once('styledata', merkeziEkle);
 };
 $('tahmin').onclick = async () => {
   vurgula = !vurgula;
   $('tahmin').setAttribute('aria-pressed', vurgula);
-  harita.setPaintProperty('binalar', 'fill-extrusion-color', binaRengi(renk()));
+  for (const k of ['binalar', 'binalar-merkez']) harita.setPaintProperty(k, 'fill-extrusion-color', binaRengi(renk()));
+  kutulariAyarla();
   if (!vurgula) return;
   const b = await (await fetch('veri/bilgi.json')).json();
   duyur(`${b.bina.toLocaleString('tr')} binanın ${b.yuksekligi_bilinen} tanesinde gerçek yükseklik var (koyu renkli). Diğerleri tahmin.`);

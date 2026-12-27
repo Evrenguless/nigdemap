@@ -19,9 +19,10 @@ Repo herkese açık olmalı. **Settings → Pages → Deploy from a branch** alt
 OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra bu komutla haritaya gelir:
 
 ```bash
-pip install duckdb pillow
+pip install duckdb pillow shapely
 python3 araclar/veri_indir.py
 python3 araclar/anit_modelle.py
+python3 araclar/merkez_detay.py
 ```
 
 ## Bina yükseklikleri
@@ -34,6 +35,12 @@ bina kartında "tahmin" yazar. **Bilinen yükseklikler** düğmesi gerçek veris
 `araclar/anit_modelle.py` bu yapıların 3D modellerini üretir. Niğde Kalesi, Alaaddin Camii ve Sungurbey Camii,
 Kültür ve Turizm Bakanlığı yayınlarındaki fotoğraf ve bilgilere göre yaklaşık olarak modellendi. Diğer camilerin
 kubbe ve minareleri temsilidir.
+
+## Ayrıntılı merkez
+
+Niğde merkezindeki binalar `docs/merkez.js` ile çatılı, pencereli ve balkonlu çizilir; verisini
+`araclar/merkez_detay.py` üretir. Bina yerleri gerçektir. Çatı tipi, renk, pencere, balkon ve ağaçların çoğu temsilidir.
+Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değiştir.
 
 ## Kaynaklar
 
