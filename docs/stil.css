@@ -36,7 +36,7 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 .maplibregl-ctrl-attrib a{color:#333}
 #ust,#kart,#yon,#durum{z-index:3}
 .yuruyor :is(#arama,#yerler,#tahmin,h1){display:none}
-.yuruyor #ust{width:auto}
+.yuruyor #ust{width:auto;max-width:calc(100% - 68px)}
 .yuruyor .dugmeler{margin:0}
 .yuruyor .maplibregl-ctrl-scale{display:none}
 #maptiler{position:absolute;right:110px;bottom:58px;z-index:2}

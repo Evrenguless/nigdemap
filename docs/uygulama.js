@@ -254,6 +254,15 @@ function oge(etiket, metin, ozellik = {}) {
 const bag = (metin, href) => oge('a', metin, { href, target: '_blank', rel: 'noopener' });
 $('kapat').onclick = () => { $('kart').hidden = true; };
 
+// Yalnızca Google'ın kendi sayfasına bağlantı: buraya Google verisi alınmaz
+const googleUydu = ({ lng, lat }) => `https://www.google.com/maps/@?api=1&map_action=map&center=${lat.toFixed(6)},${lng.toFixed(6)}&zoom=19&basemap=satellite`;
+const googleSokak = ({ lng, lat }, yon = 0) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${Math.round(yon)}`;
+function googleSatiri(yer) {
+  const p = oge('p', 'Google’da bak: ');
+  p.append(bag('sokak görünümü', googleSokak(yer, harita.getBearing())), ' · ', bag('uydu', googleUydu(yer)));
+  return p;
+}
+
 function binaKarti(p, { lng, lat }) {
   const osm = `https://www.openstreetmap.org/edit#map=19/${lat.toFixed(6)}/${lng.toFixed(6)}`;
   const yukseklik = `${String(p.h).replace('.', ',')} m`;
@@ -263,6 +272,7 @@ function binaKarti(p, { lng, lat }) {
     oge('p', `Taban alanı: ${p.a.toLocaleString('tr')} m²`),
     p.d && oge('p', p.d === 2 ? 'Çatı rengi uydu görüntüsünden alındı. Pencere, balkon ve cephe rengi temsilidir.' : 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
     !p.k && oge('p', 'Bu binanın kat sayısı açık veride yok. Biliyorsan OpenStreetMap’e ekleyebilirsin; veri yenilendiğinde burada da görünür.', { className: 'soluk' }),
+    googleSatiri({ lng, lat }),
     bag(p.k ? 'OpenStreetMap’te düzenle' : 'Kat sayısını ekle', osm),
   );
 }
@@ -279,12 +289,13 @@ function fotoOgesi(boyutlar, alt) {
   return img;
 }
 
-function anitKarti(p) {
+function anitKarti(p, yer) {
   kart(
     oge('h2', p.ad || 'Cami'),
     oge('p', p.kaynak
       ? 'Fotoğraflara ve yayımlanmış bilgilere göre yapılmış yaklaşık model.'
       : 'Temsili model: kubbe ve minare gerçeğinden farklı olabilir.', { className: 'soluk' }),
+    googleSatiri(yer),
     p.kaynak && bag('Yapı hakkında bilgi (Kültür ve Turizm Bakanlığı)', p.kaynak),
   );
 }
@@ -314,7 +325,7 @@ harita.on('click', (e) => {
   const foto = harita.queryRenderedFeatures(kutu, { layers: ['foto-nokta'] })[0];
   if (foto) return fotoKarti(foto.properties.id);
   const yapi = harita.queryRenderedFeatures(e.point, { layers: ['anitlar', 'binalar', 'binalar-merkez', 'binalar-secim'] })[0];
-  if (yapi?.layer.id === 'anitlar') return anitKarti(yapi.properties);
+  if (yapi?.layer.id === 'anitlar') return anitKarti(yapi.properties, e.lngLat);
   if (yapi) return binaKarti(yapi.properties, e.lngLat);
   $('kart').hidden = true;
 });
@@ -344,6 +355,11 @@ $('uydu').onclick = () => {
   stiliYenile();
 };
 uyduArayuzu();
+// Yürürken sokak görünümü, yukarıdan bakarken uydu
+$('google').onclick = () => {
+  const yer = harita.getCenter();
+  window.open(yuruyor ? googleSokak(yer, harita.getBearing()) : googleUydu(yer), '_blank', 'noopener');
+};
 $('gece').onclick = () => {
   gece = !gece;
   document.body.classList.toggle('gece', gece);

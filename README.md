@@ -58,6 +58,11 @@ düğmesinden aç; gerekirse oraya ücretsiz anahtarını yapıştır. Yapışt�
 o cihazda saklanır. Tüm cihazlar için `docs/ayar.js` dosyasına da yazılabilir; o zaman herkese görünür, bu yüzden MapTiler
 panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık kota dolarsa harita kendiliğinden Sentinel-2 görüntüsüne döner.
 
+## Google'da aç
+
+Bulunduğun noktayı Google Haritalar'da yeni sekmede açar: yürürken sokak görünümü, yukarıdan bakarken uydu. Bina ve cami
+kartlarında da aynı bağlantılar var. Google'dan veri ya da görüntü alınmaz; şartları modele işlemeye izin vermez.
+
 ## Kaynaklar
 
 | Ne için | Kaynak | Lisans |
