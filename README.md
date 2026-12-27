@@ -48,6 +48,13 @@ Niğde merkezindeki binalar `docs/merkez.js` ile çatılı, pencereli ve balkonl
 
 Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değiştir.
 
+## Uydu zemini
+
+**Uydu** düğmesi varsayılan olarak `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.
+Net görüntü için ücretsiz bir MapTiler anahtarını `docs/ayar.js` dosyasına yaz. Anahtar herkese görünür olduğundan
+MapTiler panelinde "Allowed HTTP origins" alanını sitenin adresiyle sınırla. Aylık kota dolarsa harita kendiliğinden
+Sentinel-2 görüntüsüne döner.
+
 ## Kaynaklar
 
 | Ne için | Kaynak | Lisans |
@@ -57,8 +64,9 @@ Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değ
 | Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
 | Arazi | Mapzen Terrain Tiles (AWS Open Data) | Kaynak gösterme |
-| Çatı renkleri | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
+| Çatı renkleri ve uydu zemini | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
 | Ağaçlar | Meta ve World Resources Institute, High Resolution Canopy Height Maps (2024); kaynak görüntü © 2016 Maxar | CC BY 4.0 |
+| Net uydu zemini (isteğe bağlı) | MapTiler Satellite | Ücretsiz plan: ticari olmayan kullanım, logo zorunlu |
 | Sokak fotoğrafları | Panoramax | Fotoğrafa göre (kartta yazar) |
 
 Haritadaki kaynak yazıları lisans gereğidir, kaldırılmamalı.

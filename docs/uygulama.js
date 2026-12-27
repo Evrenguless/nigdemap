@@ -1,5 +1,6 @@
 import * as maplibregl from './lib/maplibre-gl.mjs';
 import { merkezKatmani } from './merkez.js';
+import { MAPTILER_ANAHTARI } from './ayar.js';
 
 const $ = (id) => document.getElementById(id);
 const SINIR = [[34.3, 37.7], [35.0, 38.2]];
@@ -20,6 +21,8 @@ const GECE = {
 
 let gece = false;
 let vurgula = false;
+let uydu = false;
+let netUydu = Boolean(MAPTILER_ANAHTARI);
 let merkezHazir = false;
 // Ayrıntılı merkez çizilirken aynı binaların sade kutuları gizlenir
 const ayrintili = () => merkezHazir && !vurgula;
@@ -50,7 +53,14 @@ function stil() {
   const yazi = { 'text-color': r.yazi, 'text-halo-color': r.hale, 'text-halo-width': 1.6 };
   const kutu = { 'fill-extrusion-color': binaRengi(r), 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true };
   const yuvarlak = { 'line-cap': 'round', 'line-join': 'round' };
-  return {
+  // Uydu açıkken çizim katmanları gizlenir; net görüntüde yollar ve gölgeler de fotoğraftan gelir
+  const net = uydu && netUydu;
+  const gizli = new Set([
+    ...(uydu ? ['arazi-ortusu', 'park', 'kabartma', 'su', 'dere'] : ['uydu']),
+    ...(net ? ['patika', 'ara-kenar', 'ana-kenar', 'ara-yol', 'ana-yol', 'demiryolu', 'golgeler'] : []),
+  ]);
+  const yolSaydam = uydu && !net ? ['interpolate', ['linear'], ['zoom'], 13, 0.25, 16, 0.9] : 1;
+  const s = {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     light: isik(r),
@@ -65,9 +75,9 @@ function stil() {
       arazi: dem(), golge: dem(),
       bina: {
         type: 'geojson', data: 'veri/binalar.geojson', generateId: true, tolerance: 0.1,
-        attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft',
+        attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft | Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI',
       },
-      golgeler: { type: 'geojson', data: 'veri/golgeler.geojson', tolerance: 0.1, attribution: 'Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI' },
+      golgeler: { type: 'geojson', data: 'veri/golgeler.geojson', tolerance: 0.1 },
       // Kale ve camiler: araclar/anit_modelle.py üretir
       anit: { type: 'geojson', data: 'veri/anitlar.geojson', tolerance: 0 },
       foto: {
@@ -80,6 +90,14 @@ function stil() {
       osm('arazi-ortusu', 'fill', 'landcover', { paint: { 'fill-color': ['match', ['get', 'class'], 'farmland', r.tarla, ['wood', 'grass'], r.yesil, r.zemin], 'fill-opacity': 0.8 } }),
       osm('park', 'fill', 'landuse', { filter: sinif('cemetery', 'pitch', 'playground', 'stadium'), paint: { 'fill-color': r.yesil } }),
       { id: 'kabartma', type: 'hillshade', source: 'golge', paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': r.golge, 'hillshade-highlight-color': r.zemin } },
+      {
+        id: 'uydu', type: 'raster', source: 'uydu',
+        paint: {
+          'raster-brightness-max': gece ? 0.35 : 1, 'raster-saturation': gece ? -0.4 : 0,
+          // 10 m'lik görüntü yakında bulanıklaşır: zemine karıştır
+          'raster-opacity': net ? 1 : ['interpolate', ['linear'], ['zoom'], 15, 1, 17.5, 0.45],
+        },
+      },
       osm('su', 'fill', 'water', { paint: { 'fill-color': r.su } }),
       osm('dere', 'line', 'waterway', { paint: { 'line-color': r.su, 'line-width': genislik(0.5, 2, 8) } }),
       osm('patika', 'line', 'transportation', { minzoom: 14, filter: sinif('path', 'track'), paint: { 'line-color': r.yaya, 'line-width': genislik(0.3, 1.2, 6) } }),
@@ -117,6 +135,19 @@ function stil() {
       osm('yerlesim', 'symbol', 'place', { maxzoom: 16, layout: { 'text-field': ad, 'text-font': ['Noto Sans Bold'], 'text-size': ['match', ['get', 'class'], ['city', 'town'], 19, 13] }, paint: yazi }),
     ],
   };
+  if (uydu) s.sources.uydu = uyduKaynagi();
+  s.layers = s.layers.filter((k) => !gizli.has(k.id));
+  for (const k of s.layers) if (k['source-layer'] === 'transportation') k.paint['line-opacity'] = yolSaydam;
+  return s;
+}
+
+function uyduKaynagi() {
+  if (netUydu) {
+    return { type: 'raster', tileSize: 512, url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${encodeURIComponent(MAPTILER_ANAHTARI)}` };
+  }
+  // Köşeler araclar/veri_indir.py içindeki alanla aynı
+  const [b, g, d, k] = [34.53, 37.86, 34.76, 38.03];
+  return { type: 'image', url: 'veri/uydu.jpg', coordinates: [[b, k], [d, k], [d, g], [b, g]] };
 }
 
 function dem() {
@@ -172,6 +203,12 @@ function duyur(metin) {
 }
 harita.on('error', (e) => {
   console.warn(e.error);
+  if (e.sourceId === 'uydu' && netUydu && [401, 403, 429].includes(e.error?.status)) {
+    netUydu = false; // anahtar geçersiz ya da aylık kota doldu
+    stiliYenile();
+    duyur('Net uydu görüntüsü şu anda alınamıyor, daha az ayrıntılı olan gösteriliyor.');
+    return;
+  }
   if (e.sourceId === 'bina') duyur('Binalar yüklenemedi. Sayfayı yenilemeyi dene.');
   else if (e.sourceId === 'osm') duyur('Yollar yüklenemedi. İnternet bağlantını kontrol et.');
 });
@@ -259,12 +296,21 @@ for (const k of ['binalar', 'binalar-merkez', 'binalar-secim', 'anitlar', 'foto-
 }
 
 /* ---- Görünüm düğmeleri ---- */
+function stiliYenile() {
+  harita.setStyle(stil());
+  harita.once('styledata', merkeziEkle);
+  $('maptiler').hidden = !(uydu && netUydu);
+}
+$('uydu').onclick = () => {
+  uydu = !uydu;
+  $('uydu').setAttribute('aria-pressed', uydu);
+  stiliYenile();
+};
 $('gece').onclick = () => {
   gece = !gece;
   document.body.classList.toggle('gece', gece);
   $('gece').setAttribute('aria-pressed', gece);
-  harita.setStyle(stil());
-  harita.once('styledata', merkeziEkle);
+  stiliYenile();
 };
 $('tahmin').onclick = async () => {
   vurgula = !vurgula;
