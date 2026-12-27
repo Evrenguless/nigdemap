@@ -9,7 +9,7 @@ from PIL import Image
 from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject, transform_bounds
 
-import merkez_detay as m
+import sehir_detay as m
 from veri_indir import BATI, DOGU, GUNEY, KUZEY
 
 

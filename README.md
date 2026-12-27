@@ -1,6 +1,6 @@
 # Niğde 3D Harita
 
-Niğde merkez ve Bor'un tarayıcıda gezilebilen 3D haritası. Kullanılan her şey ücretsizdir; üyelik veya API anahtarı gerekmez.
+Niğde, Bor ve aradaki yerleşimlerin tarayıcıda gezilebilen 3D haritası. Kullanılan her şey ücretsizdir; üyelik veya API anahtarı gerekmez.
 
 ## Çalıştırma
 
@@ -22,8 +22,8 @@ OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra
 pip install duckdb pillow shapely rasterio scipy
 python3 araclar/veri_indir.py
 python3 araclar/anit_modelle.py
-python3 araclar/merkez_detay.py
-python3 araclar/merkez_zemin.py
+python3 araclar/sehir_detay.py
+python3 araclar/sehir_zemin.py    # 4 çekirdekte yaklaşık 10 dakika
 python3 araclar/dokular.py   # yalnızca doku fotoğraflarını değiştirmek için
 ```
 
@@ -38,21 +38,25 @@ bina kartında "tahmin" yazar. **Bilinen yükseklikler** düğmesi gerçek veris
 Kültür ve Turizm Bakanlığı yayınlarındaki fotoğraf ve bilgilere göre yaklaşık olarak modellendi. Diğer camilerin
 kubbe ve minareleri temsilidir.
 
-## Ayrıntılı merkez
+## Ayrıntılı şehir
 
-Niğde merkezindeki binalar `docs/merkez.js` ile çatılı, pencereli ve balkonlu çizilir; verisini
-`araclar/merkez_detay.py` üretir. Zemin Niğde'nin fotoğrafı değil çizimdir (`araclar/merkez_zemin.py`): asfalt, parke, toprak, çim, taş ve
+Yaklaşınca bütün binalar çatılı, pencereli ve balkonlu çizilir (`docs/sehir.js`); verisini `araclar/sehir_detay.py`
+üretir. Şehir `docs/veri/kare` içinde 1 km'lik karelere bölünmüştür: yalnızca bakılan yerin çevresi arka planda
+(`docs/isci.js`, `docs/orgu.js`) yüklenir, uzaklaşınca bellekten atılır. Daha uzaktaki binalar sade kutudur.
+
+Zemin Niğde'nin fotoğrafı değil çizimdir (`araclar/sehir_zemin.py`): asfalt, parke, toprak, çim, taş ve
 kiremit yüzeyleri Poly Haven'ın genel doku fotoğraflarıyla kaplanır (`araclar/dokular.py`); gölgeler güneşe göre hesaplanır.
 
 - **Gerçek veriden:** bina yerleri, 300 m² üstü çatıların rengi (Sentinel-2, 2026 yazı) ve ağaçların yeri ile boyu
   (Meta/WRI haritası; kaynak görüntüler 2016 tarihli olabilir, yeni dikilen ya da kesilen ağaçları göstermez).
-- **Gerçek veriden (zemin):** yolların, parkların ve sahaların yeri (OpenStreetMap), toprağın rengi ve yeşillik (Sentinel-2).
+- **Gerçek veriden (zemin):** yolların, parkların, suların ve sahaların yeri (OpenStreetMap), toprağın rengi ve yeşillik (Sentinel-2).
 - **Temsili:** küçük binaların çatıları, cephe renkleri, pencereler, balkonlar, tabelalar, bacalar ve güneş enerjileri;
   yol genişliği, kaldırımlar, şerit çizgileri, rögar kapakları, asfalt yamaları ve yüzey dokuları.
 - **Tahmini:** avluların sınırı ve türü (toprak, bahçe, beton, parke, asfalt) ile bahçe duvarları. Her bina çevresindeki
   en yakın boş alanı alır; bahçe seçiminde uydunun gördüğü yeşillik kullanılır. Tapu parseli değildir.
 
-Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değiştir.
+Alanı genişletmek için `araclar/veri_indir.py` içindeki `BATI, GUNEY, DOGU, KUZEY` ile `docs/uygulama.js` içindeki
+`VERI_SINIRI` değerlerini birlikte değiştir.
 
 ## Uydu zemini
 

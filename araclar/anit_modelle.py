@@ -55,6 +55,24 @@ def rakim(p):
             + (_piksel(x0, y0 + 1) * (1 - fx) + _piksel(x0 + 1, y0 + 1) * fx) * fy)
 
 
+def rakimlar(x, y):
+    """rakim'in numpy dizileriyle çalışan hâli."""
+    import numpy as np
+    n = 512 * 2 ** 12
+    u = (O[0] + x / KX + 180) / 360 * n - 0.5
+    v = (1 - np.arcsinh(np.tan(np.radians(O[1] + y / KY))) / np.pi) / 2 * n - 0.5
+    i, j = np.floor(u).astype(int), np.floor(v).astype(int)
+    a, b = u - i, v - j
+    k0, k1, r0, r1 = i.min() // 512, (i.max() + 1) // 512, j.min() // 512, (j.max() + 1) // 512
+    for k in range(k0, k1 + 1):
+        for r in range(r0, r1 + 1):
+            _piksel(k * 512, r * 512)
+    m = np.vstack([np.hstack([np.asarray(_karo[k, r], float) for k in range(k0, k1 + 1)]) for r in range(r0, r1 + 1)])
+    m = m[..., 0] * 256 + m[..., 1] + m[..., 2] / 256 - 32768
+    i, j = i - k0 * 512, j - r0 * 512
+    return (m[j, i] * (1 - a) + m[j, i + 1] * a) * (1 - b) + (m[j + 1, i] * (1 - a) + m[j + 1, i + 1] * a) * b
+
+
 # ---- Geometri ----
 def orta(h):
     return (sum(p[0] for p in h) / len(h), sum(p[1] for p in h) / len(h))
