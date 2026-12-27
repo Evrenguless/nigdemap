@@ -41,3 +41,5 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 .yuruyor .maplibregl-ctrl-scale{display:none}
 #maptiler{position:absolute;right:110px;bottom:58px;z-index:2}
 .yuruyor #maptiler{right:200px}
+#kart form{display:flex;gap:6px;margin:8px 0}
+.yuruyor #net{display:none}

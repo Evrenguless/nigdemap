@@ -6,6 +6,9 @@
 <title>Niğde 3D Harita</title>
 <meta name="description" content="Niğde ve Bor'un açık veriyle yapılmış, ücretsiz 3D haritası">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23a8552f' d='M3 29V13l8-5v6l8-6v7l10-5v19z'/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="simge-180.png">
+<meta name="theme-color" content="#a8552f">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="stil.css">
 </head>
@@ -22,6 +25,7 @@
     <select id="yerler" aria-label="Bir yere git"><option value="">Şuraya git…</option></select>
     <button id="yuru" aria-pressed="false">Sokakta gez</button>
     <button id="uydu" aria-pressed="false">Uydu</button>
+    <button id="net" hidden>Net uydu ayarı</button>
     <button id="gece" aria-pressed="false">Gece</button>
     <button id="tahmin" aria-pressed="false">Bilinen yükseklikler</button>
   </div>

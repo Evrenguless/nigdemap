@@ -22,7 +22,11 @@ const GECE = {
 let gece = false;
 let vurgula = false;
 let uydu = false;
-let netUydu = Boolean(MAPTILER_ANAHTARI);
+// Bu cihazda girilen MapTiler anahtarı, ayar.js içindekinin önüne geçer
+const ANAHTAR_YERI = 'maptiler-anahtari';
+let anahtar = MAPTILER_ANAHTARI;
+try { anahtar = localStorage.getItem(ANAHTAR_YERI) || MAPTILER_ANAHTARI; } catch { /* gizli sekme */ }
+let netUydu = Boolean(anahtar);
 let merkezHazir = false;
 // Ayrıntılı merkez çizilirken aynı binaların sade kutuları gizlenir
 const ayrintili = () => merkezHazir && !vurgula;
@@ -143,7 +147,7 @@ function stil() {
 
 function uyduKaynagi() {
   if (netUydu) {
-    return { type: 'raster', tileSize: 512, url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${encodeURIComponent(MAPTILER_ANAHTARI)}` };
+    return { type: 'raster', tileSize: 512, url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${encodeURIComponent(anahtar)}` };
   }
   // Köşeler araclar/veri_indir.py içindeki alanla aynı
   const [b, g, d, k] = [34.53, 37.86, 34.76, 38.03];
@@ -206,7 +210,7 @@ harita.on('error', (e) => {
   if (e.sourceId === 'uydu' && netUydu && [401, 403, 429].includes(e.error?.status)) {
     netUydu = false; // anahtar geçersiz ya da aylık kota doldu
     stiliYenile();
-    duyur('Net uydu görüntüsü şu anda alınamıyor, daha az ayrıntılı olan gösteriliyor.');
+    duyur(e.error.status === 429 ? 'Bu ayki ücretsiz kota dolmuş, daha az ayrıntılı görüntü gösteriliyor.' : 'MapTiler anahtarı kabul edilmedi. “Net uydu ayarı”ndan kontrol et.');
     return;
   }
   if (e.sourceId === 'bina') duyur('Binalar yüklenemedi. Sayfayı yenilemeyi dene.');
@@ -300,6 +304,7 @@ function stiliYenile() {
   harita.setStyle(stil());
   harita.once('styledata', merkeziEkle);
   $('maptiler').hidden = !(uydu && netUydu);
+  $('net').hidden = !uydu;
 }
 $('uydu').onclick = () => {
   uydu = !uydu;
@@ -311,6 +316,27 @@ $('gece').onclick = () => {
   document.body.classList.toggle('gece', gece);
   $('gece').setAttribute('aria-pressed', gece);
   stiliYenile();
+};
+$('net').onclick = () => {
+  const giris = oge('input', '', { value: anahtar, placeholder: 'Anahtarı yapıştır', autocomplete: 'off', spellcheck: false });
+  giris.setAttribute('aria-label', 'MapTiler anahtarı');
+  const form = oge('form');
+  form.append(giris, oge('button', 'Kaydet', { type: 'submit', id: 'kaydet' }));
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const yeni = giris.value.trim();
+    anahtar = yeni || MAPTILER_ANAHTARI;
+    netUydu = Boolean(anahtar);
+    try { localStorage.setItem(ANAHTAR_YERI, yeni); } catch { duyur('Bu tarayıcı anahtarı saklamıyor, sayfa kapanınca silinir.'); }
+    $('kart').hidden = true;
+    stiliYenile();
+  };
+  kart(
+    oge('h2', 'Net uydu görüntüsü'),
+    oge('p', 'Ücretsiz MapTiler anahtarını yapıştır. Buraya yazdığın yalnızca bu cihazda saklanır; boş kaydedersen silinir.'),
+    form,
+    bag('Ücretsiz anahtar al', 'https://cloud.maptiler.com/account/keys/'),
+  );
 };
 $('tahmin').onclick = async () => {
   vurgula = !vurgula;
