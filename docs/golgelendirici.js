@@ -1,0 +1,368 @@
+// Merkez katmanının ekran kartı programları (GLSL): bina, ağaç, zemin, yol çizgisi ve gölge.
+export const KAT = 3.2;
+export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7 };
+
+const BASLIK = `#version 300 es
+precision highp float;
+precision highp sampler2DShadow;
+#define YUMUSAK 1
+`;
+
+const ORTAK = `
+const vec3 GUNES = vec3(-0.405, -0.579, 0.707);
+uniform float gece;
+uniform vec4 pus; // renk, kameranın baktığı noktaya uzaklık
+uniform vec3 goz; // kameranın yeri, metre
+uniform sampler2DShadow golge; uniform mat4 golgeM; uniform float golgeAdim;
+uniform sampler2D gurultu; // r: yumuşak leke, g: ince tane, b: ikinci leke, a: çatlak
+float golgede(vec3 p, vec3 n) {
+  vec3 q = (golgeM * vec4(p + n * golgeAdim * 1.6, 1.0)).xyz;
+  vec2 k = min(q.xy, 1.0 - q.xy);
+  float ic = smoothstep(0.0, 0.06, min(k.x, k.y));
+  if (ic <= 0.0 || q.z >= 1.0) return 1.0;
+  float t = 0.0;
+  vec2 a = 1.0 / vec2(textureSize(golge, 0));
+  for (int i = -YUMUSAK; i <= YUMUSAK; i++) for (int j = -YUMUSAK; j <= YUMUSAK; j++) t += texture(golge, vec3(q.xy + vec2(i, j) * a, q.z - 0.0006));
+  return mix(1.0, t / float((2 * YUMUSAK + 1) * (2 * YUMUSAK + 1)), ic);
+}
+vec3 aydinlat(vec3 c, vec3 n, float s) {
+  float g = max(dot(n, GUNES), 0.0);
+  vec3 gunduz = c * (vec3(0.47, 0.53, 0.64) * (0.78 + 0.22 * n.z) + vec3(0.78, 0.70, 0.55) * g * s);
+  vec3 geceC = c * vec3(0.20, 0.23, 0.36) * (0.70 + 0.45 * g * s);
+  return mix(gunduz, geceC, gece);
+}
+vec3 puslu(vec3 c, float w) { return mix(c, pus.rgb, 0.75 * smoothstep(2.0, 14.0, w / pus.a)); }`;
+
+export const BINA_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in vec2 uv; layout(location=2) in vec4 yon;
+layout(location=3) in vec2 olcu; layout(location=4) in vec4 renk; layout(location=5) in float tohum;
+uniform mat4 matris;
+out vec2 vUv; out vec3 vRenk; out vec3 vYon; flat out vec2 vOlcu; flat out float vTur; flat out float vTohum;
+out vec3 vYer; out float vW;
+void main() {
+  vYer = yer;
+  vUv = uv; vYon = yon.xyz; vOlcu = olcu * 0.1; vRenk = renk.rgb / 255.0; vTur = renk.a; vTohum = tohum;
+  gl_Position = matris * vec4(yer, 1.0);
+  vW = gl_Position.w;
+}`;
+
+export const BINA_FS = `${BASLIK}
+in vec2 vUv; in vec3 vRenk; in vec3 vYon; flat in vec2 vOlcu; flat in float vTur; flat in float vTohum;
+in vec3 vYer; in float vW;
+uniform sampler2D foto; uniform vec4 fotoYer; uniform vec3 fotoPencere; // pencere: köşe ve kare sayısı (0 = foto yok)
+out vec4 cikti;
+${ORTAK}
+float rast(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + vTohum * 3.7) * 43758.5453); }
+// Kenarları ekran çözünürlüğüne göre yumuşatılmış dikdörtgen
+float kutu(vec2 p, vec2 a, vec2 b, vec2 e) {
+  vec2 k = smoothstep(a - e, a + e, p) * (1.0 - smoothstep(b - e, b + e, p));
+  return k.x * k.y;
+}
+float cizgi(float x, float yari, float e) { return 1.0 - smoothstep(yari, yari + e, abs(x)); }
+void main() {
+  vec3 n = normalize(vYon);
+  vec3 bak = normalize(goz - vYer);
+  vec3 c = vRenk;
+  vec3 parlak = vec3(0.0), yansima = vec3(0.0);
+  vec2 e = max(fwidth(vUv), vec2(1e-4));
+  float yakin = 1.0 - smoothstep(0.05, 0.22, max(e.x, e.y));
+  vec3 gok = mix(vec3(0.80, 0.84, 0.86), vec3(0.42, 0.58, 0.78), clamp(reflect(-bak, n).z * 1.5, 0.0, 1.0)) * (1.0 - 0.9 * gece);
+  float yalama = pow(1.0 - clamp(dot(bak, n), 0.0, 1.0), 3.0);
+  if (vTur < 1.5 || (vTur > 5.5 && vTur < 6.5)) {
+    if (dot(n, bak) < 0.0) n = -n; // korkuluğun iç yüzü
+    float en = vOlcu.x, H = vOlcu.y, v = vUv.y;
+    float kat = max(1.0, floor(H / ${KAT.toFixed(1)} + 0.5));
+    float kh = H / kat;
+    float bs = rast(vec2(3.0, 5.0)), bs2 = rast(vec2(7.0, 1.0)), bs3 = rast(vec2(2.0, 8.0));
+    vec2 kay = vec2(vTohum * 0.137, vTohum * 0.071);
+    vec4 iri = texture(gurultu, vUv / vec2(13.0, 17.0) + kay);
+    vec4 ince = texture(gurultu, vUv / 1.9 + kay);
+    bool tas = H < 7.6 && bs < 0.38;
+    float adet = max(1.0, floor(en / ${KAT.toFixed(1)}));
+    float cw = en / adet;
+    vec2 hucre = vec2(floor(vUv.x / cw), floor(v / kh));
+    vec2 f = vec2(vUv.x - hucre.x * cw, v - hucre.y * kh);
+    if (tas) { // Niğde'nin sarımsı kesme taşı
+      float sira = floor(v / 0.32);
+      vec2 b = vec2(vUv.x / 0.62 + 0.5 * mod(sira, 2.0), v / 0.32);
+      c = vec3(0.77, 0.68, 0.52) * (0.86 + 0.26 * rast(floor(b)));
+      vec2 k = abs(fract(b) - 0.5);
+      c *= 1.0 - 0.28 * yakin * max(smoothstep(0.455, 0.49, k.x), smoothstep(0.43, 0.48, k.y));
+    } else if (kat > 2.5) { // renkli bantlar: katlar arası, dikey ya da köşe
+      vec3 vurgu = bs2 < 0.3 ? c * vec3(0.80, 0.62, 0.50) : bs2 < 0.55 ? c * vec3(0.70, 0.73, 0.78) : bs2 < 0.8 ? c * vec3(0.93, 0.80, 0.58) : vec3(0.93, 0.92, 0.89);
+      float bant = 0.0;
+      if (bs3 < 0.34) bant = 1.0 - smoothstep(0.75, 0.75 + e.y, f.y);
+      else if (bs3 < 0.68) bant = step(0.5, mod(hucre.x + floor(bs * 2.0), 2.0));
+      if (hucre.y > 0.5) c = mix(c, vurgu, bant * 0.85);
+    }
+    // Sıva dokusu, yağmur izi ve zemine yakın kir
+    c *= 0.88 + 0.24 * iri.r;
+    c *= mix(1.0, 0.86 + 0.28 * ince.g, yakin);
+    float akma = texture(gurultu, vec2(vUv.x / 2.3, v / 31.0) + kay).b;
+    c *= 1.0 - 0.20 * smoothstep(0.52, 0.80, akma) * smoothstep(0.0, H, v + 1.0);
+    c *= mix(0.74, 1.0, smoothstep(-0.2, 1.6 + iri.b, v));
+    c = mix(c, c * 0.70, cizgi(v - H + 0.10, 0.10, e.y)); // saçak altı
+    if (en > 2.4 && v > 0.0 && v < H) {
+      float s = rast(hucre), s2 = rast(hucre + 17.0);
+      bool vitrin = vTur > 0.5 && vTur < 1.5 && hucre.y < 0.5;
+      bool kapi = vTur > 0.5 && hucre.y < 0.5 && hucre.x == floor(adet * 0.5) && !(vitrin && adet < 2.5);
+      float w = min(bs2 < 0.5 ? 1.45 : 1.75, cw * 0.56);
+      if (s2 < 0.16 && !vitrin && adet > 2.5) w = 0.65; // banyo penceresi
+      vec2 a = vec2((cw - w) * 0.5, w < 0.7 ? 1.45 : 0.95), b = vec2((cw + w) * 0.5, min(2.45, kh - 0.35));
+      if (vitrin) { a = vec2(0.14, 0.20); b = vec2(cw - 0.14, min(2.45, kh - 0.62)); }
+      if (kapi) { a = vec2(cw * 0.5 - 0.75, 0.05); b = vec2(cw * 0.5 + 0.75, 2.35); }
+      vec3 dograma = bs < 0.72 ? vec3(0.93, 0.93, 0.91) : vec3(0.40, 0.27, 0.18);
+      // döşeme hizası, denizlik ve altındaki iz
+      c = mix(c, c * 0.80, cizgi(f.y - 0.05, 0.05, e.y) * step(0.5, hucre.y));
+      c *= 1.0 - 0.22 * kutu(f, vec2(a.x, a.y - 0.75), vec2(b.x, a.y - 0.1), e * 2.0 + 0.12) * iri.b * step(0.7, w);
+      if (!kapi && !vitrin) c = mix(c, vec3(0.86, 0.84, 0.80), kutu(f, vec2(a.x - 0.12, a.y - 0.14), vec2(b.x + 0.12, a.y - 0.05), e));
+      if (tas) c = mix(c, vec3(0.86, 0.79, 0.65), kutu(f, a - 0.18, b + 0.18, e));
+      float cerceve = kutu(f, a - 0.02, b + 0.02, e);
+      float ic = kutu(f, a + 0.07, b - 0.07, e);
+      float kol = vitrin ? (cw > 2.6 ? cizgi(f.x - cw * 0.5, 0.035, e.x) : 0.0) : (w > 0.7 ? cizgi(f.x - cw * (bs3 < 0.5 ? 0.5 : 0.42), 0.04, e.x) : 0.0);
+      ic *= 1.0 - kol;
+      vec2 o = clamp((f - a) / (b - a), 0.0, 1.0);
+      vec3 cam = mix(vec3(0.10, 0.13, 0.16), vec3(0.20, 0.25, 0.29), o.y);
+      if (!vitrin && !kapi) {
+        float per = s > 0.45 ? 1.0 - smoothstep(0.26 + 0.2 * s2, 0.28 + 0.2 * s2, abs(o.x - 0.5) < 0.5 ? min(o.x, 1.0 - o.x) : 0.0) : 0.0;
+        float pli = 0.86 + 0.14 * sin(f.x * 62.0) * yakin;
+        if (s > 0.82) per = 1.0; // kapalı tül
+        cam = mix(cam, vec3(0.74, 0.71, 0.65) * pli, per * 0.72);
+        float inik = s2 > 0.72 ? 0.25 + 0.75 * fract(s * 7.0) : 0.0; // panjur
+        float pan = step(1.0 - inik, o.y);
+        cam = mix(cam, vec3(0.80, 0.79, 0.75) * (0.9 + 0.1 * sin(f.y * 105.0) * yakin), pan * 0.95);
+        ic *= 1.0; yansima = gok * (0.20 + 0.65 * yalama) * ic * (1.0 - pan) * (1.0 - per * 0.5);
+      } else yansima = gok * (0.16 + 0.6 * yalama) * ic;
+      if (kapi && !vitrin) cam = mix(cam, bs < 0.5 ? vec3(0.33, 0.22, 0.15) : vec3(0.30, 0.33, 0.36), 0.75);
+      // Pencere duvarın içinde: üst ve güneş tarafı kenar gölgesi
+      float cukur = max(1.0 - smoothstep(0.10, 0.22, b.y - f.y), 1.0 - smoothstep(0.05, 0.14, f.x - a.x)) * step(-0.05, dot(n, GUNES));
+      c = mix(c, dograma * (1.0 - 0.45 * cukur), cerceve);
+      c = mix(c, cam * (1.0 - 0.45 * cukur), ic);
+      // Klima dış ünitesi
+      if (!vitrin && !kapi && s2 > 0.56 && s2 < 0.68 && kat > 1.5 && cw > 2.9) {
+        vec2 m = vec2(b.x + 0.42, 0.62);
+        if (m.x + 0.36 < cw) {
+          vec2 q = f - m;
+          c *= 1.0 - 0.35 * kutu(q, vec2(-0.28, -0.42), vec2(0.44, 0.22), e + 0.04);
+          float g = kutu(q, vec2(-0.36, -0.27), vec2(0.36, 0.27), e);
+          float r = length(q - vec2(-0.08, 0.0));
+          c = mix(c, vec3(0.84, 0.84, 0.82) * (1.0 - 0.5 * (1.0 - smoothstep(0.19, 0.19 + e.y, r))), g);
+        }
+      }
+      if (vitrin) { // tabela
+        float no = floor(hucre.x / 2.0);
+        vec3 t = 0.30 + 0.32 * cos(6.283 * (rast(vec2(no, 9.0)) + vec3(0.0, 0.33, 0.6)));
+        if (rast(vec2(no, 4.0)) > 0.6) t = vec3(0.88, 0.87, 0.84);
+        float ta = kutu(f, vec2(-1.0, kh - 0.58), vec2(cw + 1.0, kh - 0.06), e);
+        // Okunmayan harf izleri: gerçek dükkân adı değil
+        float px = vUv.x - no * cw * 2.0;
+        float harf = kutu(vec2(px, f.y), vec2(0.6, kh - 0.44), vec2(cw * 2.0 - 0.6, kh - 0.2), e) * step(0.35, rast(vec2(floor(px / 0.16), no + 2.0))) * yakin;
+        vec3 yaz = dot(t, vec3(0.33)) > 0.6 ? vec3(0.55, 0.12, 0.10) : vec3(0.95);
+        c = mix(c, mix(t, yaz, harf * 0.8), ta);
+        parlak += mix(t, yaz, harf) * ta * 0.55;
+      }
+      float yanik = vitrin ? step(0.45, s) : step(0.62, rast(hucre + 31.0));
+      parlak += vec3(1.0, 0.74, 0.40) * ic * yanik * (0.55 + 0.45 * s);
+    }
+    // Yağmur borusu
+    if (en > 8.0 && bs3 > 0.3) c = mix(c, vec3(0.78, 0.77, 0.74), cizgi(vUv.x - 0.35, 0.05, e.x) * 0.8);
+  } else if (vTur < 2.5) { // kiremit
+    vec4 leke = texture(gurultu, vYer.xy / 9.0), ince = texture(gurultu, vYer.xy / 1.7);
+    float oluk = sin(vUv.x * 6.283 / 0.24) * 0.5 + 0.5;
+    float sira = fract(vUv.y / 0.36);
+    c = mix(c, vec3(dot(c, vec3(0.35, 0.45, 0.2))) * vec3(1.05, 0.98, 0.88), 0.12 + 0.28 * smoothstep(0.45, 0.8, leke.b));
+    c *= 0.88 + 0.22 * leke.r;
+    c *= 1.0 - yakin * (0.26 * oluk + 0.22 * smoothstep(0.78, 1.0, sira));
+    c *= mix(1.0, 0.84 + 0.32 * rast(floor(vec2(vUv.x / 0.24, vUv.y / 0.36))), yakin);
+    c *= 0.90 + 0.2 * ince.g;
+  } else if (vTur < 3.5) { // sac
+    vec4 leke = texture(gurultu, vYer.xy / 14.0);
+    c *= 1.0 - 0.20 * cizgi(fract(vUv.x / 0.9) - 0.5, 0.04, e.x);
+    c *= 0.93 + 0.12 * leke.r;
+    c = mix(c, vec3(0.46, 0.33, 0.24), 0.14 * smoothstep(0.58, 0.80, leke.b));
+  } else if (vTur < 4.5) { // düz dam: şap, su lekesi, membran ekleri
+    vec4 leke = texture(gurultu, vYer.xy / 11.0), ince = texture(gurultu, vYer.xy / 2.1);
+    c *= 0.74 + 0.40 * leke.r;
+    c *= 1.0 - 0.28 * smoothstep(0.50, 0.70, leke.b);
+    c *= 0.90 + 0.2 * ince.g;
+    c *= 1.0 - 0.16 * yakin * step(0.97, fract(vYer.x + vYer.y * 0.2));
+  } else if (vTur > 6.5) { // güneş enerjisi paneli
+    c *= 1.0 - 0.4 * cizgi(fract(vUv.x / 0.33) - 0.5, 0.06, e.x);
+    yansima = gok * (0.25 + 0.6 * yalama);
+  }
+  float s = dot(n, GUNES) > 0.0 ? golgede(vYer, n) : 0.0;
+  vec3 son = aydinlat(c, n, s) + parlak * gece + yansima * (0.55 + 0.45 * s);
+  if (vTur > 1.5 && vTur < 4.5 && fotoPencere.z > 0.0) {
+    vec2 t = fotoYer.xy + vYer.xy * fotoYer.zw;
+    vec4 f = texture(foto, t / fotoPencere.z);
+    vec2 d = t - fotoPencere.xy;
+    float icinde = step(0.0, min(d.x, d.y)) * step(max(d.x, d.y), fotoPencere.z);
+    // Fotoğrafta ışık zaten var: eğime göre yalnızca hafif ton farkı ekle
+    vec3 fc = f.rgb * (0.92 + 0.22 * dot(n, GUNES)) * mix(vec3(1.0), vec3(0.24, 0.27, 0.40), gece);
+    son = mix(son, fc, f.a * icinde * 0.9);
+  }
+  cikti = vec4(puslu(son, vW), 1.0);
+}`;
+
+const AGAC_YER = `
+layout(location=0) in vec3 yer; layout(location=1) in vec3 renk; layout(location=2) in vec4 agac;
+float tohumu() { return fract(agac.x * 0.37 + agac.y * 0.73); }
+vec3 bicim(float s) {
+  float a = s * 6.283;
+  // Uzun ağaçlar daha ince (kavak, selvi), kısalar yayvan
+  float en = (0.85 + 0.5 * s) * mix(1.15, 0.62, smoothstep(7.0, 16.0, agac.w));
+  return vec3(mat2(cos(a), sin(a), -sin(a), cos(a)) * yer.xy * en, yer.z);
+}`;
+export const AGAC_VS = `${BASLIK}${AGAC_YER}
+uniform mat4 matris;
+out vec3 vRenk; out vec3 vYon; out vec3 vYer; out vec3 vIc; out float vW;
+void main() {
+  float s = tohumu();
+  vec3 d = bicim(s);
+  vRenk = renk * mix(vec3(0.72, 0.82, 0.66), vec3(1.12, 1.0, 0.72), fract(s * 7.3));
+  vYon = normalize(vec3(d.xy * 1.6, d.z - 0.52) + 1e-4);
+  vYer = agac.xyz + d * agac.w;
+  vIc = d * agac.w + s * 40.0;
+  gl_Position = matris * vec4(vYer, 1.0);
+  vW = gl_Position.w;
+}`;
+export const AGAC_FS = `${BASLIK}
+in vec3 vRenk; in vec3 vYon; in vec3 vYer; in vec3 vIc; in float vW;
+out vec4 cikti;
+${ORTAK}
+void main() {
+  vec3 n = normalize(vYon);
+  vec3 bak = normalize(goz - vYer);
+  vec4 iri = texture(gurultu, vec2(vIc.x + vIc.y * 0.6, vIc.z - vIc.y * 0.5) / 3.1);
+  vec4 ince = texture(gurultu, vec2(vIc.x - vIc.y * 0.7, vIc.z + vIc.x * 0.3) / 1.1);
+  bool tac = vRenk.g > vRenk.r;
+  float yaprak = iri.r * 0.6 + ince.g * 0.4;
+  if (tac && yaprak > 0.34 + abs(dot(n, bak)) * 1.3) discard; // tacın kenarı dişli
+  vec3 c = vRenk;
+  if (tac) {
+    n = normalize(n + vec3(iri.r - 0.5, iri.b - 0.5, ince.b - 0.5) * 1.5);
+    c *= 0.45 + 1.15 * yaprak;
+  }
+  float s = golgede(vYer + n * 0.6, n);
+  cikti = vec4(puslu(aydinlat(c, n, mix(0.25, 1.0, s)), vW), 1.0);
+}`;
+
+export const GOLGE_BINA_VS = `${BASLIK}
+layout(location=0) in vec3 yer; uniform mat4 golgeM;
+void main() { gl_Position = vec4((golgeM * vec4(yer, 1.0)).xyz * 2.0 - 1.0, 1.0); }`;
+export const GOLGE_AGAC_VS = `${BASLIK}${AGAC_YER}
+uniform mat4 golgeM;
+void main() { gl_Position = vec4((golgeM * vec4(agac.xyz + bicim(tohumu()) * agac.w, 1.0)).xyz * 2.0 - 1.0, 1.0); }`;
+export const GOLGE_FS = `${BASLIK}
+void main() {}`;
+
+// MapLibre arazisi ile bizim ağımız birkaç desimetre ayrışabilir: derinliği kameraya doğru biraz çek
+const DERINLIK = `
+uniform vec4 derin; // izdüşümün iki sabiti, metre başına w, görünürlük
+void derinlik() {
+  float w = 1.0 / gl_FragCoord.w;
+  float k = min(1.2 * derin.z + 0.03 * w, 0.5 * w);
+  // MapLibre derinlik aralığını daraltır; gl_FragDepth'e bunu elle uygula
+  gl_FragDepth = clamp(gl_DepthRange.near + gl_DepthRange.diff * (0.5 + 0.5 * (derin.x + derin.y / (w - k))), 0.0, 1.0);
+}`;
+
+export const ZEMIN_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in vec4 renk; layout(location=2) in vec3 yon;
+uniform mat4 matris;
+out vec3 vYer; out vec4 vRenk; out vec3 vYon; out float vW;
+void main() { vYer = yer; vRenk = renk; vYon = yon; gl_Position = matris * vec4(yer, 1.0); vW = gl_Position.w; }`;
+export const ZEMIN_FS = `${BASLIK}
+in vec3 vYer; in vec4 vRenk; in vec3 vYon; in float vW;
+uniform sampler2D yuzey1; uniform sampler2D yuzey2;
+uniform vec4 alan; uniform vec3 olcek;
+out vec4 cikti;
+${ORTAK}
+${DERINLIK}
+float kenar(float d, float e) { return smoothstep(-e, e, d); }
+float karo(vec2 p, float bosluk, float e) {
+  vec2 k = 0.5 - abs(fract(p) - 0.5);
+  return smoothstep(bosluk, bosluk + e, min(k.x, k.y));
+}
+void main() {
+  vec3 n = normalize(vYon);
+  if (dot(n, goz - vYer) < 0.0) discard;
+  vec2 p = vYer.xy;
+  float piksel = max(length(fwidth(p)) * 0.6, 0.02);
+  float yakin = 1.0 - smoothstep(0.06, 0.30, piksel);
+  vec2 uv = (p - alan.xy) / alan.zw; uv.y = 1.0 - uv.y;
+  vec3 y1 = (texture(yuzey1, uv).rgb * 255.0 - 128.0) / olcek;
+  vec3 y2 = (texture(yuzey2, uv).rgb * 255.0 - 128.0) / olcek;
+  vec4 genis = texture(gurultu, p / 97.0), iri = texture(gurultu, p / 17.0), orta = texture(gurultu, p / 4.3), ince = texture(gurultu, p / 0.9);
+  float dal = (iri.r - 0.5) * 1.6 + (orta.b - 0.5) * 0.8;
+
+  // Toprak ve avlu: rengi uydudan, dokusu çizim
+  vec3 toprak = mix(mix(vec3(dot(vRenk.rgb, vec3(0.3, 0.6, 0.1))), vRenk.rgb, 0.55), vec3(0.62, 0.55, 0.45), 0.42);
+  toprak *= (0.76 + 0.30 * iri.r + 0.18 * orta.b) * mix(1.0, 0.80 + 0.40 * ince.g, yakin);
+  vec3 beton = vec3(0.60, 0.58, 0.54) * (0.80 + 0.36 * iri.b) * mix(1.0, 0.88 + 0.24 * ince.g, yakin);
+  beton *= 1.0 - 0.12 * yakin * (1.0 - karo(p / 3.1, 0.008, piksel / 3.1));
+  // Binaların dibi çoğunlukla beton, uzaklaştıkça toprak
+  vec3 c = mix(toprak, beton, kenar(4.0 - y1.b + (genis.r - 0.5) * 14.0 + dal, 0.5) * 0.85);
+
+  vec3 cim = mix(vec3(0.27, 0.36, 0.14), vec3(0.43, 0.44, 0.22), clamp(genis.b * 0.9 + iri.b * 0.6 - 0.35, 0.0, 1.0));
+  cim *= (0.72 + 0.5 * orta.r) * mix(1.0, 0.62 + 0.76 * ince.g, yakin);
+  // Uydunun gördüğü yeşillik her yerde, haritadaki parklarda daha kesin
+  float yesil = smoothstep(0.30, 0.46, vRenk.a + dal * 0.10 + 0.14 * kenar(y2.r, 0.8));
+  c = mix(c, cim, max(yesil, 0.55 * kenar(y2.r + dal * 0.4, 0.25)));
+
+  float dos = kenar(y2.g, piksel);
+  vec3 tasC = vec3(0.68, 0.64, 0.57) * (0.84 + 0.26 * iri.r) * (1.0 - 0.22 * yakin * (1.0 - karo(p / 0.6, 0.02, piksel / 0.6)));
+  c = mix(c, tasC, dos * 0.9);
+
+  float saha = kenar(y2.b, piksel);
+  vec3 sahaC = mix(vec3(0.24, 0.42, 0.20), vec3(0.28, 0.47, 0.22), step(0.5, fract(p.x / 10.0))) * (0.85 + 0.3 * orta.r);
+  sahaC = mix(sahaC, vec3(0.9), (1.0 - smoothstep(0.07, 0.07 + piksel, abs(y2.b - 0.8))) * 0.8);
+  c = mix(c, sahaC, saha);
+
+  // Kaldırım: parke taşı ve bordür
+  float kal = kenar(y1.g, piksel);
+  vec2 par = p / vec2(0.40, 0.20); par.x += 0.5 * mod(floor(par.y), 2.0);
+  vec3 kalC = mix(vec3(0.62, 0.59, 0.55), vec3(0.60, 0.46, 0.39), 0.75 * step(0.60, genis.b + 0.12 * step(0.5, fract(p.x * 0.4))));
+  kalC *= (0.84 + 0.28 * iri.r) * (1.0 - 0.24 * yakin * (1.0 - karo(par, 0.05, piksel / 0.25)));
+  c = mix(c, kalC, kal);
+  c = mix(c, vec3(0.74, 0.72, 0.68), kenar(y1.r + 0.18, piksel) * kal);
+
+  // Asfalt: yama, çatlak, lastik izi, kenarda toz
+  float asf = kenar(y1.r, piksel);
+  vec3 asfC = vec3(0.42, 0.415, 0.41) * (0.84 + 0.32 * iri.r) * mix(1.0, 0.80 + 0.40 * ince.g, yakin);
+  asfC *= 1.0 - 0.16 * smoothstep(0.56, 0.60, genis.b * 0.6 + iri.b * 0.4);
+  asfC *= 1.0 - 0.40 * yakin * smoothstep(0.80, 0.95, orta.a) * smoothstep(0.45, 0.6, iri.b);
+  asfC = mix(asfC, vec3(0.52, 0.47, 0.40), 0.55 * (1.0 - smoothstep(0.0, 1.3, y1.r + dal * 0.5)));
+  c = mix(c, asfC, asf);
+
+  // Bina dibinde ışık azalır
+  c *= mix(0.66, 1.0, smoothstep(-0.3, 2.6, y1.b));
+  float s = golgede(vYer, n);
+  vec3 son = aydinlat(c, n, s);
+  son += gece * vec3(1.0, 0.66, 0.32) * c * 0.55 * kal * (0.35 + 0.65 * smoothstep(0.35, 0.75, genis.r * 0.4 + iri.r * 0.6));
+  vec2 k = min(p - alan.xy, alan.xy + alan.zw - p);
+  float a = smoothstep(4.0, 70.0, min(k.x, k.y) + dal * 10.0) * derin.w;
+  derinlik();
+  cikti = vec4(puslu(son, vW) * a, a);
+}`;
+
+export const CIZGI_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in vec3 yon; layout(location=2) in float tur;
+uniform mat4 matris;
+out vec3 vYer; out vec3 vYon; flat out float vTur; out float vW;
+void main() { vYer = yer; vYon = yon; vTur = tur; gl_Position = matris * vec4(yer, 1.0); vW = gl_Position.w; }`;
+export const CIZGI_FS = `${BASLIK}
+in vec3 vYer; in vec3 vYon; flat in float vTur; in float vW;
+out vec4 cikti;
+${ORTAK}
+${DERINLIK}
+void main() {
+  vec4 orta = texture(gurultu, vYer.xy / 2.7), ince = texture(gurultu, vYer.xy / 0.6);
+  vec3 c = vec3(0.86, 0.85, 0.80);
+  float a = 0.88 - 0.7 * smoothstep(0.45, 0.75, orta.r * 0.6 + ince.g * 0.4); // aşınmış boya
+  if (vTur > 1.5) { c = vec3(0.50, 0.46, 0.43); a = 1.0; }
+  else if (vTur > 0.5) { c = vec3(0.47, 0.43, 0.38) * (0.5 + ince.g); a = 0.95; }
+  vec3 n = normalize(vYon);
+  a *= derin.w;
+  derinlik();
+  cikti = vec4(puslu(aydinlat(c, n, golgede(vYer, n)), vW) * a, a);
+}`;

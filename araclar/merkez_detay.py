@@ -55,15 +55,15 @@ class Goruntu:
         return [metre(k) for k in zip(lon, lat)]
 
 
-def uydu(yil):
+def uydu(yil, varlik="visual", adet=7):
     """Son yazın en bulutsuz görüntülerinin piksel piksel ortancası."""
     istek = {"collections": ["sentinel-2-l2a"], "limit": 12,
              "intersects": {"type": "Point", "coordinates": list(O)},
              "query": {"eo:cloud_cover": {"lt": 1}},
              "datetime": f"{yil}-06-15T00:00:00Z/{yil}-09-20T00:00:00Z"}
     q = urllib.request.Request(STAC, json.dumps(istek).encode(), {"content-type": "application/json", "User-Agent": "nigde-harita"})
-    adres = {f["assets"]["visual"]["href"] for f in json.load(urllib.request.urlopen(q, timeout=40))["features"]}
-    adres = sorted(a for a in adres if "_36SXH_" in a)[:7]  # aynı karo: pikseller üst üste gelir
+    adres = {f["assets"][varlik]["href"] for f in json.load(urllib.request.urlopen(q, timeout=40))["features"]}
+    adres = sorted(a for a in adres if "_36SXH_" in a)[:adet]  # aynı karo: pikseller üst üste gelir
     hepsi = [Goruntu(a) for a in adres]
     g = hepsi[0]
     g.v = np.median([h.v for h in hepsi], axis=0)

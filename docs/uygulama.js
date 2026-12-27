@@ -1,5 +1,5 @@
 import * as maplibregl from './lib/maplibre-gl.mjs';
-import { merkezKatmani } from './merkez.js';
+import { merkezKatmanlari } from './merkez.js';
 import { MAPTILER_ANAHTARI } from './ayar.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,8 +25,11 @@ let vurgula = false;
 const ANAHTAR_YERI = 'maptiler-anahtari';
 let anahtar = MAPTILER_ANAHTARI;
 try { anahtar = localStorage.getItem(ANAHTAR_YERI) || MAPTILER_ANAHTARI; } catch { /* gizli sekme */ }
-let netUydu = Boolean(anahtar);
-let uydu = netUydu;
+// MapTiler fotoğrafı isteğe bağlı: açılmadıkça hiçbir istek gitmez
+const NET_YERI = 'maptiler-acik';
+let netUydu = false;
+try { netUydu = Boolean(anahtar) && localStorage.getItem(NET_YERI) === '1'; } catch { /* gizli sekme */ }
+let uydu = true;
 let merkezHazir = false;
 // Ayrıntılı merkez çizilirken aynı binaların sade kutuları gizlenir
 const ayrintili = () => merkezHazir && !vurgula;
@@ -51,7 +54,7 @@ function stil() {
   const r = renk();
   const genislik = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 15, b, 19, c, 22, c * 8];
   // Yaklaştıkça harita renginden asfalta geç
-  const asfalt = (c) => ['interpolate', ['linear'], ['zoom'], 16, c, 18, r.asfalt];
+  const asfalt = (c) => (uydu ? (gece ? r.asfalt : '#8b8781') : ['interpolate', ['linear'], ['zoom'], 16, c, 18, r.asfalt]);
   const osm = (id, type, katman, ek) => ({ id, type, source: 'osm', 'source-layer': katman, ...ek });
   const sinif = (...s) => ['match', ['get', 'class'], s, true, false];
   const ana = sinif('motorway', 'trunk', 'primary', 'secondary');
@@ -167,9 +170,10 @@ function uyduKaynagi() {
 
 function dem() {
   return {
-    type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
-    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-    attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen arazi verisi</a>',
+    // Niğde'de en ayrıntılı karo 12. seviye (Copernicus GLO-30)
+    type: 'raster-dem', encoding: 'terrarium', tileSize: 512, maxzoom: 12,
+    tiles: ['https://tiles.mapterhorn.com/{z}/{x}/{y}.webp'],
+    attribution: '<a href="https://mapterhorn.com/attribution">© Mapterhorn</a>',
   };
 }
 
@@ -178,6 +182,8 @@ const harita = new maplibregl.Map({
   maxBounds: SINIR, minZoom: 10, maxZoom: 22.5, maxPitch: 84,
   attributionControl: { compact: true },
   canvasContextAttributes: { antialias: true },
+  // Telefonların çok sık pikselli ekranında çizim yükünü azalt
+  pixelRatio: Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.75 : 2),
 });
 window.harita = harita;
 harita.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
@@ -189,7 +195,8 @@ let merkez;
 function merkeziEkle() {
   if (!merkez || harita.getLayer('merkez')) return;
   try {
-    harita.addLayer(merkez, 'yol-adi');
+    harita.addLayer(merkez[0], 'foto-hat');
+    harita.addLayer(merkez[1], 'yol-adi');
     merkezHazir = true;
   } catch (h) {
     console.warn('Ayrıntılı merkez çizilemedi, sade görünüm kullanılıyor.', h);
@@ -201,12 +208,15 @@ function merkeziEkle() {
 function kutulariAyarla() {
   harita.setLayerZoomRange('binalar-merkez', 13, ayrintili() ? 15 : 24);
 }
+const veriAl = (ad, tur) => fetch(`veri/${ad}`).then((y) => { if (!y.ok) throw new Error(`${ad}: ${y.status}`); return y[tur](); });
+const resimAl = async (ad) => createImageBitmap(await veriAl(ad, 'blob'), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 Promise.all([
-  fetch('veri/merkez.json').then((y) => { if (!y.ok) throw new Error(y.status); return y.json(); }),
+  veriAl('merkez.json', 'json'), veriAl('zemin.json', 'json'), veriAl('zemin.bin', 'arrayBuffer'),
+  resimAl('yuzey1.webp'), resimAl('yuzey2.webp'), veriAl('anitlar.geojson', 'json'),
   new Promise((bitti) => { harita.once('style.load', bitti); }),
-]).then(([veri]) => {
-  merkez = merkezKatmani(veri, () => ({
-    gece, gorunur: ayrintili(), pus: onaltilik(ufuk(renk())),
+]).then(([veri, zeminBilgi, zeminBayt, y1, y2, anit]) => {
+  merkez = merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey: [y1, y2], anit: anit.features }, () => ({
+    gece, gorunur: ayrintili(), pus: onaltilik(ufuk(renk())), zemin: uydu && !netUydu,
     foto: (uydu && netUydu && harita.getSource('uydu')?.tiles?.[0]) || '',
   }));
   merkeziEkle();
@@ -222,9 +232,9 @@ function duyur(metin) {
 harita.on('error', (e) => {
   console.warn(e.error);
   if (e.sourceId === 'uydu' && netUydu && [401, 403, 429].includes(e.error?.status)) {
-    netUydu = false; // anahtar geçersiz ya da aylık kota doldu
+    netAyarla(false); // anahtar geçersiz ya da aylık kota doldu
     stiliYenile();
-    duyur(e.error.status === 429 ? 'Bu ayki ücretsiz kota dolmuş, daha az ayrıntılı görüntü gösteriliyor.' : 'MapTiler anahtarı kabul edilmedi. “Net uydu ayarı”ndan kontrol et.');
+    duyur(e.error.status === 429 ? 'Bu ayki ücretsiz kota dolmuş, daha az ayrıntılı görüntü gösteriliyor.' : 'MapTiler anahtarı kabul edilmedi. “MapTiler fotoğrafı”ndan kontrol et.');
     return;
   }
   if (e.sourceId === 'bina') duyur('Binalar yüklenemedi. Sayfayı yenilemeyi dene.');
@@ -319,9 +329,14 @@ function stiliYenile() {
   harita.once('styledata', merkeziEkle);
   uyduArayuzu();
 }
+function netAyarla(acik) {
+  netUydu = acik && Boolean(anahtar);
+  try { localStorage.setItem(NET_YERI, netUydu ? '1' : ''); } catch { /* gizli sekme: yalnızca bu açılışta geçerli */ }
+}
 function uyduArayuzu() {
   $('uydu').setAttribute('aria-pressed', uydu);
   $('maptiler').hidden = !(uydu && netUydu);
+  if (uydu && netUydu) $('maptiler').firstElementChild.src = 'https://api.maptiler.com/resources/logo.svg';
   $('net').hidden = !uydu;
 }
 $('uydu').onclick = () => {
@@ -344,14 +359,18 @@ $('net').onclick = () => {
     e.preventDefault();
     const yeni = giris.value.trim();
     anahtar = yeni || MAPTILER_ANAHTARI;
-    netUydu = Boolean(anahtar);
+    netAyarla(true);
     try { localStorage.setItem(ANAHTAR_YERI, yeni); } catch { duyur('Bu tarayıcı anahtarı saklamıyor, sayfa kapanınca silinir.'); }
     $('kart').hidden = true;
     stiliYenile();
   };
+  const dugme = oge('button', netUydu ? 'Fotoğrafı kapat' : 'Fotoğrafı aç', { type: 'button', id: 'net-ac' });
+  dugme.onclick = () => { netAyarla(!netUydu); $('kart').hidden = true; stiliYenile(); };
   kart(
-    oge('h2', 'Net uydu görüntüsü'),
-    oge('p', 'Ücretsiz MapTiler anahtarını yapıştır. Buraya yazdığın yalnızca bu cihazda saklanır; boş kaydedersen silinir.'),
+    oge('h2', 'MapTiler uydu fotoğrafı'),
+    oge('p', 'İsteğe bağlı. Açarsan çizilmiş zeminin yerine MapTiler’ın gerçek uydu fotoğrafı gelir ve aylık ücretsiz kotandan harcar.'),
+    anahtar && dugme,
+    oge('p', 'Başka bir anahtar kullanacaksan yapıştır. Yalnızca bu cihazda saklanır; boş kaydedersen silinir.', { className: 'soluk' }),
     form,
     bag('Ücretsiz anahtar al', 'https://cloud.maptiler.com/account/keys/'),
   );

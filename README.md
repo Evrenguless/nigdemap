@@ -19,10 +19,11 @@ Repo herkese açık olmalı. **Settings → Pages → Deploy from a branch** alt
 OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra bu komutla haritaya gelir:
 
 ```bash
-pip install duckdb pillow shapely rasterio
+pip install duckdb pillow shapely rasterio scipy
 python3 araclar/veri_indir.py
 python3 araclar/anit_modelle.py
 python3 araclar/merkez_detay.py
+python3 araclar/merkez_zemin.py
 ```
 
 ## Bina yükseklikleri
@@ -39,22 +40,23 @@ kubbe ve minareleri temsilidir.
 ## Ayrıntılı merkez
 
 Niğde merkezindeki binalar `docs/merkez.js` ile çatılı, pencereli ve balkonlu çizilir; verisini
-`araclar/merkez_detay.py` üretir. 
+`araclar/merkez_detay.py` üretir. Zemin fotoğraf değil çizimdir (`araclar/merkez_zemin.py`); gölgeler güneşe göre hesaplanır.
 
 - **Gerçek veriden:** bina yerleri, 300 m² üstü çatıların rengi (Sentinel-2, 2026 yazı) ve ağaçların yeri ile boyu
   (Meta/WRI haritası; kaynak görüntüler 2016 tarihli olabilir, yeni dikilen ya da kesilen ağaçları göstermez).
-- **Temsili:** küçük binaların çatıları, cephe renkleri, pencereler, balkonlar ve tabelalar.
-
+- **Gerçek veriden (zemin):** yolların, parkların ve sahaların yeri (OpenStreetMap), toprağın rengi ve yeşillik (Sentinel-2).
+- **Temsili:** küçük binaların çatıları, cephe renkleri, pencereler, balkonlar, tabelalar, bacalar ve güneş enerjileri;
+  yol genişliği, kaldırımlar, şerit çizgileri ve zemin dokusu.
 
 Alanı genişletmek için betikteki `BATI, GUNEY, DOGU, KUZEY` değerlerini değiştir.
 
 ## Uydu zemini
 
-**Uydu** düğmesi varsayılan olarak `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.
-Net görüntü için Uydu açıkken **Net uydu ayarı** düğmesine basıp ücretsiz MapTiler anahtarını yapıştır. Bu anahtar yalnızca
+Uydu açık başlar ve `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.
+MapTiler isteğe bağlıdır ve kapalı başlar; açılmadıkça hiçbir istek gitmez. Gerçek fotoğraf için **MapTiler fotoğrafı**
+düğmesinden aç; gerekirse oraya ücretsiz anahtarını yapıştır. Yapıştırdığın anahtar yalnızca
 o cihazda saklanır. Tüm cihazlar için `docs/ayar.js` dosyasına da yazılabilir; o zaman herkese görünür, bu yüzden MapTiler
-panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Anahtar varsa Uydu açık başlar ve
-merkezdeki çatılara da gerçek fotoğraf giydirilir. Aylık kota dolarsa harita kendiliğinden Sentinel-2 görüntüsüne döner.
+panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık kota dolarsa harita kendiliğinden Sentinel-2 görüntüsüne döner.
 
 ## Kaynaklar
 
@@ -64,7 +66,7 @@ merkezdeki çatılara da gerçek fotoğraf giydirilir. Aylık kota dolarsa harit
 | Binalar | Overture Maps (OpenStreetMap, Microsoft) | ODbL |
 | Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
-| Arazi | Mapzen Terrain Tiles (AWS Open Data) | Kaynak gösterme |
+| Arazi | Mapterhorn (Copernicus GLO-30) | Kaynak gösterme |
 | Çatı renkleri ve uydu zemini | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
 | Ağaçlar | Meta ve World Resources Institute, High Resolution Canopy Height Maps (2024); kaynak görüntü © 2016 Maxar | CC BY 4.0 |
 | Net uydu zemini (isteğe bağlı) | MapTiler Satellite | Ücretsiz plan: ticari olmayan kullanım, logo zorunlu |

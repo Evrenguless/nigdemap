@@ -1,12 +1,14 @@
-// Niğde merkezinin ayrıntılı çizimi: çatı, pencere, balkon ve ağaçlar.
-// Büyük çatıların rengi ve ağaçların yeri uydu verisinden; cepheler temsilidir.
-// Veriyi araclar/merkez_detay.py üretir. Kendi WebGL2 katmanımız olarak MapLibre içinde çalışır.
+// Niğde merkezinin ayrıntılı çizimi: zemin, çatı, cephe, ağaç ve güneş gölgesi.
+// Büyük çatıların ve toprağın rengi, ağaçların yeri uydu verisinden; cepheler, bacalar ve çatı donanımı temsilidir.
+// Veriyi araclar/merkez_detay.py ve merkez_zemin.py üretir. Kendi WebGL2 katmanlarımız olarak MapLibre içinde çalışır.
+import {
+  KAT, TUR, BINA_VS, BINA_FS, AGAC_VS, AGAC_FS, ZEMIN_VS, ZEMIN_FS, CIZGI_VS, CIZGI_FS, GOLGE_BINA_VS, GOLGE_AGAC_VS, GOLGE_FS,
+} from './golgelendirici.js';
 
-const KAT = 3.2;
 const CEPHE = [[236, 226, 205], [228, 212, 184], [243, 238, 228], [222, 200, 168], [214, 208, 198], [233, 205, 176],
   [226, 218, 190], [205, 190, 170], [238, 222, 196], [216, 186, 160], [210, 216, 204], [246, 232, 204]];
 const CATI = [[178, 92, 64], [166, 82, 58], [188, 104, 74], [152, 80, 62], [172, 98, 78]];
-const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5 };
+const GUNES = [-0.405, -0.579, 0.707];
 const FOTO_Z = 17; // 512 piksellik karede piksel başına yaklaşık 0,47 m
 const KARE = 512;
 const BOS = new Uint8Array(KARE * KARE * 4);
@@ -71,6 +73,60 @@ function kirmaCati(g, [cx, cy, aci, l, w], z, tur, renk) {
   g.dortgen([[nokta(-L, -G, 0), 0, 0], [nokta(L, -G, 0), 0, 0], [nokta(L, G, 0), 0, 0], [nokta(-L, G, 0), 0, 0]], [0, 0, -1], 0, 0, TUR.duz, [150, 135, 118]);
 }
 
+// Dik duran kutu; c: orta, u: uzun kenarın yönü, yari: yarı ölçüler
+function kutuEkle(g, c, u, [a, b], z0, z1, renk) {
+  const v = [-u[1], u[0]];
+  const p = (i, j, z) => [c[0] + u[0] * a * i + v[0] * b * j, c[1] + u[1] * a * i + v[1] * b * j, z];
+  const yuz = (k, n) => g.dortgen(k.map((q) => [q, 0, 5]), n, 0, 0, TUR.duz, renk);
+  for (const i of [1, -1]) {
+    yuz([p(i, -i, z0), p(i, i, z0), p(i, i, z1), p(i, -i, z1)], [u[0] * i, u[1] * i, 0]);
+    yuz([p(i, i, z0), p(-i, i, z0), p(-i, i, z1), p(i, i, z1)], [v[0] * i, v[1] * i, 0]);
+  }
+  yuz([p(-1, -1, z1), p(1, -1, z1), p(1, 1, z1), p(-1, 1, z1)], [0, 0, 1]);
+}
+
+// Güneye bakan güneş enerjisi: eğik panel ve arkasında su deposu
+function gunesEnerjisi(g, [x, y], z) {
+  const e = 0.72;
+  const k = [[x - 0.95, y - 0.75, z + 0.1], [x + 0.95, y - 0.75, z + 0.1], [x + 0.95, y + 0.55, z + 1.25], [x - 0.95, y + 0.55, z + 1.25]];
+  g.dortgen(k.map((p, i) => [p, i % 3 ? 1.9 : 0, i > 1 ? 1.7 : 0]), [0, -e, 0.69], 0, 0, TUR.panel, [38, 48, 72]);
+  kutuEkle(g, [x, y + 0.85], [1, 0], [0.85, 0.27], z + 1.05, z + 1.6, [214, 214, 210]);
+  kutuEkle(g, [x, y + 0.85], [1, 0], [0.7, 0.05], z - 0.5, z + 1.05, [120, 120, 118]);
+}
+
+// Baca, güneş enerjisi ve merdiven kulesi: yerleri temsili
+function catiDonat(g, h, dikler, z, cati, tohum) {
+  if (cati === 1) return;
+  const r = (k) => { const s = Math.sin(tohum * 12.99 + k * 78.2) * 43758.5; return s - Math.floor(s); };
+  if (dikler.length) {
+    const [cx, cy, aci, l, w] = dikler.reduce((a, b) => (b[3] * b[4] > a[3] * a[4] ? b : a));
+    const a = (aci * Math.PI) / 180;
+    const u = [Math.cos(a), Math.sin(a)];
+    const [L, G] = [l / 10, w / 10];
+    const yer = (x, y) => [[cx / 10 + u[0] * x - u[1] * y, cy / 10 + u[1] * x + u[0] * y], z - 0.12 + (Math.min(G - Math.abs(y), L - Math.abs(x)) + 0.45) * 0.42];
+    if (G < 2) return;
+    for (let i = 0; i < 1 + (L > 9 && r(1) > 0.4); i++) {
+      const [p, t] = yer((r(2 + i) - 0.5) * L * 1.1, (r(4 + i) > 0.5 ? 1 : -1) * G * 0.28);
+      kutuEkle(g, p, u, [0.42, 0.32], t - 0.6, t + 1.25, r(9) > 0.5 ? [176, 120, 96] : [205, 198, 186]);
+      kutuEkle(g, p, u, [0.5, 0.4], t + 1.25, t + 1.36, [150, 146, 140]);
+    }
+    if (r(6) < 0.42 && G > 3) {
+      // Güneye bakan yamaca
+      const yan = -u[0] < 0 ? -1 : 1;
+      const [p, t] = yer((r(7) - 0.5) * L * 0.9, yan * G * 0.5);
+      gunesEnerjisi(g, p, t);
+    }
+    return;
+  }
+  const m = h.reduce((t, p) => [t[0] + p[0] / h.length, t[1] + p[1] / h.length], [0, 0]);
+  const enk = Math.min(...h.map((p, i) => { const q = h[(i + 1) % h.length]; const b = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return ((q[0] - p[0]) * (m[1] - p[1]) - (q[1] - p[1]) * (m[0] - p[0])) / b; }));
+  if (enk < 3.2) return; // orta nokta kenara çok yakın ya da dışarıda
+  const b = Math.hypot(h[1][0] - h[0][0], h[1][1] - h[0][1]) || 1;
+  const u = [(h[1][0] - h[0][0]) / b, (h[1][1] - h[0][1]) / b];
+  if (r(1) < 0.7) kutuEkle(g, m, u, [1.5, 1.3], z - 0.1, z + 2.3, [206, 198, 184]);
+  if (r(2) < 0.6) for (const i of enk > 5 ? [-1, 1] : [1]) gunesEnerjisi(g, [m[0] + 3.4 * i * (enk > 5 ? 1 : 0.65), m[1] - 1.2], z);
+}
+
 function binaEkle(g, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduRengi]) {
   const h = [];
   for (let i = 0; i < duz.length; i += 2) h.push([duz[i] / 10, duz[i + 1] / 10]);
@@ -88,7 +144,7 @@ function binaEkle(g, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduReng
     const u = [(b[0] - a[0]) / en, (b[1] - a[1]) / en];
     const n = [u[1], -u[0], 0];
     g.dortgen([[[...a, z - 4], 0, -4], [[...b, z - 4], en, -4], [[...b, z + H + korkuluk], en, H + korkuluk], [[...a, z + H + korkuluk], 0, H + korkuluk]],
-      n, en, H, dukkan && i === on ? TUR.dukkan : TUR.duvar, renk);
+      n, en, H, i !== on ? TUR.duvar : dukkan ? TUR.dukkan : TUR.giris, renk);
     if (i !== on || kat < 3 || en < 6.4) return;
     // Balkonlar pencere aralığına hizalı
     const adet = Math.floor(en / KAT);
@@ -114,24 +170,177 @@ function binaEkle(g, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduReng
   const ilk = h.map((p) => g.kose([...p, z + H - 0.05], [0, 0, 1], p[0], p[1], 0, 0, TUR.dam, cati === 2 && uyduRengi ? uyduRengi : [188, 182, 172]));
   for (const i of ucgenle(h)) g.dizin.push(ilk[i]);
   for (const d of dikler) kirmaCati(g, d, z + H - 0.12, cati === 1 ? TUR.sac : TUR.kiremit, catiRenk);
+  catiDonat(g, h, dikler, z + H, cati, tohum);
 }
 
-// Az üçgenli ağaç: gövde ve iki parça taç; boyu 1 birim
+// Ağaç: gövde ve üst üste iki yumru taç; boyu 1 birim. Yaprak dokusu gölgelendiricide.
 function agacOrgusu() {
   const k = [];
   const d = [];
-  const halka = (r, z, renk, n = 6, kay = 0) => {
+  const N = 8;
+  const halka = (r, z, renk, n, kay = 0, m = [0, 0], egri = 0) => {
     const ilk = k.length / 6;
-    for (let i = 0; i < n; i++) { const a = ((i + kay) / n) * 2 * Math.PI; k.push(r * Math.cos(a), r * Math.sin(a), z, ...renk); }
+    for (let i = 0; i < n; i++) {
+      const a = ((i + kay) / n) * 2 * Math.PI;
+      const q = r * (1 + egri * Math.sin(i * 2.4 + z * 19));
+      k.push(m[0] + q * Math.cos(a), m[1] + q * Math.sin(a), z, ...renk);
+    }
     return ilk;
   };
-  const birlestir = (a, b, n = 6) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; d.push(a + i, a + j, b + j, a + i, b + j, b + i); } };
+  const birlestir = (a, b, n) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; d.push(a + i, a + j, b + j, a + i, b + j, b + i); } };
   const kahve = [0.4, 0.31, 0.22];
-  birlestir(halka(0.03, -0.2, kahve, 4), halka(0.022, 0.42, kahve, 4), 4);
-  const h = [[0.05, 0.24, 0.62], [0.27, 0.38, 0.72], [0.31, 0.58, 0.9], [0.2, 0.82, 1.06], [0.02, 1, 1.18]]
-    .map(([r, z, i], s) => halka(r, z, [0.38 * i, 0.5 * i, 0.26 * i], 6, s * 0.5));
-  for (let i = 1; i < h.length; i++) birlestir(h[i - 1], h[i]);
+  birlestir(halka(0.03, -0.2, kahve, 4), halka(0.02, 0.45, kahve, 4), 4);
+  const tac = (m, olcek, z0, z1) => {
+    const h = [[0.05, 0, 0.55], [0.22, 0.12, 0.66], [0.3, 0.36, 0.82], [0.27, 0.62, 0.98], [0.15, 0.88, 1.1], [0.01, 1, 1.16]]
+      .map(([r, z, i], s) => halka(r * olcek, z0 + z * (z1 - z0), [0.33 * i, 0.44 * i, 0.2 * i], N, s * 0.5, m, 0.16));
+    for (let i = 1; i < h.length; i++) birlestir(h[i - 1], h[i], N);
+  };
+  tac([0.03, 0], 1, 0.2, 1);
+  tac([-0.13, 0.1], 0.66, 0.24, 0.72);
   return [new Float32Array(k), new Uint16Array(d)];
+}
+
+// Döşenebilir leke dokusu: r ve b iki ayrı yumuşak leke, g ince tane, a çatlak
+function gurultuDokusu(gl) {
+  const n = 256;
+  let t = 7;
+  const rast = () => { t = (Math.imul(t, 1103515245) + 12345) & 0x7fffffff; return t / 0x7fffffff; };
+  const leke = (ilk, kat) => {
+    const c = new Float32Array(n * n);
+    let agirlik = 0;
+    for (let k = 0, f = ilk, w = 1; k < kat; k++, f *= 2, w *= 0.55) {
+      const g = Float32Array.from({ length: f * f }, rast);
+      agirlik += w;
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          const [u, v] = [(x / n) * f, (y / n) * f];
+          const [i, j] = [Math.floor(u), Math.floor(v)];
+          const yum = (q) => q * q * (3 - 2 * q);
+          const [a, b] = [yum(u - i), yum(v - j)];
+          const [i1, j1] = [(i + 1) % f, (j + 1) % f];
+          c[y * n + x] += w * ((g[j * f + i] * (1 - a) + g[j * f + i1] * a) * (1 - b) + (g[j1 * f + i] * (1 - a) + g[j1 * f + i1] * a) * b);
+        }
+      }
+    }
+    // Karşıtlığı aç: ortalama 0,5 kalsın
+    return c.map((v) => Math.min(1, Math.max(0, (v / agirlik - 0.5) * 1.9 + 0.5)));
+  };
+  const [a, b, c, e] = [leke(4, 6), leke(5, 6), leke(64, 2), leke(6, 4)];
+  const v = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) v.set([a[i], c[i], b[i], Math.max(0, 1 - Math.abs(e[i] - 0.5) * 14)].map((q) => q * 255), i * 4);
+  const d = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, d);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, v);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  suzgec(gl);
+  return d;
+}
+
+function suzgec(gl) {
+  const ek = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (ek) gl.texParameteri(gl.TEXTURE_2D, ek.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+}
+
+function yuzeyDokusu(gl, resim) {
+  const d = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, d);
+  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB8, gl.RGB, gl.UNSIGNED_BYTE, resim);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  suzgec(gl);
+  return d;
+}
+
+/** Merkezin arazi ağı: yükseklik (m), renk ve yeşillik. */
+class Zemin {
+  constructor({ x0, y0, nx, ny, adim, olcek, cizgi }, bayt) {
+    Object.assign(this, { x0, y0, nx, ny, adim, olcek, cizgi });
+    this.h = new Int16Array(bayt, 0, nx * ny);
+    this.renk = new Uint8Array(bayt, nx * ny * 2);
+  }
+
+  yukseklik(x, y) {
+    const { nx, ny, h } = this;
+    const sinir = (v, n) => Math.min(Math.max(v, 0), n - 1.001);
+    const [u, v] = [sinir((x - this.x0) / this.adim, nx), sinir((y - this.y0) / this.adim, ny)];
+    const [i, j] = [Math.floor(u), Math.floor(v)];
+    const [a, b] = [u - i, v - j];
+    const k = j * nx + i;
+    return ((h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + nx] * (1 - a) + h[k + nx + 1] * a) * b) / 10;
+  }
+
+  yon(x, y) {
+    const e = this.adim;
+    const [a, b] = [(this.yukseklik(x - e, y) - this.yukseklik(x + e, y)) / (2 * e), (this.yukseklik(x, y - e) - this.yukseklik(x, y + e)) / (2 * e)];
+    const u = Math.hypot(a, b, 1);
+    return [a / u, b / u, 1 / u];
+  }
+
+  // Köşe başına: yer (3 float), yön (3 float), renk (4 bayt)
+  ag() {
+    const { nx, ny } = this;
+    const b = new ArrayBuffer(nx * ny * 28);
+    const f = new Float32Array(b);
+    const u = new Uint8Array(b);
+    const d = [];
+    for (let j = 0; j < ny; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        const [x, y] = [this.x0 + i * this.adim, this.y0 + j * this.adim];
+        f.set([x, y, this.h[k] / 10, ...this.yon(x, y)], k * 7);
+        u.set(this.renk.subarray(k * 4, k * 4 + 4), k * 28 + 24);
+        if (i < nx - 1 && j < ny - 1) d.push(k, k + 1, k + nx + 1, k, k + nx + 1, k + nx);
+      }
+    }
+    return [b, new Uint32Array(d)];
+  }
+
+  // Yol çizgileri; köşe başına yer, yön, tür
+  cizgiler() {
+    const v = [];
+    const d = [];
+    for (const [cx, cy, aci, boy, en, tur] of this.cizgi) {
+      const a = (aci * Math.PI) / 180;
+      const [c, s, l, w] = [Math.cos(a), Math.sin(a), boy / 20, en / 20];
+      const n = v.length / 7;
+      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        const [x, y] = [cx / 10 + c * l * i - s * w * j, cy / 10 + s * l * i + c * w * j];
+        v.push(x, y, this.yukseklik(x, y) + 0.01 + tur * 0.02, ...this.yon(x, y), tur);
+      }
+      d.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    }
+    return [new Float32Array(v), new Uint32Array(d)];
+  }
+}
+
+// Kale ve camiler MapLibre'de çizilir; burada yalnızca gölgeleri için
+function anitOrgusu(ozellikler, o, kx, zemin) {
+  const g = new Orgu();
+  g.tohum = 0;
+  for (const { geometry: { type, coordinates }, properties: { b = 0, h } } of ozellikler) {
+    for (const [dis] of type === 'Polygon' ? [coordinates] : coordinates) {
+      let p = dis.slice(0, -1).map(([x, y]) => [(x - o[0]) * kx, (y - o[1]) * 110950]);
+      const m = p.reduce((t, q) => [t[0] + q[0] / p.length, t[1] + q[1] / p.length], [0, 0]);
+      if (m[0] < zemin.x0 || m[1] < zemin.y0 || m[0] > zemin.x0 + zemin.nx * zemin.adim || m[1] > zemin.y0 + zemin.ny * zemin.adim) continue;
+      if (p.reduce((t, q, i) => { const r = p[(i + 1) % p.length]; return t + q[0] * r[1] - r[0] * q[1]; }, 0) < 0) p = p.reverse();
+      const z = zemin.yukseklik(...m);
+      p.forEach((q, i) => {
+        const r = p[(i + 1) % p.length];
+        g.dortgen([[[...q, z + b], 0, 0], [[...r, z + b], 0, 0], [[...r, z + h], 0, 0], [[...q, z + h], 0, 0]], [0, 0, 1], 0, 0, 0, [0, 0, 0]);
+      });
+      const ilk = p.map((q) => g.kose([...q, z + h], [0, 0, 1], 0, 0, 0, 0, 0, [0, 0, 0]));
+      for (const i of ucgenle(p)) g.dizin.push(ilk[i]);
+    }
+  }
+  return g;
 }
 
 // Uydu fotoğrafının kamera çevresindeki parçası. Kareler halka gibi yeniden kullanılır: harita kaydıkça
@@ -195,128 +404,6 @@ class Foto {
   }
 }
 
-const ISIK = `
-const vec3 GUNES = vec3(-0.405, -0.579, 0.707);
-vec3 aydinlat(vec3 c, vec3 n) {
-  float g = max(dot(n, GUNES), 0.0);
-  vec3 gunduz = c * (vec3(0.56, 0.60, 0.68) * (0.80 + 0.20 * n.z) + vec3(0.56, 0.51, 0.42) * g);
-  vec3 geceC = c * vec3(0.20, 0.23, 0.36) * (0.75 + 0.35 * g);
-  return mix(gunduz, geceC, gece);
-}
-uniform vec4 pus; // renk, kameranın baktığı noktaya uzaklık
-vec3 puslu(vec3 c, float w) { return mix(c, pus.rgb, 0.75 * smoothstep(2.0, 14.0, w / pus.a)); }`;
-
-const BINA_VS = `#version 300 es
-precision highp float;
-layout(location=0) in vec3 yer; layout(location=1) in vec2 uv; layout(location=2) in vec4 yon;
-layout(location=3) in vec2 olcu; layout(location=4) in vec4 renk; layout(location=5) in float tohum;
-uniform mat4 matris;
-out vec2 vUv; out vec3 vRenk; out vec3 vYon; flat out vec2 vOlcu; flat out float vTur; flat out float vTohum;
-out vec2 vYer; out float vW;
-void main() {
-  vYer = yer.xy;
-  vUv = uv; vYon = yon.xyz; vOlcu = olcu * 0.1; vRenk = renk.rgb / 255.0; vTur = renk.a; vTohum = tohum;
-  gl_Position = matris * vec4(yer, 1.0);
-  vW = gl_Position.w;
-}`;
-
-const BINA_FS = `#version 300 es
-precision highp float;
-in vec2 vUv; in vec3 vRenk; in vec3 vYon; flat in vec2 vOlcu; flat in float vTur; flat in float vTohum;
-in vec2 vYer; in float vW;
-uniform float gece;
-uniform sampler2D foto; uniform vec4 fotoYer; uniform vec3 fotoPencere; // pencere: köşe ve kare sayısı (0 = foto yok)
-out vec4 cikti;
-${ISIK}
-float rast(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + vTohum * 3.7) * 43758.5453); }
-// Kenarları ekran çözünürlüğüne göre yumuşatılmış dikdörtgen
-float kutu(vec2 p, vec2 a, vec2 b, vec2 e) {
-  vec2 k = smoothstep(a - e, a + e, p) * (1.0 - smoothstep(b - e, b + e, p));
-  return k.x * k.y;
-}
-void main() {
-  vec3 n = normalize(vYon);
-  vec3 c = vRenk;
-  vec3 parlak = vec3(0.0);
-  vec2 e = max(fwidth(vUv), vec2(1e-4));
-  if (vTur < 1.5) {
-    float en = vOlcu.x, H = vOlcu.y;
-    float kat = max(1.0, floor(H / ${KAT.toFixed(1)} + 0.5));
-    float kh = H / kat;
-    float v = vUv.y;
-    c *= mix(0.80, 1.0, smoothstep(-0.2, 3.5, v));
-    if (en > 2.4 && v > 0.0 && v < H) {
-      float adet = max(1.0, floor(en / ${KAT.toFixed(1)}));
-      float cw = en / adet;
-      vec2 hucre = vec2(floor(vUv.x / cw), floor(v / kh));
-      vec2 f = vec2(vUv.x - hucre.x * cw, v - hucre.y * kh);
-      float s = rast(hucre);
-      bool vitrin = vTur > 0.5 && hucre.y < 0.5;
-      float w = min(1.5, cw * 0.52);
-      vec2 a = vec2((cw - w) * 0.5, 0.95), b = vec2((cw + w) * 0.5, min(2.45, kh - 0.35));
-      if (vitrin) { a = vec2(0.22, 0.25); b = vec2(cw - 0.22, min(2.35, kh - 0.6)); }
-      c = mix(c, c * 0.86, (1.0 - smoothstep(0.06, 0.06 + e.y, abs(f.y - 0.08))) * step(0.5, hucre.y));
-      c = mix(c, vec3(0.93, 0.92, 0.89), kutu(f, a - 0.11, b + 0.11, e));
-      vec3 cam = mix(vec3(0.20, 0.25, 0.30), vec3(0.50, 0.58, 0.64), clamp((f.y - a.y) / 1.6 * 0.6 + s * 0.4, 0.0, 1.0));
-      if (!vitrin && s > 0.55) cam = mix(cam, vec3(0.84, 0.80, 0.73), 0.55); // perde
-      float ic = kutu(f, a, b, e);
-      ic *= 1.0 - (vitrin ? 0.0 : 0.8) * (1.0 - smoothstep(0.03, 0.03 + e.x, abs(f.x - cw * 0.5)));
-      c = mix(c, cam, ic);
-      if (vitrin) { // tabela
-        vec3 t = 0.35 + 0.4 * cos(6.283 * (rast(vec2(floor(hucre.x / 2.0), 9.0)) + vec3(0.0, 0.33, 0.6)));
-        float ta = kutu(f, vec2(-1.0, kh - 0.52), vec2(cw + 1.0, kh - 0.06), e);
-        c = mix(c, t, ta);
-        parlak += t * ta * 0.55;
-      }
-      float yanik = vitrin ? step(0.45, s) : step(0.62, rast(hucre + 31.0));
-      parlak += vec3(1.0, 0.74, 0.40) * ic * yanik * (0.55 + 0.45 * s);
-    }
-  } else if (vTur < 2.5) {
-    float yakin = 1.0 - smoothstep(0.08, 0.3, max(e.x, e.y));
-    float oluk = sin(vUv.x * 6.283 / 0.28) * 0.5 + 0.5;
-    float sira = fract(vUv.y / 0.38);
-    c *= 1.0 - yakin * (0.20 * oluk + 0.16 * smoothstep(0.82, 1.0, sira));
-    c *= 0.93 + 0.14 * rast(floor(vUv / vec2(1.7, 1.1)));
-  } else if (vTur < 3.5) {
-    c *= 1.0 - 0.18 * (1.0 - smoothstep(0.04, 0.04 + e.x, abs(fract(vUv.x / 0.9) - 0.5)));
-  } else if (vTur < 4.5) {
-    c *= 0.92 + 0.12 * rast(floor(vUv / 2.3));
-  }
-  vec3 son = aydinlat(c, n) + parlak * gece;
-  if (vTur > 1.5 && vTur < 4.5 && fotoPencere.z > 0.0) {
-    vec2 t = fotoYer.xy + vYer * fotoYer.zw;
-    vec4 f = texture(foto, t / fotoPencere.z);
-    vec2 d = t - fotoPencere.xy;
-    float icinde = step(0.0, min(d.x, d.y)) * step(max(d.x, d.y), fotoPencere.z);
-    // Fotoğrafta ışık zaten var: eğime göre yalnızca hafif ton farkı ekle
-    vec3 fc = f.rgb * (0.92 + 0.22 * dot(n, GUNES)) * mix(vec3(1.0), vec3(0.24, 0.27, 0.40), gece);
-    son = mix(son, fc, f.a * icinde * 0.9);
-  }
-  cikti = vec4(puslu(son, vW), 1.0);
-}`;
-
-const AGAC_VS = `#version 300 es
-precision highp float;
-layout(location=0) in vec3 yer; layout(location=1) in vec3 renk; layout(location=2) in vec4 agac;
-uniform mat4 matris;
-out vec3 vRenk; out vec3 vYon; out float vW;
-void main() {
-  float s = fract(agac.x * 0.37 + agac.y * 0.73);
-  float a = s * 6.283;
-  vec2 d = mat2(cos(a), sin(a), -sin(a), cos(a)) * yer.xy * (0.8 + 0.5 * s);
-  vRenk = renk * mix(vec3(0.62, 0.72, 0.66), vec3(0.95, 0.88, 0.78), s);
-  vYon = normalize(vec3(d * 1.6, yer.z - 0.45) + 1e-4);
-  gl_Position = matris * vec4(agac.xyz + vec3(d, yer.z) * agac.w, 1.0);
-  vW = gl_Position.w;
-}`;
-const AGAC_FS = `#version 300 es
-precision highp float;
-in vec3 vRenk; in vec3 vYon; in float vW;
-uniform float gece;
-out vec4 cikti;
-${ISIK}
-void main() { cikti = vec4(puslu(aydinlat(vRenk, normalize(vYon)), vW), 1.0); }`;
-
 function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [tur, kod] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -329,7 +416,7 @@ function program(gl, vs, fs) {
   gl.linkProgram(p);
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = { p };
-  for (const ad of ['matris', 'gece', 'pus', 'foto', 'fotoYer', 'fotoPencere']) u[ad] = gl.getUniformLocation(p, ad);
+  for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
   return u;
 }
 
@@ -339,103 +426,253 @@ function tampon(gl, hedef, veri) {
   gl.bufferData(hedef, veri, gl.STATIC_DRAW);
 }
 
-/** durum(): { gece, gorunur, pus: [r,g,b], foto: karo adresi ya da '' } — her karede okunur. */
-export function merkezKatmani(veri, durum) {
+/**
+ * Merkezin iki katmanı: [zemin, yapılar]. Zemin önce çizilir ve derinliğe yazmaz; yapılar arazinin derinliğine göre çizilir.
+ * veri: merkez.json, zemin: Zemin, yuzey: iki resim, anit: anitlar.geojson özellikleri
+ * durum(): { gece, gorunur, zemin, pus: [r,g,b], foto: karo adresi ya da '' } — her karede okunur.
+ */
+export function merkezKatmanlari({ veri, zeminBilgi, zeminBayt, yuzey, anit }, durum) {
   const [lon, lat] = veri.o;
   const cos = Math.cos((lat * Math.PI) / 180);
+  const zemin = new Zemin(zeminBilgi, zeminBayt);
   // Metreden Mercator birimine; merkez çevresinde doğrusal
   const birim = 1 / (111320 * cos * 360);
   const mx = (lon + 180) / 360;
   const my = (1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2;
   const sy = -1 / (110950 * 360 * cos);
-  let bina;
-  let agac;
-  let harita;
-  let binaVao;
-  let agacVao;
-  let adet;
-  let agacAdet;
-  let foto;
   const kareSayisi = 2 ** FOTO_Z;
+  const dokunmatik = matchMedia('(pointer: coarse)').matches;
+  const G = {}; // ekran kartı nesneleri
+  let harita;
+  let kare; // bu karenin ortak değerleri
+  let golgeYeri; // gölge haritasının son çizildiği yer
 
-  return {
-    id: 'merkez', type: 'custom', renderingMode: '3d',
-    onAdd(m, gl) {
-      harita = m;
-      // Telefonda daha küçük pencere: belleği korur
-      const kareler = Math.min(matchMedia('(pointer: coarse)').matches ? 5 : 8, Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / KARE));
-      foto = new Foto(gl, kareler, () => m.triggerRepaint());
-      bina = program(gl, BINA_VS, BINA_FS);
-      agac = program(gl, AGAC_VS, AGAC_FS);
-      const g = new Orgu();
-      for (const b of veri.bina) binaEkle(g, b);
-      adet = g.dizin.length;
-      binaVao = gl.createVertexArray();
-      gl.bindVertexArray(binaVao);
-      tampon(gl, gl.ARRAY_BUFFER, new Uint8Array(g.b, 0, g.n * BOYUT));
-      tampon(gl, gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(g.dizin));
-      [[3, gl.FLOAT, false, 0], [2, gl.FLOAT, false, 12], [4, gl.BYTE, true, 20], [2, gl.UNSIGNED_SHORT, false, 24],
-        [4, gl.UNSIGNED_BYTE, false, 28], [1, gl.UNSIGNED_BYTE, false, 32]].forEach(([n, t, o, k], i) => {
-        gl.enableVertexAttribArray(i);
-        gl.vertexAttribPointer(i, n, t, o, BOYUT, k);
-      });
-      const [k, d] = agacOrgusu();
-      agacAdet = d.length;
-      agacVao = gl.createVertexArray();
-      gl.bindVertexArray(agacVao);
-      tampon(gl, gl.ARRAY_BUFFER, k);
-      tampon(gl, gl.ELEMENT_ARRAY_BUFFER, d);
-      for (const i of [0, 1]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 24, i * 12); }
-      tampon(gl, gl.ARRAY_BUFFER, new Float32Array(veri.agac.flat()).map((v) => v / 10));
-      gl.enableVertexAttribArray(2);
-      gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, 0);
-      gl.vertexAttribDivisor(2, 1);
+  function kaynaklar(m, gl) {
+    if (G.gl === gl) return;
+    Object.assign(G, { gl });
+    golgeYeri = undefined;
+    harita = m;
+    // Telefonda daha küçük pencere: belleği korur
+    const kareler = Math.min(dokunmatik ? 5 : 8, Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / KARE));
+    G.fotoYap = () => (G.foto ??= new Foto(gl, kareler, () => m.triggerRepaint()));
+    for (const [ad, vs, fs] of [['bina', BINA_VS, BINA_FS], ['agac', AGAC_VS, AGAC_FS], ['zemin', ZEMIN_VS, ZEMIN_FS],
+      ['cizgi', CIZGI_VS, CIZGI_FS], ['golgeBina', GOLGE_BINA_VS, GOLGE_FS], ['golgeAgac', GOLGE_AGAC_VS, GOLGE_FS]]) G[ad] = program(gl, vs, dokunmatik ? fs.replace('YUMUSAK 1', 'YUMUSAK 0') : fs); // telefonda gölge kenarı daha ucuz
+
+    const orgu = (kose, dizin, adim, alanlar) => {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      tampon(gl, gl.ARRAY_BUFFER, kose);
+      tampon(gl, gl.ELEMENT_ARRAY_BUFFER, dizin);
+      alanlar.forEach(([n, t, o, k], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, o, adim, k); });
+      return { vao, adet: dizin.length };
+    };
+    const BINA_ALAN = [[3, gl.FLOAT, false, 0], [2, gl.FLOAT, false, 12], [4, gl.BYTE, true, 20], [2, gl.UNSIGNED_SHORT, false, 24],
+      [4, gl.UNSIGNED_BYTE, false, 28], [1, gl.UNSIGNED_BYTE, false, 32]];
+    const g = new Orgu();
+    for (const b of veri.bina) binaEkle(g, b);
+    G.binaO = orgu(new Uint8Array(g.b, 0, g.n * BOYUT), new Uint32Array(g.dizin), BOYUT, BINA_ALAN);
+    const a = anitOrgusu(anit, veri.o, 111320 * cos, zemin);
+    G.anitO = orgu(new Uint8Array(a.b, 0, a.n * BOYUT), new Uint32Array(a.dizin), BOYUT, BINA_ALAN.slice(0, 1));
+    const [ag, agDizin] = zemin.ag();
+    G.zeminO = orgu(ag, agDizin, 28, [[3, gl.FLOAT, false, 0], [4, gl.UNSIGNED_BYTE, true, 24], [3, gl.FLOAT, false, 12]]);
+    const [c, cDizin] = zemin.cizgiler();
+    G.cizgiO = orgu(c, cDizin, 28, [[3, gl.FLOAT, false, 0], [3, gl.FLOAT, false, 12], [1, gl.FLOAT, false, 24]]);
+    G.agacO = orgu(...agacOrgusu(), 24, [[3, gl.FLOAT, false, 0], [3, gl.FLOAT, false, 12]]);
+    tampon(gl, gl.ARRAY_BUFFER, new Float32Array(veri.agac.flat()).map((v) => v / 10));
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, 0);
+    gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
+
+    gl.activeTexture(gl.TEXTURE0);
+    G.gurultuD = gurultuDokusu(gl);
+    G.yuzeyD = yuzey.map((r) => yuzeyDokusu(gl, r));
+    G.golgeBoy = dokunmatik ? 1536 : 2048;
+    G.golgeD = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, G.golgeD);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, G.golgeBoy, G.golgeBoy);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+      [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    G.golgeF = gl.createFramebuffer();
+    const onceki = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.golgeF);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, G.golgeD, 0);
+    gl.drawBuffers([gl.NONE]);
+    gl.readBuffer(gl.NONE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, onceki);
+  }
+
+  // Matris, kamera ve bakılan nokta; matrisi 64 bit çarp: ekran kartında 32 bit ile binalar titrerdi
+  function hazirla(args) {
+    const m = args.defaultProjectionData.mainMatrix;
+    const r = new Array(16);
+    const { lng, lat: enlem } = harita.getCenter();
+    // Yükseklik MapLibre'nin dünya yarıçapıyla ve ekran ortasının enlemiyle ölçeklenir; yoksa yapılar 1-2 m gömülür
+    const dikey = 1 / (2 * Math.PI * 6371008.8 * Math.cos((enlem * Math.PI) / 180));
+    for (let i = 0; i < 4; i++) {
+      r[i] = m[i] * birim;
+      r[4 + i] = m[4 + i] * sy;
+      r[8 + i] = m[8 + i] * dikey;
+      r[12 + i] = m[i] * mx + m[4 + i] * my + m[12 + i];
+    }
+    // Kamera: ekran x, y ve derinliğin (w) sıfırlandığı nokta
+    const [a, b, c] = [0, 1, 3].map((i) => [r[i], r[4 + i], r[8 + i], -r[12 + i]]);
+    const det = (p, q, s) => p[0] * (q[1] * s[2] - q[2] * s[1]) - p[1] * (q[0] * s[2] - q[2] * s[0]) + p[2] * (q[0] * s[1] - q[1] * s[0]);
+    const D = det(a, b, c);
+    const goz = [0, 1, 2].map((k) => { const y = (s) => s.slice(0, 3).map((v, i) => (i === k ? s[3] : v)); return det(y(a), y(b), y(c)) / D; });
+    const cx = (lng + 180) / 360;
+    const cy = (1 - Math.asinh(Math.tan((enlem * Math.PI) / 180)) / Math.PI) / 2;
+    const orta = [(cx - mx) / birim, (cy - my) / sy];
+    orta.push(zemin.yukseklik(...orta));
+    const wBirim = Math.hypot(c[0], c[1], c[2]);
+    const A = (r[2] * c[0] + r[6] * c[1] + r[10] * c[2]) / (wBirim * wBirim);
+    kare = {
+      r: new Float32Array(r), goz, orta, cx, cy, wBirim, A, B: r[14] - A * r[15],
+      uzak: Math.max(r[3] * orta[0] + r[7] * orta[1] + r[11] * orta[2] + r[15], 1e-6),
+      metre: Math.hypot(...goz.map((v, i) => v - orta[i])), ...durum(), z: harita.getZoom(),
+    };
+    return kare;
+  }
+
+  // Güneşten bakan derinlik resmi; yalnızca bakılan yer yeterince değişince yeniden çizilir
+  function golgeCiz(gl) {
+    const { orta, goz, metre } = kare;
+    const basamak = Math.round(Math.log(Math.min(Math.max(metre * 1.15, 110), 1000)) / Math.log(1.35));
+    const R = 1.35 ** basamak;
+    // Ekranın üst yarısı daha uzağı gösterir: pencereyi ileri kaydır
+    const d = [orta[0] - goz[0], orta[1] - goz[1]];
+    const b = Math.hypot(...d) || 1;
+    const m = [orta[0] + (d[0] / b) * R * 0.45, orta[1] + (d[1] / b) * R * 0.45, orta[2]];
+    if (golgeYeri && golgeYeri.basamak === basamak && Math.hypot(m[0] - golgeYeri.m[0], m[1] - golgeYeri.m[1]) < R * 0.12) return;
+    const sag = [-GUNES[1], GUNES[0], 0].map((v) => v / Math.hypot(GUNES[0], GUNES[1]));
+    const ust = [GUNES[1] * sag[2] - GUNES[2] * sag[1], GUNES[2] * sag[0] - GUNES[0] * sag[2], GUNES[0] * sag[1] - GUNES[1] * sag[0]];
+    const ic = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+    const adim = (2 * R) / G.golgeBoy;
+    const oturt = (v) => Math.round(v / adim) * adim; // kaydırırken gölge kenarı titremesin
+    const Z = R + 220;
+    const [s, u, g] = [oturt(ic(sag, m)), oturt(ic(ust, m)), ic(GUNES, m)];
+    golgeYeri = { basamak, m, adim, M: new Float32Array([
+      sag[0] / (2 * R), ust[0] / (2 * R), -GUNES[0] / (2 * Z), 0, sag[1] / (2 * R), ust[1] / (2 * R), -GUNES[1] / (2 * Z), 0,
+      sag[2] / (2 * R), ust[2] / (2 * R), -GUNES[2] / (2 * Z), 0, 0.5 - s / (2 * R), 0.5 - u / (2 * R), 0.5 + g / (2 * Z), 1]) };
+    const onceki = gl.getParameter(gl.FRAMEBUFFER_BINDING);
+    const ekran = gl.getParameter(gl.VIEWPORT);
+    const aralik = gl.getParameter(gl.DEPTH_RANGE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, G.golgeF);
+    gl.viewport(0, 0, G.golgeBoy, G.golgeBoy);
+    gl.depthRange(0, 1);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.STENCIL_TEST);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.clearDepth(1);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(1.5, 3);
+    gl.useProgram(G.golgeBina.p);
+    gl.uniformMatrix4fv(G.golgeBina.golgeM, false, golgeYeri.M);
+    for (const o of [G.binaO, G.anitO]) { gl.bindVertexArray(o.vao); gl.drawElements(gl.TRIANGLES, o.adet, gl.UNSIGNED_INT, 0); }
+    gl.useProgram(G.golgeAgac.p);
+    gl.uniformMatrix4fv(G.golgeAgac.golgeM, false, golgeYeri.M);
+    gl.bindVertexArray(G.agacO.vao);
+    gl.drawElementsInstanced(gl.TRIANGLES, G.agacO.adet, gl.UNSIGNED_SHORT, 0, veri.agac.length);
+    gl.bindVertexArray(null);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, onceki);
+    gl.viewport(...ekran);
+    gl.depthRange(...aralik);
+  }
+
+  function kur(gl, p) {
+    gl.useProgram(p.p);
+    gl.uniformMatrix4fv(p.matris, false, kare.r);
+    gl.uniform1f(p.gece, kare.gece ? 1 : 0);
+    gl.uniform4f(p.pus, ...kare.pus, kare.uzak);
+    gl.uniform3f(p.goz, ...kare.goz);
+    gl.uniformMatrix4fv(p.golgeM, false, golgeYeri.M);
+    gl.uniform1f(p.golgeAdim, golgeYeri.adim);
+    gl.uniform1i(p.golge, 1);
+    gl.uniform1i(p.gurultu, 2);
+    if (p.derin) gl.uniform4f(p.derin, kare.A, kare.B, kare.wBirim, Math.min(1, (kare.z - 15) * 3));
+    [[1, G.golgeD], [2, G.gurultuD]].forEach(([i, d]) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, d); });
+  }
+  const gizliMi = () => !kare || !kare.gorunur || kare.z < 15;
+
+  const zeminKatmani = {
+    id: 'merkez-zemin', type: 'custom', renderingMode: '3d',
+    onAdd: kaynaklar,
+    prerender(gl, args) {
+      hazirla(args);
+      if (!gizliMi()) golgeCiz(gl);
+    },
+    render(gl) {
+      if (gizliMi() || !kare.zemin || !golgeYeri) return;
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      gl.disable(gl.STENCIL_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendEquation(gl.FUNC_ADD);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      kur(gl, G.zemin);
+      G.yuzeyD.forEach((d, i) => { gl.activeTexture(gl.TEXTURE3 + i); gl.bindTexture(gl.TEXTURE_2D, d); gl.uniform1i(G.zemin[`yuzey${i + 1}`], 3 + i); });
+      gl.uniform4f(G.zemin.alan, zemin.x0, zemin.y0, (zemin.nx - 1) * zemin.adim, (zemin.ny - 1) * zemin.adim);
+      gl.uniform3f(G.zemin.olcek, ...zemin.olcek);
+      gl.bindVertexArray(G.zeminO.vao);
+      gl.drawElements(gl.TRIANGLES, G.zeminO.adet, gl.UNSIGNED_INT, 0);
+      if (kare.z >= 16) {
+        kur(gl, G.cizgi);
+        gl.bindVertexArray(G.cizgiO.vao);
+        gl.drawElements(gl.TRIANGLES, G.cizgiO.adet, gl.UNSIGNED_INT, 0);
+      }
       gl.bindVertexArray(null);
     },
-    render(gl, args) {
-      const { gece, gorunur, pus, foto: adres } = durum();
-      const z = harita.getZoom();
-      if (!gorunur || z < 15) return;
-      // Matrisi 64 bit çarp: ekran kartında 32 bit ile binalar titrerdi
-      const m = args.defaultProjectionData.mainMatrix;
-      const r = new Float32Array(16);
-      for (let i = 0; i < 4; i++) {
-        r[i] = m[i] * birim;
-        r[4 + i] = m[4 + i] * sy;
-        r[8 + i] = m[8 + i] * birim;
-        r[12 + i] = m[i] * mx + m[4 + i] * my + m[12 + i];
-      }
+  };
+
+  const yapiKatmani = {
+    id: 'merkez', type: 'custom', renderingMode: '3d',
+    onAdd: kaynaklar,
+    render(gl) {
+      if (gizliMi() || !golgeYeri) return;
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);
       gl.depthMask(true);
       gl.disable(gl.CULL_FACE);
       gl.disable(gl.BLEND);
       gl.disable(gl.STENCIL_TEST);
-      const { lng, lat: enlem } = harita.getCenter();
-      const [cx, cy] = [(lng + 180) / 360, (1 - Math.asinh(Math.tan((enlem * Math.PI) / 180)) / Math.PI) / 2];
-      const uzak = Math.max(m[3] * cx + m[7] * cy + m[15], 1e-6);
-      // Pencereyi bakılan yöne kaydır: ekranın üstü daha uzağı gösterir
-      const yon = (harita.getBearing() * Math.PI) / 180;
-      const ileri = Math.sin((harita.getPitch() * Math.PI) / 180) * foto.adet * 0.22;
-      const kose = adres ? foto.guncelle(adres, cx * kareSayisi + Math.sin(yon) * ileri, cy * kareSayisi - Math.cos(yon) * ileri) : [0, 0];
-      const kur = (p) => { gl.useProgram(p.p); gl.uniformMatrix4fv(p.matris, false, r); gl.uniform1f(p.gece, gece ? 1 : 0); gl.uniform4f(p.pus, ...pus, uzak); };
-      kur(bina);
-      // Büyük kare numaraları ekran kartında yuvarlanır: halka boyunun katını çıkar
-      const n = foto.adet;
-      const taban = kose.map((v) => v - (v % n));
+      let pencere = [0, 0, 0];
+      let fotoYer = [0, 0, 0, 0];
+      if (kare.foto) {
+        // Pencereyi bakılan yöne kaydır: ekranın üstü daha uzağı gösterir
+        const f = G.fotoYap();
+        const yon = (harita.getBearing() * Math.PI) / 180;
+        const ileri = Math.sin((harita.getPitch() * Math.PI) / 180) * f.adet * 0.22;
+        const kose = f.guncelle(kare.foto, kare.cx * kareSayisi + Math.sin(yon) * ileri, kare.cy * kareSayisi - Math.cos(yon) * ileri);
+        // Büyük kare numaraları ekran kartında yuvarlanır: halka boyunun katını çıkar
+        const taban = kose.map((v) => v - (v % f.adet));
+        fotoYer = [mx * kareSayisi - taban[0], my * kareSayisi - taban[1], birim * kareSayisi, sy * kareSayisi];
+        pencere = [kose[0] - taban[0], kose[1] - taban[1], f.adet];
+      }
+      kur(gl, G.bina);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, foto.doku);
-      gl.uniform1i(bina.foto, 0);
-      gl.uniform4f(bina.fotoYer, mx * kareSayisi - taban[0], my * kareSayisi - taban[1], birim * kareSayisi, sy * kareSayisi);
-      gl.uniform3f(bina.fotoPencere, kose[0] - taban[0], kose[1] - taban[1], adres ? n : 0);
-      gl.bindVertexArray(binaVao);
-      gl.drawElements(gl.TRIANGLES, adet, gl.UNSIGNED_INT, 0);
-      if (z >= 15.4) {
-        kur(agac);
-        gl.bindVertexArray(agacVao);
-        gl.drawElementsInstanced(gl.TRIANGLES, agacAdet, gl.UNSIGNED_SHORT, 0, veri.agac.length);
+      gl.bindTexture(gl.TEXTURE_2D, G.foto?.doku ?? G.gurultuD);
+      gl.uniform1i(G.bina.foto, 0);
+      gl.uniform4f(G.bina.fotoYer, ...fotoYer);
+      gl.uniform3f(G.bina.fotoPencere, ...pencere);
+      gl.bindVertexArray(G.binaO.vao);
+      gl.drawElements(gl.TRIANGLES, G.binaO.adet, gl.UNSIGNED_INT, 0);
+      if (kare.z >= 15.4) {
+        kur(gl, G.agac);
+        gl.bindVertexArray(G.agacO.vao);
+        gl.drawElementsInstanced(gl.TRIANGLES, G.agacO.adet, gl.UNSIGNED_SHORT, 0, veri.agac.length);
       }
       gl.bindVertexArray(null);
+      gl.activeTexture(gl.TEXTURE0);
     },
   };
+  return [zeminKatmani, yapiKatmani];
 }

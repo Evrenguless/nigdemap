@@ -35,17 +35,18 @@ _karo = {}
 
 
 def _piksel(x, y):
-    k = (x // 256, y // 256)
+    k = (x // 512, y // 512)
     if k not in _karo:
-        url = f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/14/{k[0]}/{k[1]}.png"
-        _karo[k] = Image.open(io.BytesIO(urllib.request.urlopen(url, timeout=30).read())).convert("RGB")
-    r, g, b = _karo[k].getpixel((x % 256, y % 256))
+        url = f"https://tiles.mapterhorn.com/12/{k[0]}/{k[1]}.webp"  # haritadaki araziyle aynı kaynak
+        istek = urllib.request.Request(url, headers={"User-Agent": "nigde-harita"})
+        _karo[k] = Image.open(io.BytesIO(urllib.request.urlopen(istek, timeout=30).read())).convert("RGB")
+    r, g, b = _karo[k].getpixel((x % 512, y % 512))
     return r * 256 + g + b / 256 - 32768
 
 
 def rakim(p):
     lon, lat = derece(p)
-    n = 256 * 2 ** 14
+    n = 512 * 2 ** 12
     x = (lon + 180) / 360 * n - 0.5
     y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n - 0.5
     x0, y0 = math.floor(x), math.floor(y)
