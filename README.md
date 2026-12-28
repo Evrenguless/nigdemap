@@ -58,7 +58,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
 Şimdilik Derbent kavşağının çevresi var (Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları).
-Kat, renk ve balkon düzeni Nisan 2026 tarihli sokak görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
+Kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Taban ölçüleri uydu fotoğrafından, kat yükseklikleri ve görüntüde görünmeyen yan ve arka cepheler tahminidir.
 Çizimi `docs/cephe.js` yapar. Yeni bina eklerken sıra: `duzeltme.py`, `anit_modelle.py`, `sehir_detay.py`, o karenin zemini, `sokak.py`.
 
@@ -139,6 +139,7 @@ panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık ko
 Bulunduğun noktayı Google Haritalar'da yeni sekmede açar: yürürken sokak görünümü, yukarıdan bakarken uydu. Bina ve cami
 kartlarında da aynı bağlantılar var; sokak görünümü binanın önündeki yoldan binaya bakarak açılır. Google'dan veri ya da görüntü
 alınmaz: şartları görüntüyü kopyalamayı, modele işlemeyi ve başka bir haritayla aynı ekranda göstermeyi yasaklıyor.
+Tek istisna `araclar/cepheler.json`: oradaki kat, renk ve balkon düzeni, Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı.
 
 ## Kaynaklar
 
