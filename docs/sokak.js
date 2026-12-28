@@ -7,6 +7,8 @@ const RENK = [[[28, 78, 156], [255, 255, 255]], [[186, 28, 30], [255, 255, 255]]
   [[226, 116, 24], [255, 255, 255]], [[238, 236, 230], [150, 26, 28]], [[104, 22, 40], [246, 226, 190]], [[22, 36, 82], [255, 255, 255]], [[244, 244, 242], [206, 20, 28]]];
 const BOYA = [[236, 236, 234], [236, 236, 234], [226, 227, 228], [168, 172, 176], [150, 154, 158], [92, 96, 102], [40, 42, 46], [34, 36, 40], [142, 28, 30], [34, 62, 116], [120, 104, 84]];
 const DEMIR = [[38, 40, 44], [38, 40, 44], [70, 48, 36], [44, 62, 50], [150, 152, 154], [92, 34, 32]]; // bahçe kapıları
+const KAYA = [[128, 84, 70], [146, 98, 82], [112, 92, 84], [176, 162, 146], [100, 72, 64]];
+const CALI = [[96, 128, 52], [150, 168, 62], [74, 110, 50], [116, 46, 50], [150, 98, 56], [122, 146, 74]];
 const SEMSIYE = [[168, 36, 34], [236, 226, 204], [34, 92, 62], [36, 58, 108], [206, 120, 40]];
 const TENTE = [[168, 36, 34], [34, 92, 62], [36, 58, 108], [196, 104, 34], [112, 32, 44]];
 export const ESYA_ALAN = 8; // yer (3), açı, eğim, boya (3)
@@ -315,6 +317,57 @@ export function esyaOrguleri() {
       for (let i = 0; i < 8; i++) cubuk(A, i ? p[i] : [0, 0, -0.4], p[i + 1], 0.13 - i * 0.008, 0.122 - i * 0.008, AK);
       A.kutu([3.1, 3.85, 0.06, 5.72], [3.1, 3.85, 0.06, 5.8], [250, 238, 206], ISIK);
     }),
+    kur((A) => { // Bor Yolu'nun iki kollu kavisli gri lambası: uzun kol yola (+x), kısa kol kaldırıma
+      const [G, AK] = [[138, 150, 160], [214, 220, 224]];
+      A.direk(0.2, 0.15, -0.6, 4.2, G);
+      A.direk(0.19, 0.19, 4.2, 4.36, AK);
+      const kol = (p, r) => p.slice(1).forEach((q, i) => cubuk(A, [p[i][0], 0, p[i][1]], [q[0], 0, q[1]], r - i * 0.012, r - (i + 1) * 0.012, G));
+      kol([[0, 4.3], [0.04, 6.2], [0.26, 7.8], [0.72, 9.1], [1.5, 10.1], [2.3, 10.7]], 0.11);
+      kol([[0, 4.3], [-0.12, 5.4], [-0.42, 6.4], [-0.95, 7.2], [-1.5, 7.6]], 0.085);
+      for (const [a, b, z] of [[1.85, 2.65, 10.35], [-1.8, -1.15, 7.32]]) {
+        A.kutu([a, b, 0.11, z], [a, b, 0.13, z + 0.12], [96, 102, 108]);
+        A.kutu([a + 0.06, b - 0.06, 0.085, z - 0.04], [a + 0.06, b - 0.06, 0.085, z], [250, 238, 206], ISIK);
+      }
+    }),
+    kur((A) => { // refüj kenarındaki siyah kavisli direk; göbeği +x yönüne bakar
+      const p = [[0, -0.2], [0.24, 0.45], [0.36, 1.1], [0.3, 1.75], [0.06, 2.4]];
+      for (let i = 0; i < 4; i++) cubuk(A, [p[i][0], 0, p[i][1]], [p[i + 1][0], 0, p[i + 1][1]], 0.1 - i * 0.008, 0.092 - i * 0.008, [40, 40, 42]);
+    }),
+    kur(({ yuz }) => { // kaya bahçesinin taşı: köşeli, alçak
+      const n = 7;
+      const h = (r, z, k) => Array.from({ length: n }, (_, i) => { const q = r * (0.82 + 0.3 * Math.abs(Math.sin(i * 2.7 + k))); return [q * 1.2 * Math.cos((i * 2 * Math.PI) / n), q * Math.sin((i * 2 * Math.PI) / n), z + 0.06 * Math.sin(i * 3.1 + k)]; });
+      const [a, b, c] = [h(0.42, -0.15, 0), h(0.46, 0.2, 1), h(0.24, 0.44, 2)];
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n;
+        yuz([a[i], a[j], b[j], b[i]], [0, 0, 0], 100 + DUZ);
+        yuz([b[i], b[j], c[j], c[i]], [0, 0, 0], 100 + DUZ);
+      }
+      yuz(c, [0, 0, 0], 100 + DUZ);
+    }),
+    kur(({ yuz }) => { // renkli çalı (yeşil, sarı-yeşil, bordo, kızıl kahve)
+      const n = 8;
+      const h = (r, z, k) => Array.from({ length: n }, (_, i) => { const q = r * (0.86 + 0.24 * Math.sin(i * 2.3 + k)); return [q * Math.cos((i * 2 * Math.PI) / n), q * Math.sin((i * 2 * Math.PI) / n), z + 0.07 * Math.sin(i * 1.9 + k * 2)]; });
+      const kat = [h(0.5, -0.1, 0), h(0.72, 0.3, 1), h(0.58, 0.66, 2), h(0.24, 0.92, 3)];
+      for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) yuz([kat[j][i], kat[j][(i + 1) % n], kat[j + 1][(i + 1) % n], kat[j + 1][i]], [0, 0, 0], 100 + TUR.cali);
+      yuz(kat[3], [0, 0, 0], 100 + TUR.cali);
+    }),
+    kur((A) => { // Atatürk Bulvarı anıtı: duvarın önünde ayakta duran koyu bronz heykel (+x öne bakar), kendi kaidesiyle
+      const T = [48, 52, 50];
+      const c = (p, q, r0, r1) => cubuk(A, p, q, r0, r1, T);
+      A.kutu([-0.8, 0.8, 0.8, -0.3], [-0.75, 0.75, 0.75, 2.3], [38, 42, 42]);
+      for (const y of [-0.24, 0.24]) {
+        c([y > 0 ? 0.22 : -0.06, y, 2.3], [y > 0 ? 0.1 : 0, y, 3.3], 0.14, 0.17);
+        c([y > 0 ? 0.1 : 0, y, 3.25], [0, y * 0.8, 4.2], 0.18, 0.24);
+      }
+      c([0, 0, 3.35], [0, 0, 4.4], 0.42, 0.36); // paltonun eteği
+      c([0, 0, 4.35], [0.04, 0, 5.5], 0.36, 0.44);
+      c([0.04, 0, 5.5], [0.04, 0, 5.75], 0.2, 0.13);
+      c([0.06, 0, 5.72], [0.06, 0, 6.22], 0.19, 0.17);
+      c([0, -0.52, 5.4], [0.1, -0.62, 4.65], 0.15, 0.13);
+      c([0.1, -0.6, 4.7], [0.52, -0.3, 4.75], 0.13, 0.1);
+      c([0, 0.52, 5.4], [0.1, 0.62, 4.65], 0.15, 0.13);
+      c([0.1, 0.6, 4.7], [0.5, 0.25, 4.6], 0.13, 0.1);
+    }),
   ];
 }
 
@@ -337,14 +390,14 @@ const rast = (x, y, k = 0) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k 
 
 /** Karenin eşyaları türe göre sıralı: { yer: Float32Array, adet: [tür başına] } */
 export function esyaKur(e, kapi, zemin) {
-  const tur = Array.from({ length: 22 }, () => []);
+  const tur = Array.from({ length: 27 }, () => []);
   e = e.slice();
   for (let i = 0; i < kapi.length; i += 3) e.push(kapi[i], kapi[i + 1], kapi[i + 2], 8);
   for (let i = 0; i < e.length; i += 4) {
     const [x, y, a, t] = [e[i] / 10, e[i + 1] / 10, (e[i + 2] * Math.PI) / 1800, e[i + 3]];
     let z = zemin.yukseklik(x, y);
     let egim = 0;
-    const boyalar = t === 8 ? DEMIR : t === 9 ? SEMSIYE : BOYA;
+    const boyalar = t === 8 ? DEMIR : t === 9 ? SEMSIYE : t === 24 ? KAYA : t === 25 ? CALI : BOYA;
     if (t > 4 && t < 8) { // araba yolun eğimine yatar
       const [c, s] = [Math.cos(a) * 1.4, Math.sin(a) * 1.4];
       const [on, arka] = [zemin.yukseklik(x + c, y + s), zemin.yukseklik(x - c, y - s)];

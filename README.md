@@ -57,12 +57,14 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik üç yer var:
+Şimdilik dört yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
   meydandaki taş cepheli bina ve iki cam kanopi.
 - **Bankalar Caddesi (Ayhan Şahenk Bulvarı'nın meydan ile Konya yolu kavşağı arası):** caddenin iki yanındaki binalar, kavşağın çevresi ve Kızılay kulübesi.
+- **Bor Yolu göbekli kavşak (Alparslan Türkeş Bulvarı, Ciğerci Yusuf köşesi):** Yavaşcan kuleleri, CarrefourSA, camlı ikiz kuleler ve Güneş Moda, altıgen kuşaklı bina,
+  krem bloklar, yuvarlak balkonlu binalar, beyaz kule, sonradan yapılan beyaz-turuncu bina ve Atatürk Bulvarı anıtı.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):
@@ -73,6 +75,8 @@ Bankalar Caddesi, Nisan 2026 tarihli Google Sokak Görünümü ekran görüntül
 gece panoramalarına (Bilal Tamer) gözle bakılarak yazıldı; görüntüler projede yoktur. Bina genişliği ve yüksekliği görüntülerin çekildiği nokta
 hesaplanarak ölçüldü, bir iki metre oynayabilir. Türk Telekom ve Ziraat Bankası'nın adı OpenStreetMap'ten; okunamayan tabelalarda "BANKA", "MARKET" gibi
 genel adlar var. Arka sıradaki binalar, arka cepheler ve yalnızca gece karelerinde görünen binaların renkleri tahminidir.
+Bor Yolu kavşağı Temmuz 2025 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; taban ölçüleri uydu fotoğrafından. Beyaz-turuncu bina
+uydu fotoğrafında yok, yeri iki kareden hesaplandı ve birkaç metre oynayabilir. Görüntülerde görünmeyen cepheler ile altıgen kuşaklı ve yuvarlak balkonlu binaların arka yüzleri tahminidir.
 Grand Otel'in yaya caddesine bakan alt katları, Niğdelioğulları'nın arkasındaki bina ve taş cepheli binanın tam yeri tahminidir.
 Taban ölçüleri uydu fotoğrafından, kat yükseklikleri ve görüntüde görünmeyen yan ve arka cepheler tahminidir.
 Çizimi `docs/cephe.js` yapar. Yeni bina eklerken sıra: `duzeltme.py`, `anit_modelle.py`, `sehir_detay.py`, o karenin zemini, `sokak.py`.
@@ -141,6 +145,8 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
 - **Dr. Hüseyin Ülkü Caddesi:** taşıt yolu yerine yaya caddesi; çimli yataklar, çamlar ve kemerli lambalar aynı fotoğraflardan, araları temsili.
 - **Bankalar Caddesi:** otel önü ve anıt yanı otoparklar, Konya yolu kavşağının asfaltı, çakıl yollu orta refüj ve yeşil adalar aynı ekran görüntülerinden.
   Park etmiş arabalar ile çalıların yeri ve boyu temsilidir.
+- **Bor Yolu göbekli kavşak:** kaya bahçeli göbek, kavisli gri lambalar, refüjdeki kavisli direkler ve anıt aynı görüntülerden; kaya, çalı, direk aralığı ve arabalar temsilidir.
+  Mavi-kırmızı bisiklet yolu çizilmedi.
 - **Refüj ve göbekler:** ana yolların arasında kalan boşluk kuralla bulunur (`refujler`); yeri ve eni ölçülen yollardan, çimi, ağaçları,
   çiçekleri ve iki kollu lambaları temsilidir.
 - **Yol çizgileri:** tek yönlü yollar OpenStreetMap'ten. Şerit sayısı yol genişliğinden tahmin edilir; oklar, dur çizgileri ve kavşak
@@ -159,7 +165,7 @@ panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık ko
 Bulunduğun noktayı Google Haritalar'da yeni sekmede açar: yürürken sokak görünümü, yukarıdan bakarken uydu. Bina ve cami
 kartlarında da aynı bağlantılar var; sokak görünümü binanın önündeki yoldan binaya bakarak açılır. Google'dan veri ya da görüntü
 alınmaz: şartları görüntüyü kopyalamayı, modele işlemeyi ve başka bir haritayla aynı ekranda göstermeyi yasaklıyor.
-Tek istisna `araclar/cepheler.json` içindeki Derbent ve Bankalar Caddesi binaları ile `araclar/meydanlar.json` ve `araclar/duzeltmeler.json` içindeki Bankalar Caddesi ve meydan zemini: bunlar Google Haritalar ekran görüntülerine gözle bakılarak yazıldı.
+Tek istisna `araclar/cepheler.json` içindeki Derbent, Bankalar Caddesi ve Bor Yolu binaları ile `araclar/meydanlar.json` ve `araclar/duzeltmeler.json` içindeki Bankalar Caddesi, meydan ve Bor Yolu zemini: bunlar Google Haritalar ekran görüntülerine gözle bakılarak yazıldı.
 
 ## Kaynaklar
 

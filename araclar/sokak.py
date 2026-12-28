@@ -28,9 +28,9 @@ from anit_modelle import VERI, metre, rakim
 from sehir_detay import KARE
 from veri_indir import sorgu
 
-LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF, SEHITLER, YUVARLAK, BAYRAK, CAM, KEMER = range(22)  # KAPI'ları sehir_zemin.py yazar
+LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF, SEHITLER, YUVARLAK, BAYRAK, CAM, KEMER, GRI_LAMBA, KAVIS, KAYA, CALI, HEYKEL = range(27)  # KAPI'ları sehir_zemin.py yazar
 REFUJ_AGACI = 99
-MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER, "sedan": SEDAN, "kasa": KASA, "minibus": MINIBUS}
+MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER, "sedan": SEDAN, "kasa": KASA, "minibus": MINIBUS, "gri": GRI_LAMBA, "kavis": KAVIS, "kaya": KAYA, "cali": CALI, "heykel": HEYKEL}
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
 MAHALLE = ("residential", "living_street", "unclassified")
 KAT = 3.2
@@ -127,7 +127,7 @@ def main():
     def koy(x, y, a, tur, ara, haric=None, pay=0.25, r=0.4):
         """Yolun ya da binanın içine, aynı türden birinin ara metre yakınına koymaz."""
         p, h = Point(x, y), (int(x // 40), int(y // 40))
-        sinif = SEDAN if SEDAN <= tur <= MINIBUS else LAMBA if tur in (KISA_LAMBA, MOTIF) else tur
+        sinif = SEDAN if SEDAN <= tur <= MINIBUS else LAMBA if tur in (KISA_LAMBA, MOTIF, GRI_LAMBA) else tur
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 if any(s == sinif and math.hypot(x - u, y - v) < ara for u, v, s in dolu[h[0] + i, h[1] + j]):
@@ -149,7 +149,7 @@ def main():
     for k in meydanlar:
         for x, y, a, tur in k["esya"]:
             tur = MEYDAN[tur]
-            dolu[int(x // 40), int(y // 40)].append((x, y, LAMBA if tur in (KISA_LAMBA, MOTIF) else tur))
+            dolu[int(x // 40), int(y // 40)].append((x, y, LAMBA if tur in (KISA_LAMBA, MOTIF, GRI_LAMBA) else tur))
             kare(x, y)["e"].extend((round(x * 10), round(y * 10), round(a * 10) % 3600, tur))
             say[tur] += 1
         for x, y, h in k["agac"]:
@@ -183,7 +183,7 @@ def main():
 
     # Lambalar ve arabalar
     cephe = json.loads((m.Path(__file__).resolve().parent / "cepheler.json").read_text(encoding="utf-8"))
-    motif = unary_union([Polygon(k) for k in cephe["motif_lamba"]])
+    motif, gri = (unary_union([Polygon(k) for k in cephe[ad]]) for ad in ("motif_lamba", "gri_lamba"))
     for y in yollar:
         L, rnd = y.hat.length, random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), round(y.hat.length))))
         if y.tur in ("service", "unknown") or L < 12:
@@ -197,12 +197,13 @@ def main():
             t = s * (-1) ** i if ana and w > 4.5 else s
             orta = next((o for o in (refuj_ortasi(x, z, a, w, k) for k in (-1, 1)) if o), None) if ana else None
             motifli = ana and motif.contains(Point(x, z))  # sokak görüntülerinde görülen kıvrık lambalar
-            if orta:  # iki kollu direk refüjün ortasına
+            kavisli = ana and gri.contains(Point(x, z))  # Bor Yolu: refüjde değil, iki kaldırımda
+            if orta and not kavisli:  # iki kollu direk refüjün ortasına
                 koy(orta[0], orta[1], a + math.pi / 2, MOTIF if motifli else CIFT_LAMBA, 21, y, 0.2, 0.3)
                 continue
             if meydanda(x, z):
                 continue
-            koy(*yan(x, z, a, t * (max(w + 0.55, k - 0.6) if not yaya else w - 0.4)), a - t * math.pi / 2, MOTIF if motifli else LAMBA if ana else KISA_LAMBA, adim * 0.6, y)
+            koy(*yan(x, z, a, t * (max(w + 0.55, k - 0.6) if not yaya else w - 0.4)), a - t * math.pi / 2, GRI_LAMBA if kavisli else MOTIF if motifli else LAMBA if ana else KISA_LAMBA, adim * 0.6, y)
         if yaya:
             for i, d in enumerate(np.arange(9, L - 5, 21)):
                 x, z, a, w, k = y.yer(d)
@@ -398,7 +399,7 @@ def main():
         f.write_text(json.dumps(v, separators=(",", ":")))
         k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba", "Şehitler Anıtı", "yuvarlak bank", "bayrak", "çam", "kemerli lamba")
+    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba", "Şehitler Anıtı", "yuvarlak bank", "bayrak", "çam", "kemerli lamba", "kavisli gri lamba", "refüj direği", "kaya", "renkli çalı", "ayakta heykel")
     print({adlar[k] if isinstance(k, int) else k: v for k, v in say.items()})
     print(f"sokak: {sum(f.stat().st_size for f in klasor.glob('*.json')) / 1e6:.1f} MB, en çok tabela", max((len(k["t"]), a) for a, k in kareler.items()))
 
