@@ -2,6 +2,7 @@
 // docs/isci.js içinde arka planda çalışır. Büyük çatıların ve toprağın rengi uydudan; cepheler, bacalar ve çatı donanımı temsilidir.
 import { KAT, TUR } from './golgelendirici.js';
 import { anitKur } from './anit.js';
+import { esyaKur, tabelaKur } from './sokak.js';
 
 export const KARE = 1000; // m; araclar/sehir_detay.py ile aynı
 
@@ -304,6 +305,7 @@ export function kareyiKur(i, j, veri, anit, istek) {
     cikti.ince = paket(ince);
     const [kose, dizin] = zemin.cizgiler(veri.cizgi);
     cikti.cizgi = { kose, dizin };
+    if (veri.sokak) Object.assign(cikti, { esya: esyaKur(veri.sokak.e, zemin), tabela: tabelaKur(veri.sokak.t, istek.yaziBoyu) });
   }
   return cikti;
 }

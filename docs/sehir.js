@@ -2,8 +2,10 @@
 // Şehir 1 km'lik karelere bölünmüştür; yalnızca bakılan yerin çevresi arka planda (docs/isci.js) yüklenir, uzaklaşınca bellekten atılır.
 import {
   BINA_VS, BINA_FS, AGAC_VS, AGAC_FS, ZEMIN_VS, ZEMIN_FS, CIZGI_VS, CIZGI_FS, GOLGE_BINA_VS, GOLGE_AGAC_VS, GOLGE_FS,
+  ESYA_VS, GOLGE_ESYA_VS, TABELA_VS, TABELA_FS,
 } from './golgelendirici.js';
 import { BOYUT, KARE } from './orgu.js';
+import { ESYA_ALAN, esyaOrguleri } from './sokak.js';
 
 const GUNES = [-0.405, -0.579, 0.707];
 const FOTO_Z = 17; // 512 piksellik karede piksel başına yaklaşık 0,47 m
@@ -180,6 +182,22 @@ class Foto {
   }
 }
 
+// Tabela yazıları: tek kanal, renk ağdan gelir
+function yaziDokusu(gl, { yazi, en, boy }) {
+  const d = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, d);
+  gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, en, boy, 0, gl.RED, gl.UNSIGNED_BYTE, yazi);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  suzgec(gl);
+  return d;
+}
+
 function program(gl, vs, fs) {
   const p = gl.createProgram();
   for (const [tur, kod] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -229,7 +247,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   const kareSayisi = 2 ** FOTO_Z;
   const dokunmatik = matchMedia('(pointer: coarse)').matches;
   // Yükleme yarıçapı (en az, en çok), ince ayrıntının ve yakın ağacın uzaklığı (m), bellekteki en çok kare
-  const SINIRLAR = dokunmatik ? { enAz: 900, enCok: 1600, ince: 550, agac: 250, adet: 14 } : { enAz: 1500, enCok: 2800, ince: 1100, agac: 450, adet: 36 };
+  const SINIRLAR = dokunmatik ? { enAz: 900, enCok: 1600, ince: 550, agac: 250, esya: 350, adet: 14 } : { enAz: 1500, enCok: 2800, ince: 1100, agac: 450, esya: 800, adet: 36 };
   const G = {}; // ekran kartı nesneleri
   let harita;
   let kare; // bu karenin (ekran) ortak değerleri
@@ -282,7 +300,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       let k = kareler.get(ad);
       if (!k) { k = { ad, i, j, ...dogrusal((j + 0.5) * KARE), yolda: false, tekrar: 0, hata: 0 }; kareler.set(ad, k); }
       const yakin = Math.min(uzaklik(k, orta[0], orta[1]), uzaklik(k, goz[0], goz[1]));
-      const istek = { ana: !k.ana, ayrinti: !k.ince && yakin < SINIRLAR.ince };
+      const istek = { ana: !k.ana, ayrinti: !k.ince && yakin < SINIRLAR.ince, yaziBoyu: dokunmatik ? 2048 : 4096 };
       if (k.yolda || !(istek.ana || istek.ayrinti) || an < k.tekrar) continue;
       const isci = isciler.find((w) => w.is < 3);
       if (!isci) continue;
@@ -301,12 +319,12 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   }
 
   function birak(gl, k) {
-    for (const o of [k.ana, k.ince, k.zemin, k.cizgi, k.agacYakin, k.agacUzak]) {
+    for (const o of [k.ana, k.ince, k.zemin, k.cizgi, k.agacYakin, k.agacUzak, k.tabela, ...(k.esya ?? [])]) {
       if (!o) continue;
       gl.deleteVertexArray(o.vao);
       for (const t of o.tamponlar) gl.deleteBuffer(t);
     }
-    for (const d of k.yuzey ?? []) gl.deleteTexture(d);
+    for (const d of [...(k.yuzey ?? []), k.tabela?.doku]) if (d) gl.deleteTexture(d);
   }
 
   function orgu(gl, { kose, dizin }, adim, alanlar) {
@@ -330,6 +348,26 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 16, 0);
     gl.vertexAttribDivisor(2, 1);
     return { vao, tamponlar: [], adet: model.adet };
+  }
+
+  // Karenin sokak eşyası: tek tampon, her tür kendi parçasını okur
+  function esyaBagla(gl, { yer, adet }) {
+    const veri = tampon(gl, gl.ARRAY_BUFFER, yer);
+    let ilk = 0;
+    return adet.flatMap((n, tur) => {
+      const kay = ilk;
+      ilk += n * ESYA_ALAN * 4;
+      if (!n) return [];
+      const model = G.esyaModel[tur];
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.dizin);
+      gl.bindBuffer(gl.ARRAY_BUFFER, model.kose);
+      [[3, 0], [3, 12], [4, 24]].forEach(([b, k], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, b, gl.FLOAT, false, 40, k); });
+      gl.bindBuffer(gl.ARRAY_BUFFER, veri);
+      for (const i of [3, 4]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, ESYA_ALAN * 4, kay + (i - 3) * 16); gl.vertexAttribDivisor(i, 1); }
+      return [{ vao, tamponlar: [veri], adet: model.adet, n }];
+    });
   }
 
   // İşçiden gelen kareleri ekran kartına aktarır; takılmasın diye her ekran karesinde yaklaşık 8 ms'lik iş
@@ -367,6 +405,13 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     if (c.ince && !k.ince) {
       k.ince = orgu(gl, c.ince, BOYUT, BINA_ALAN);
       k.cizgi = orgu(gl, c.cizgi, 36, [[3, 'FLOAT', false, 0], [3, 'FLOAT', false, 12], [1, 'FLOAT', false, 24], [2, 'FLOAT', false, 28]]);
+      gl.bindVertexArray(null);
+      if (c.esya?.yer.length) k.esya = esyaBagla(gl, c.esya);
+      if (c.tabela) {
+        k.tabela = orgu(gl, c.tabela, 56, [[3, 'FLOAT', false, 0], [2, 'FLOAT', false, 12], [3, 'FLOAT', false, 20], [3, 'FLOAT', false, 32], [3, 'FLOAT', false, 44]]);
+        gl.activeTexture(gl.TEXTURE0);
+        k.tabela.doku = yaziDokusu(gl, c.tabela);
+      }
     }
     gl.bindVertexArray(null);
     // Yalnızca gölge penceresine giren kare gölgeyi eskitir
@@ -394,7 +439,8 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     const adet = Math.min(dokunmatik ? 5 : 8, Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / FOTO_KARE));
     G.fotoYap = () => (G.foto ??= new Foto(gl, adet, () => m.triggerRepaint()));
     for (const [ad, vs, fs] of [['bina', BINA_VS, BINA_FS], ['agac', AGAC_VS, AGAC_FS], ['zemin', ZEMIN_VS, ZEMIN_FS],
-      ['cizgi', CIZGI_VS, CIZGI_FS], ['golgeBina', GOLGE_BINA_VS, GOLGE_FS], ['golgeAgac', GOLGE_AGAC_VS, GOLGE_FS]]) {
+      ['cizgi', CIZGI_VS, CIZGI_FS], ['golgeBina', GOLGE_BINA_VS, GOLGE_FS], ['golgeAgac', GOLGE_AGAC_VS, GOLGE_FS],
+      ['esya', ESYA_VS, BINA_FS], ['golgeEsya', GOLGE_ESYA_VS, GOLGE_FS], ['tabela', TABELA_VS, TABELA_FS]]) {
       // Telefonda gölge kenarı ve dokular daha ucuz
       G[ad] = program(gl, vs, dokunmatik ? fs.replace('YUMUSAK 1', 'YUMUSAK 0').replace('UCUZ 0', 'UCUZ 1') : fs);
     }
@@ -403,6 +449,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       const [kose, dizin] = agacOrgusu(sade);
       return { kose: tampon(gl, gl.ARRAY_BUFFER, kose), dizin: tampon(gl, gl.ELEMENT_ARRAY_BUFFER, dizin), adet: dizin.length };
     });
+    G.esyaModel = esyaOrguleri().map(({ kose, dizin }) => ({ kose: tampon(gl, gl.ARRAY_BUFFER, kose), dizin: tampon(gl, gl.ELEMENT_ARRAY_BUFFER, dizin), adet: dizin.length }));
     // Bütün karelerin arazi ağı aynı düzende: dizin ortak
     const n = KARE / 10 + 1;
     const d = [];
@@ -527,6 +574,11 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     gl.useProgram(G.golgeAgac.p);
     gl.uniformMatrix4fv(G.golgeAgac.golgeM, false, golgeYeri.M);
     for (const k of icinde) agacCiz(gl, k, R < 350);
+    if (R < 450) {
+      gl.useProgram(G.golgeEsya.p);
+      gl.uniformMatrix4fv(G.golgeEsya.golgeM, false, golgeYeri.M);
+      for (const k of icinde) esyaCiz(gl, k);
+    }
     gl.bindVertexArray(null);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, onceki);
@@ -541,6 +593,9 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     const o = yakin ? k.agacYakin : k.agacUzak;
     gl.bindVertexArray(o.vao);
     gl.drawElementsInstanced(gl.TRIANGLES, o.adet, gl.UNSIGNED_SHORT, 0, k.agac);
+  }
+  function esyaCiz(gl, k) {
+    for (const o of k.esya ?? []) { gl.bindVertexArray(o.vao); gl.drawElementsInstanced(gl.TRIANGLES, o.adet, gl.UNSIGNED_SHORT, 0, o.n); }
   }
   // Zemin yeni gelen karede yumuşakça belirir
   function derinAyarla(gl, p, k) {
@@ -648,6 +703,22 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
         if (taban) gl.uniform4f(G.bina.fotoYer, mx * kareSayisi - taban[0], k.my * kareSayisi - taban[1], birim * kareSayisi, k.sy * kareSayisi);
         ciz(gl, k.ana);
         if (k.ince && k.yakinlik < SINIRLAR.ince * 1.5) ciz(gl, k.ince);
+      }
+      if (kare.metre < SINIRLAR.esya * 1.6) {
+        const yakin = gorunen.filter((k) => k.yakinlik < SINIRLAR.esya);
+        kur(gl, G.esya);
+        gl.uniform1i(G.esya.foto, 0);
+        gl.uniform3f(G.esya.fotoPencere, 0, 0, 0);
+        for (const k of yakin) { gl.uniformMatrix4fv(G.esya.matris, false, k.r); esyaCiz(gl, k); }
+        kur(gl, G.tabela);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.uniform1i(G.tabela.harfler, 0);
+        for (const k of yakin) {
+          if (!k.tabela) continue;
+          gl.bindTexture(gl.TEXTURE_2D, k.tabela.doku);
+          gl.uniformMatrix4fv(G.tabela.matris, false, k.r);
+          ciz(gl, k.tabela);
+        }
       }
       kur(gl, G.agac);
       for (const k of gorunen) {

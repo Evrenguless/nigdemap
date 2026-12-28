@@ -14,11 +14,13 @@ let anit;
 onmessage = async ({ data: { ad, istek } }) => {
   try {
     anit ??= al('anit.json', 'json').catch((h) => { anit = undefined; throw h; });
-    const [veri, resim, a] = await Promise.all([
+    const [veri, resim, a, sokak] = await Promise.all([
       al(`kare/${ad}.json`, 'json'),
       istek.ana && al(`kare/${ad}.webp`, 'blob').then((b) => createImageBitmap(b, SECENEK)),
       anit,
+      istek.ayrinti && al(`sokak/${ad}.json`, 'json').catch(() => null), // olmazsa sokak eşyasız çizilir
     ]);
+    veri.sokak = sokak;
     const cikti = kareyiKur(...ad.split('_').map(Number), veri, a, istek);
     if (resim) {
       const kes = (x, y, n) => createImageBitmap(resim, x, y, n, n, SECENEK);
@@ -26,7 +28,8 @@ onmessage = async ({ data: { ad, istek } }) => {
       resim.close();
     }
     const aktar = [cikti.ana, cikti.ince, cikti.cizgi].filter(Boolean).flatMap((k) => [k.kose.buffer ?? k.kose, k.dizin.buffer]);
-    for (const k of [cikti.zemin, cikti.agac]) if (k) aktar.push(k.buffer);
+    if (cikti.tabela) aktar.push(cikti.tabela.kose.buffer, cikti.tabela.dizin.buffer, cikti.tabela.yazi.buffer);
+    for (const k of [cikti.zemin, cikti.agac, cikti.esya?.yer]) if (k) aktar.push(k.buffer);
     postMessage({ ad, istek, cikti }, [...aktar, ...(cikti.yuzey ?? [])]);
   } catch (h) {
     postMessage({ ad, istek, hata: String(h) });

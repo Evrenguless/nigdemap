@@ -1,6 +1,6 @@
 // Şehir katmanlarının ekran kartı programları (GLSL): bina, ağaç, zemin, yol çizgisi ve gölge.
 export const KAT = 3.2;
-export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11, kamu: 12, sanayi: 13, kamuGiris: 14 };
+export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11, kamu: 12, sanayi: 13, kamuGiris: 14, isik: 15 };
 
 const BASLIK = `#version 300 es
 precision highp float;
@@ -110,7 +110,7 @@ void main() {
   float yakin = 1.0 - smoothstep(0.05, 0.22, max(e.x, e.y));
   vec3 gok = mix(vec3(0.80, 0.84, 0.86), vec3(0.42, 0.58, 0.78), clamp(reflect(-bak, n).z * 1.5, 0.0, 1.0)) * (1.0 - 0.9 * gece);
   float yalama = pow(1.0 - clamp(dot(bak, n), 0.0, 1.0), 3.0);
-  if (vTur < 1.5 || (vTur > 5.5 && vTur < 6.5) || vTur > 11.5) {
+  if (vTur < 1.5 || (vTur > 5.5 && vTur < 6.5) || (vTur > 11.5 && vTur < 14.5)) {
     bool kamu = vTur > 11.5 && abs(vTur - 13.0) > 0.5, sanayi = abs(vTur - 13.0) < 0.5;
     if (dot(n, bak) < 0.0) n = -n; // korkuluğun iç yüzü
     float en = vOlcu.x, H = vOlcu.y, v = vUv.y;
@@ -205,17 +205,9 @@ void main() {
           c = mix(c, vec3(0.84, 0.84, 0.82) * (1.0 - 0.5 * (1.0 - smoothstep(0.19, 0.19 + e.y, r))), g);
         }
       }
-      if (vitrin) { // tabela
-        float no = floor(hucre.x / 2.0);
-        vec3 t = 0.30 + 0.32 * cos(6.283 * (rast(vec2(no, 9.0)) + vec3(0.0, 0.33, 0.6)));
-        if (rast(vec2(no, 4.0)) > 0.6) t = vec3(0.88, 0.87, 0.84);
-        float ta = kutu(f, vec2(-1.0, kh - 0.58), vec2(cw + 1.0, kh - 0.06), e);
-        // Okunmayan harf izleri: gerçek dükkân adı değil
-        float px = vUv.x - no * cw * 2.0;
-        float harf = kutu(vec2(px, f.y), vec2(0.6, kh - 0.44), vec2(cw * 2.0 - 0.6, kh - 0.2), e) * step(0.35, rast(vec2(floor(px / 0.16), no + 2.0))) * yakin;
-        vec3 yaz = dot(t, vec3(0.33)) > 0.6 ? vec3(0.55, 0.12, 0.10) : vec3(0.95);
-        c = mix(c, mix(t, yaz, harf * 0.8), ta);
-        parlak += mix(t, yaz, harf) * ta * 0.55;
+      if (vitrin) { // vitrin üstü bandı; gerçek işletme adları ayrı çizilir (docs/sokak.js)
+        vec3 t = bs3 < 0.5 ? vec3(0.36, 0.36, 0.37) : c * 0.72;
+        c = mix(c, t, kutu(f, vec2(-1.0, kh - 0.58), vec2(cw + 1.0, kh - 0.06), e) * 0.8);
       }
       float yanik = vitrin ? step(0.45, s) : step(0.62, rast(hucre + 31.0));
       parlak += vec3(1.0, 0.74, 0.40) * ic * yanik * (0.55 + 0.45 * s);
@@ -240,6 +232,8 @@ void main() {
     c *= 1.0 - 0.14 * smoothstep(0.50, 0.70, leke.b);
     c *= 0.90 + 0.2 * ince.g;
     c *= 1.0 - 0.16 * yakin * step(0.97, fract(vYer.x + vYer.y * 0.2));
+  } else if (vTur > 14.5) { // lamba ve yeşil ışık: gece yanar
+    parlak += c * 1.1;
   } else if (vTur > 10.5) { // cam: gündüz gökyüzünü yansıtır, gece içeriden aydınlık
     yansima = gok * (0.16 + 0.6 * yalama);
     parlak += vec3(1.0, 0.78, 0.45) * 0.55;
@@ -290,6 +284,47 @@ void main() {
     son = mix(son, fc, f.a * icinde * 0.9);
   }
   cikti = vec4(puslu(son, vW), 1.0);
+}`;
+
+// Sokak eşyası: aynı model, her biri kendi yerinde. Türü 100'ü aşan yüz arabanın boyasını alır.
+const ESYA_YER = `
+layout(location=0) in vec3 yer; layout(location=1) in vec3 yon; layout(location=2) in vec4 renk;
+layout(location=3) in vec4 konum; layout(location=4) in vec4 boya; // boya.x: eğim
+vec3 yerlestir(vec3 v) { float c = cos(konum.w), s = sin(konum.w); return vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z + v.x * boya.x); }`;
+export const ESYA_VS = `${BASLIK}${ESYA_YER}
+uniform mat4 matris;
+out vec2 vUv; out vec3 vRenk; out vec3 vYon; flat out vec2 vOlcu; flat out float vTur; flat out float vTohum;
+out vec3 vYer; out float vW;
+void main() {
+  vYer = konum.xyz + yerlestir(yer);
+  float c = cos(konum.w), s = sin(konum.w);
+  vYon = vec3(yon.x * c - yon.y * s, yon.x * s + yon.y * c, yon.z);
+  bool boyali = renk.a > 99.0;
+  vRenk = boyali ? boya.yzw : renk.rgb; vTur = boyali ? renk.a - 100.0 : renk.a;
+  vUv = vec2(0.0, 5.0); vOlcu = vec2(0.0); vTohum = 0.0;
+  gl_Position = matris * vec4(vYer, 1.0);
+  vW = gl_Position.w;
+}`;
+export const GOLGE_ESYA_VS = `${BASLIK}${ESYA_YER}
+uniform mat4 golgeM;
+void main() { gl_Position = vec4((golgeM * vec4(konum.xyz + yerlestir(yer), 1.0)).xyz * 2.0 - 1.0, 1.0); }`;
+
+export const TABELA_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in vec2 uv; layout(location=2) in vec3 yon; layout(location=3) in vec3 zemin; layout(location=4) in vec3 yazi;
+uniform mat4 matris;
+out vec3 vYer; out vec2 vUv; out vec3 vYon; out vec3 vZemin; out vec3 vYazi; out float vW;
+void main() { vYer = yer; vUv = uv; vYon = yon; vZemin = zemin; vYazi = yazi; gl_Position = matris * vec4(yer, 1.0); vW = gl_Position.w; }`;
+export const TABELA_FS = `${BASLIK}
+in vec3 vYer; in vec2 vUv; in vec3 vYon; in vec3 vZemin; in vec3 vYazi; in float vW;
+uniform sampler2D harfler;
+out vec4 cikti;
+${ORTAK}
+void main() {
+  vec3 n = normalize(vYon);
+  float h = vUv.x < 0.0 ? 0.0 : smoothstep(0.15, 0.75, texture(harfler, vUv).r);
+  vec3 c = mix(vZemin, vYazi, h) * (0.92 + 0.12 * texture(gurultu, vYer.xy / 5.0 + vYer.z).r);
+  float s = dot(n, GUNES) > 0.0 ? golgede(vYer, n) : 0.0;
+  cikti = vec4(puslu(aydinlat(c, n, s) + c * (0.25 + 0.55 * h) * gece, vW), 1.0);
 }`;
 
 const AGAC_YER = `

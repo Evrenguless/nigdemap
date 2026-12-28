@@ -25,6 +25,7 @@ python3 araclar/duzeltme.py     # elle doğrulanmış düzeltmeler (araclar/duze
 python3 araclar/anit_modelle.py # kale, camiler, türbeler ve diğer tarihi yapılar
 python3 araclar/sehir_detay.py
 python3 araclar/sehir_zemin.py  # 4 çekirdekte yaklaşık 15 dakika
+python3 araclar/sokak.py
 python3 araclar/dokular.py      # yalnızca doku fotoğraflarını değiştirmek için
 ```
 
@@ -80,6 +81,17 @@ kiremit yüzeyleri Poly Haven'ın genel doku fotoğraflarıyla kaplanır (`aracl
 Alanı genişletmek için `araclar/veri_indir.py` içindeki `BATI, GUNEY, DOGU, KUZEY` ile `docs/uygulama.js` içindeki
 `VERI_SINIRI` değerlerini birlikte değiştir.
 
+## Sokak ayrıntıları
+
+Yaklaşınca sokaklarda tabela, lamba, trafik ışığı, bank, çöp kutusu ve park etmiş arabalar görünür (`docs/sokak.js`);
+verisini `araclar/sokak.py` üretir.
+
+- **Kayıttan gelen:** dükkân ve kurum adları (Overture mekân kayıtları) ve trafik ışığı olan kavşaklar (OpenStreetMap).
+  Tabela kaydın en yakınındaki binanın yola bakan cephesine asılır; cephedeki sırası, rengi ve yazı biçimi temsilidir.
+  Kayıtlar eski olabilir: kapanan ya da taşınan işyerinin adı görünebilir.
+- **Temsili:** lambalar, banklar, çöp kutuları, arabalar ve ışık direklerinin kavşaktaki tam yeri. Bunların açık veride kaydı yok.
+- **Olmayan:** otobüs durakları. Açık bir durak listesi bulunamadığı için uydurulmadı.
+
 ## Uydu zemini
 
 Uydu açık başlar ve `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.
@@ -102,7 +114,7 @@ alınmaz: şartları görüntüyü kopyalamayı, modele işlemeyi ve başka bir 
 | Bina kayıtları | Overture Maps (OpenStreetMap, Microsoft) | ODbL |
 | Çatı sınırı ve rengi, yol genişliği, yer yüzeyi (türetilmiş vektör veri) | MapTiler Satellite görüntüsü, © MapTiler | Ticari olmayan kullanım; görüntü saklanmaz ve dağıtılmaz |
 | Overture'ın yola değdiği için elediği binalar (yola taşan kenarı kırpılmış) | Microsoft Global ML Building Footprints (2014–2024 görüntüleri) | CDLA-Permissive 2.0 |
-| Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
+| Mekân ve yol adları (arama, tabelalar) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
 | Arazi | Mapterhorn (Copernicus GLO-30) | Kaynak gösterme |
 | Bina yükseklikleri | GlobalBuildingAtlas LoD1 (TU München) | CC BY-NC 4.0: ticari kullanılamaz |
