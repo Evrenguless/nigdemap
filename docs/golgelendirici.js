@@ -450,6 +450,9 @@ void main() {
     } else if (tur < 4.5) { // kilit parke
       t = doku(D_PARKE, p, dx, dy, 1.9);
       c = mix(vec3(0.60, 0.57, 0.53), vec3(0.62, 0.45, 0.38), step(0.62, fract(ton * 7.7))) * t.rgb * 2.0 * acik * (0.86 + 0.26 * iri.r); h = t.a * 0.03;
+    } else if (tur > 5.5) { // koşu pisti
+      t = dokuSerbest(D_ASFALT, p, dx, dy, 2.0, karis);
+      c = vec3(0.60, 0.25, 0.17) * mix(vec3(1.0), t.rgb * 2.0, 0.5) * (0.90 + 0.18 * iri.r); h = t.a * 0.004;
     } else { // asfalt avlu
       t = dokuSerbest(D_ASFALT, p, dx, dy, 4.0, karis);
       c = vec3(0.45, 0.445, 0.44) * t.rgb * 2.0 * acik * (0.86 + 0.28 * iri.r); h = t.a * 0.01;

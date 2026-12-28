@@ -43,7 +43,7 @@ YOL_OLCEK, ALAN_OLCEK = 24, 20  # metre başına basamak
 CIZGILI = ("motorway", "trunk", "primary", "secondary", "tertiary")
 SU = {"river": 3, "canal": 2, "stream": 0.7, "drain": 0.6, "ditch": 0.6}  # m, çizgi olarak kayıtlı suların yarı genişliği
 AVLU_PAYI = (4, 11)  # m; avlu, binayı çevreleyen köşeli alanın en çok bu kadar dışına taşar
-TOPRAK, BAHCE, BETON, PARKE, ASFALT = 1, 2, 3, 4, 5
+TOPRAK, BAHCE, BETON, PARKE, ASFALT, PIST = 1, 2, 3, 4, 5, 6
 G = {}  # bütün karelerin ortak verisi; işçi süreçlere çatallanarak geçer
 
 
@@ -268,6 +268,13 @@ def uret(ad):
              for a in (-1, 0, 1) for b in (-1, 0, 1) for tur, ton, *h in G["yuzey"].get(f"{i + a}_{j + b}", ())]
     yuzey_tur = ciz([(g, k) for k, _, g in yuzey])
     yuzey_ton = ciz([(g, k) for _, k, g in yuzey])
+    # Fotoğraf 2023'ten; sonradan değişen yerler (yenilenen stat, yıkılan binaların arsası) duzeltmeler.json'dan
+    guncel = [(k, g) for k, g in G["guncel"] if g.intersects(genis)]
+    zeminler = {"toprak": TOPRAK, "beton": BETON, "asfalt": ASFALT, "pist": PIST}
+    for k, g in guncel:
+        if k in zeminler:
+            ic = ciz([(g, 1)]) > 0
+            yuzey_tur[ic], yuzey_ton[ic] = zeminler[k], 128
     # Mezarlıkta sert zemin sanılan yerler mermer mezarlardır
     mezar = birlestir([g for t, g in G["alan"].bul(genis) if t == "mezar"]).difference(unary_union([kaldirim, alanlar["yaya"], alanlar["toprak"]]).buffer(1))
     mezar_ici = ciz([(mezar, 1)]) > 0 if not mezar.is_empty else np.zeros(boy, bool)
@@ -279,7 +286,10 @@ def uret(ad):
         ic = yuzey_tur[ciz([(g, 1)]) > 0] if g.area > 0 else np.zeros(0)
         if (ic > 0).sum() < 20 or (ic == BAHCE).sum() > 0.4 * (ic > 0).sum():
             kalan.append(g)
-    alanlar["saha"] = unary_union(kalan)
+    degisen = unary_union([g for _, g in guncel])
+    alanlar["saha"] = unary_union([unary_union(kalan).difference(degisen), *(g for k, g in guncel if k == "saha")])
+    for k in ("yesil", "tas", "toprak"):
+        alanlar[k] = alanlar[k].difference(degisen)
     # Okul bahçesi ve otopark gibi alanlar fotoğrafta toprak, yeşil ya da asfaltsa taş döşeli çizilmesin
     dosemesiz = np.isin(yuzey_tur, (TOPRAK, BAHCE, ASFALT)).repeat(2, 0).repeat(2, 1)
 
@@ -349,6 +359,8 @@ def hazirla():
                        for t, _, k in m.yollar(surum) if len(k) > 1])
     yol = Path(__file__).resolve().parent / "yuzey.json.gz"
     G["yuzey"] = json.loads(gzip.decompress(yol.read_bytes())) if yol.exists() else {}
+    elle = json.loads((Path(__file__).resolve().parent / "duzeltmeler.json").read_text(encoding="utf-8"))["guncel_zemin"]
+    G["guncel"] = [(k["tur"], m.yerel(Polygon(k["halka"]))) for k in elle]
     G["ray"] = Katman([(t, g) for t, alt, g in segment if alt == "rail"])
     G["gecit"] = Katman([(t, g) for t, _, g in altyapi if t == "crossing" and g.geom_type == "Point"])
     tur = {"yesil": ("grass", "park", "garden", "cemetery", "wood", "forest", "orchard", "vineyard"), "saha": ("pitch",), "mezar": ("cemetery",),

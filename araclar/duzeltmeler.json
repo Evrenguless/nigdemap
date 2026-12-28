@@ -1,2141 +1,402 @@
 {
- "aciklama": "Elle doğrulanmış düzeltmeler; araclar/duzeltme.py uygular. Noktalar [boylam, enlem].",
- "yikik_alanlar": [
-  {
-   "neden": "Kale ve Çevresi Yenileme Projesi: 228 yapının yıkımı tamamlandı (haber 22.06.2026); sınır 2018/2023/2026 Sentinel-2 karşılaştırmasından",
-   "halka": [
-    [
-     34.679422,
-     37.96809
-    ],
-    [
-     34.680607,
-     37.96809
-    ],
-    [
-     34.680607,
-     37.96683
-    ],
-    [
-     34.680507,
-     37.96675
-    ],
-    [
-     34.680239,
-     37.966697
-    ],
-    [
-     34.680185,
-     37.966448
-    ],
-    [
-     34.680071,
-     37.966342
-    ],
-    [
-     34.680172,
-     37.965929
-    ],
-    [
-     34.680172,
-     37.965665
-    ],
-    [
-     34.679871,
-     37.965188
-    ],
-    [
-     34.679201,
-     37.965029
-    ],
-    [
-     34.679201,
-     37.964897
-    ],
-    [
-     34.679168,
-     37.964817
-    ],
-    [
-     34.679034,
-     37.964473
-    ],
-    [
-     34.678666,
-     37.964383
-    ],
-    [
-     34.678431,
-     37.964235
-    ],
-    [
-     34.677661,
-     37.964235
-    ],
-    [
-     34.677661,
-     37.964711
-    ],
-    [
-     34.677976,
-     37.964754
-    ],
-    [
-     34.678231,
-     37.964648
-    ],
-    [
-     34.678565,
-     37.964648
-    ],
-    [
-     34.678565,
-     37.964976
-    ],
-    [
-     34.678431,
-     37.964976
-    ],
-    [
-     34.677976,
-     37.965347
-    ],
-    [
-     34.677976,
-     37.966353
-    ],
-    [
-     34.678565,
-     37.966221
-    ],
-    [
-     34.678967,
-     37.966194
-    ],
-    [
-     34.679201,
-     37.966618
-    ],
-    [
-     34.679703,
-     37.966882
-    ]
-   ]
-  },
-  {
-   "neden": "Eski valilik (Kent Meydanı için yıkıldı, haber 29.09.2023)",
-   "halka": [
-    [
-     34.676124,
-     37.970495
-    ],
-    [
-     34.676548,
-     37.970311
-    ],
-    [
-     34.676355,
-     37.970038
-    ],
-    [
-     34.676049,
-     37.970171
-    ],
-    [
-     34.676152,
-     37.970319
-    ],
-    [
-     34.676036,
-     37.970369
-    ],
-    [
-     34.676124,
-     37.970495
-    ]
-   ]
-  },
-  {
-   "neden": "Eski defterdarlık (aynı haber)",
-   "halka": [
-    [
-     34.675984,
-     37.970189
-    ],
-    [
-     34.676085,
-     37.970163
-    ],
-    [
-     34.676071,
-     37.970132
-    ],
-    [
-     34.676282,
-     37.970056
-    ],
-    [
-     34.676063,
-     37.969751
-    ],
-    [
-     34.675775,
-     37.969866
-    ],
-    [
-     34.675736,
-     37.969944
-    ],
-    [
-     34.675886,
-     37.970156
-    ],
-    [
-     34.675984,
-     37.970189
-    ]
-   ]
-  },
-  {
-   "neden": "Eski tapu (aynı haber)",
-   "halka": [
-    [
-     34.675721,
-     37.970628
-    ],
-    [
-     34.675884,
-     37.970564
-    ],
-    [
-     34.675688,
-     37.970298
-    ],
-    [
-     34.675557,
-     37.970363
-    ],
-    [
-     34.675721,
-     37.970628
-    ]
-   ]
-  },
-  {
-   "neden": "Eski nüfus (aynı haber)",
-   "halka": [
-    [
-     34.675644,
-     37.970222
-    ],
-    [
-     34.675552,
-     37.970257
-    ],
-    [
-     34.675552,
-     37.970319
-    ],
-    [
-     34.675603,
-     37.970391
-    ],
-    [
-     34.67569,
-     37.970355
-    ],
-    [
-     34.675713,
-     37.970383
-    ],
-    [
-     34.67592,
-     37.970285
-    ],
-    [
-     34.675896,
-     37.970235
-    ],
-    [
-     34.675972,
-     37.970197
-    ],
-    [
-     34.675912,
-     37.970113
-    ],
-    [
-     34.675629,
-     37.9702
-    ],
-    [
-     34.675644,
-     37.970222
-    ]
-   ]
-  }
- ],
- "yikik": [
-  [
-   34.676298,
-   37.970241,
-   "Eski valilik (Kent Meydanı için yıkıldı, haber 29.09.2023)"
-  ],
-  [
-   34.676001,
-   37.969992,
-   "Eski defterdarlık (aynı haber)"
-  ],
-  [
-   34.675713,
-   37.970462,
-   "Eski tapu (aynı haber)"
-  ],
-  [
-   34.675758,
-   37.970254,
-   "Eski nüfus (aynı haber)"
-  ],
-  [
-   34.627405,
-   37.872118,
-   "Fotoğrafta bina yok: bütün tesis arsası"
-  ],
-  [
-   34.543692,
-   37.993381,
-   "Fotoğrafta bina yok: fotoğraf dışında, bina şekli değil"
-  ],
-  [
-   34.554112,
-   37.888807,
-   "Fotoğrafta bina yok: polis merkezinin bütün arsası; binaları \"ekle\" listesinde"
-  ],
-  [
-   34.60654,
-   37.934962,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.628106,
-   37.943126,
-   "Fotoğrafta bina yok: dört kanatlı fakülte; kanatlar \"ekle\" listesinde"
-  ],
-  [
-   34.622349,
-   37.924089,
-   "Fotoğrafta bina yok: güneş paneli tarlası"
-  ],
-  [
-   34.621573,
-   37.924106,
-   "Fotoğrafta bina yok: güneş paneli tarlası"
-  ],
-  [
-   34.683434,
-   37.967217,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.684786,
-   37.967205,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.591757,
-   37.942634,
-   "Fotoğrafta bina yok: güneş paneli"
-  ],
-  [
-   34.586271,
-   37.928384,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.614207,
-   37.866699,
-   "Fotoğrafta bina yok: boş arsa"
-  ],
-  [
-   34.553105,
-   37.955848,
-   "Fotoğrafta bina yok: güneş paneli tarlası"
-  ],
-  [
-   34.684509,
-   37.98824,
-   "Fotoğrafta bina yok: toprak çukur"
-  ],
-  [
-   34.594354,
-   37.900641,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.707767,
-   38.00873,
-   "Fotoğrafta bina yok: toprak alan"
-  ],
-  [
-   34.621954,
-   37.923012,
-   "Fotoğrafta bina yok: park düzeni"
-  ],
-  [
-   34.692405,
-   37.971466,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.628742,
-   37.917435,
-   "Fotoğrafta bina yok: avlu"
-  ],
-  [
-   34.711968,
-   37.990519,
-   "Fotoğrafta bina yok: havuz"
-  ],
-  [
-   34.567154,
-   37.911416,
-   "Fotoğrafta bina yok: taş döşeli alan"
-  ],
-  [
-   34.652914,
-   37.903282,
-   "Fotoğrafta bina yok: yol kenarı alanı"
-  ],
-  [
-   34.607466,
-   37.948136,
-   "Fotoğrafta bina yok: kaldırım şeridi"
-  ],
-  [
-   34.557875,
-   37.863688,
-   "Fotoğrafta bina yok: toprak alan"
-  ],
-  [
-   34.644562,
-   37.964429,
-   "Fotoğrafta bina yok: havuz"
-  ],
-  [
-   34.587935,
-   37.933468,
-   "Fotoğrafta bina yok: saha"
-  ],
-  [
-   34.532827,
-   37.891923,
-   "Fotoğrafta bina yok: avlu"
-  ],
-  [
-   34.681881,
-   37.971266,
-   "Fotoğrafta bina yok: taş döşeli alan"
-  ],
-  [
-   34.556465,
-   37.874489,
-   "Fotoğrafta bina yok: park"
-  ],
-  [
-   34.556092,
-   37.890439,
-   "Fotoğrafta bina yok: avlu"
-  ],
-  [
-   34.584775,
-   37.969272,
-   "Fotoğrafta bina yok: boş arazi"
-  ],
-  [
-   34.704835,
-   37.979219,
-   "Fotoğrafta bina yok: avlu"
-  ],
-  [
-   34.705833,
-   37.964687,
-   "Fotoğrafta bina yok: yol şeridi"
-  ],
-  [
-   34.587942,
-   37.979232,
-   "Fotoğrafta bina yok: evin avlusu"
-  ],
-  [
-   34.673327,
-   37.970833,
-   "Valilik çatısının bozuk sınırı yerine elle ölçülen"
-  ],
-  [
-   34.674002,
-   37.970576,
-   "Valilik ek binasının bozuk sınırı yerine elle ölçülen"
-  ],
-  [
-   34.562835,
-   37.895983,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.569024,
-   37.919319,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.640168,
-   37.950361,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.675204,
-   37.96329,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.568737,
-   37.919596,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.647167,
-   37.963094,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.572541,
-   37.916053,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.568519,
-   37.919913,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563064,
-   37.900643,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.671046,
-   37.95516,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.555638,
-   37.878649,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.647546,
-   37.96179,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.565504,
-   37.902569,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.589618,
-   37.98302,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.558841,
-   37.888657,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.68267,
-   37.978389,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.697459,
-   37.974629,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560075,
-   37.899553,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.559644,
-   37.895205,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560809,
-   37.898564,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.570038,
-   37.908122,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.576535,
-   37.88731,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563401,
-   37.899203,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562835,
-   37.889594,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.556061,
-   37.871574,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.755248,
-   38.000431,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.658997,
-   37.965213,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.556995,
-   37.877915,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.645744,
-   37.901364,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.546366,
-   37.909027,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562874,
-   37.914202,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.55356,
-   37.87629,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.635361,
-   37.881307,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.667,
-   37.9889,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.567672,
-   37.908013,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.549748,
-   37.903866,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.59363,
-   37.934873,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.655785,
-   37.972717,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.56292,
-   37.912422,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562317,
-   37.870643,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.587104,
-   37.933855,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563111,
-   37.914744,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.757302,
-   38.000966,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.668397,
-   38.015448,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.670223,
-   37.975085,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.570189,
-   37.916819,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.637,
-   37.88144,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.572002,
-   37.917035,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.536412,
-   37.895789,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.736131,
-   38.025701,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562959,
-   37.890063,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.642162,
-   37.882546,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.677383,
-   37.967541,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562957,
-   37.865633,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.55563,
-   37.882802,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.538733,
-   37.877986,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.544565,
-   37.895541,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.584529,
-   37.92558,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.541307,
-   37.865878,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.632167,
-   37.906147,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.666188,
-   37.965293,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560893,
-   37.902465,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.565513,
-   37.913983,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.54774,
-   37.894039,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.663773,
-   37.966114,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.675795,
-   37.956484,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.548431,
-   37.883283,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.554604,
-   37.883905,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.617342,
-   37.891491,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.532417,
-   37.869565,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.618308,
-   37.971786,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.570053,
-   37.892419,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.539169,
-   37.872662,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.55505,
-   37.88592,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.685404,
-   37.962552,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.621897,
-   37.974555,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.674972,
-   37.976542,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.668585,
-   37.963642,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.617466,
-   37.891611,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.541524,
-   37.880069,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.670515,
-   37.975956,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.536406,
-   37.892705,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.641788,
-   37.882259,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.551051,
-   37.894231,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.656561,
-   37.964286,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.571382,
-   37.863294,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.571686,
-   37.916186,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.538397,
-   37.880027,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.548456,
-   37.90056,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.552588,
-   37.884653,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.564765,
-   37.861992,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.541204,
-   37.939607,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.543332,
-   37.893827,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.671811,
-   37.962018,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.556128,
-   37.883498,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.570321,
-   37.912409,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.565236,
-   37.89118,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562844,
-   37.9131,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.567873,
-   37.899129,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.691491,
-   37.957117,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.67766,
-   37.974369,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.682992,
-   37.985359,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.558029,
-   37.985107,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.548417,
-   37.874236,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.663767,
-   37.953087,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.668733,
-   37.964945,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.750745,
-   38.006248,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.558024,
-   37.877735,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563337,
-   37.86672,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.628538,
-   37.897213,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560724,
-   37.873524,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.582617,
-   37.902575,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.620513,
-   37.894019,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.572009,
-   37.889636,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.55901,
-   37.883784,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.614021,
-   37.953627,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.59121,
-   37.931665,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.567641,
-   37.915876,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.559497,
-   37.864898,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.537622,
-   37.876595,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.620623,
-   37.974901,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.625123,
-   37.909132,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.572445,
-   37.86396,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.565239,
-   37.916812,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.635894,
-   37.89913,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560423,
-   37.890749,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.561948,
-   37.895918,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.679636,
-   37.975459,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.647779,
-   37.966345,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.571358,
-   37.891766,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.65438,
-   37.965844,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.740845,
-   38.016443,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.556125,
-   37.876218,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560311,
-   37.894122,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.567094,
-   37.903403,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.589302,
-   37.930892,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.653502,
-   37.965873,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.697283,
-   37.966417,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.56374,
-   37.885738,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.653158,
-   37.965219,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.617139,
-   37.933508,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.5573,
-   37.893694,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.677931,
-   37.975817,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.555454,
-   37.879742,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.558286,
-   37.889743,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.557576,
-   37.893569,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.55701,
-   37.893795,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.665071,
-   37.952139,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.642239,
-   37.968216,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.659614,
-   37.961485,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562703,
-   37.864996,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.662933,
-   37.964401,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.64171,
-   37.970356,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.651778,
-   37.961703,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.64171,
-   37.970636,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.559763,
-   37.895561,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.644411,
-   37.959649,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.66529,
-   37.966425,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562839,
-   37.864667,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.595799,
-   37.934411,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.554346,
-   37.889758,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.593071,
-   37.934772,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.680087,
-   37.980783,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.647105,
-   37.961505,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.755381,
-   38.002434,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.619924,
-   37.973054,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.595103,
-   37.934223,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.56344,
-   37.89954,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.739075,
-   38.017186,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.574871,
-   37.914357,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.669332,
-   37.961187,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.690155,
-   37.988219,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.591522,
-   37.967462,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563789,
-   37.917308,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.589565,
-   37.974779,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.667682,
-   38.010806,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.553513,
-   37.895231,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.683031,
-   37.978322,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.56072,
-   37.873403,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.562363,
-   37.893962,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.545042,
-   37.869773,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.636722,
-   37.957727,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.545972,
-   37.88069,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.557933,
-   37.878574,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563754,
-   37.910152,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.669137,
-   37.978908,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.732883,
-   38.004452,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.568339,
-   37.904872,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.561773,
-   37.908334,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.682819,
-   37.948765,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.593064,
-   37.968513,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.669983,
-   37.985065,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.560764,
-   37.892019,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.571911,
-   37.888764,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.697728,
-   37.992991,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.556788,
-   37.983487,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.593192,
-   37.969904,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.654401,
-   37.898727,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.743072,
-   38.017161,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.564662,
-   37.901013,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.563325,
-   37.910313,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.590315,
-   37.972149,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.601906,
-   37.980179,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.66534,
-   38.018811,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.556651,
-   37.893905,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.678144,
-   37.974449,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.569457,
-   37.915024,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.657739,
-   37.962925,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.643782,
-   37.959564,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.755165,
-   38.004722,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.540931,
-   37.906036,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.671333,
-   37.990217,
-   "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"
-  ],
-  [
-   34.668827,
-   37.992041,
-   "Fotoğrafta bina yok: boş alan"
-  ],
-  [
-   34.652275,
-   37.967474,
-   "Fotoğrafta bina yok: boş alan"
-  ],
-  [
-   34.738356,
-   38.003407,
-   "Fotoğrafta bina yok: araç"
-  ],
-  [
-   34.585754,
-   37.934111,
-   "Fotoğrafta bina yok: araç"
-  ],
-  [
-   34.671156,
-   37.961848,
-   "Fotoğrafta bina yok: gölge"
-  ],
-  [
-   34.562847,
-   37.910833,
-   "Fotoğrafta bina yok: gölge"
+  "aciklama": "Elle doğrulanmış düzeltmeler; araclar/duzeltme.py uygular. Noktalar [boylam, enlem].",
+  "yikik_alanlar": [
+    {"neden": "Kale ve Çevresi Yenileme Projesi: 228 yapının yıkımı tamamlandı (haber 22.06.2026); sınır 2018/2023/2026 Sentinel-2 karşılaştırmasından", "halka": [[34.679422, 37.96809], [34.680607, 37.96809], [34.680607, 37.96683], [34.680507, 37.96675], [34.680239, 37.966697], [34.680185, 37.966448], [34.680071, 37.966342], [34.680172, 37.965929], [34.680172, 37.965665], [34.679871, 37.965188], [34.679201, 37.965029], [34.679201, 37.964897], [34.679168, 37.964817], [34.679034, 37.964473], [34.678666, 37.964383], [34.678431, 37.964235], [34.677661, 37.964235], [34.677661, 37.964711], [34.677976, 37.964754], [34.678231, 37.964648], [34.678565, 37.964648], [34.678565, 37.964976], [34.678431, 37.964976], [34.677976, 37.965347], [34.677976, 37.966353], [34.678565, 37.966221], [34.678967, 37.966194], [34.679201, 37.966618], [34.679703, 37.966882]]},
+    {"neden": "Eski valilik (Kent Meydanı için yıkıldı, haber 29.09.2023)", "halka": [[34.676124, 37.970495], [34.676548, 37.970311], [34.676355, 37.970038], [34.676049, 37.970171], [34.676152, 37.970319], [34.676036, 37.970369], [34.676124, 37.970495]]},
+    {"neden": "Eski defterdarlık (aynı haber)", "halka": [[34.675984, 37.970189], [34.676085, 37.970163], [34.676071, 37.970132], [34.676282, 37.970056], [34.676063, 37.969751], [34.675775, 37.969866], [34.675736, 37.969944], [34.675886, 37.970156], [34.675984, 37.970189]]},
+    {"neden": "Eski tapu (aynı haber)", "halka": [[34.675721, 37.970628], [34.675884, 37.970564], [34.675688, 37.970298], [34.675557, 37.970363], [34.675721, 37.970628]]},
+    {"neden": "Eski nüfus (aynı haber)", "halka": [[34.675644, 37.970222], [34.675552, 37.970257], [34.675552, 37.970319], [34.675603, 37.970391], [34.67569, 37.970355], [34.675713, 37.970383], [34.67592, 37.970285], [34.675896, 37.970235], [34.675972, 37.970197], [34.675912, 37.970113], [34.675629, 37.9702], [34.675644, 37.970222]]}
+  ],
+  "yikik": [
+    [34.676298, 37.970241, "Eski valilik (Kent Meydanı için yıkıldı, haber 29.09.2023)"],
+    [34.676001, 37.969992, "Eski defterdarlık (aynı haber)"],
+    [34.675713, 37.970462, "Eski tapu (aynı haber)"],
+    [34.675758, 37.970254, "Eski nüfus (aynı haber)"],
+    [34.627405, 37.872118, "Fotoğrafta bina yok: bütün tesis arsası"],
+    [34.543692, 37.993381, "Fotoğrafta bina yok: fotoğraf dışında, bina şekli değil"],
+    [34.554112, 37.888807, "Fotoğrafta bina yok: polis merkezinin bütün arsası; binaları \"ekle\" listesinde"],
+    [34.60654, 37.934962, "Fotoğrafta bina yok: boş arazi"],
+    [34.628106, 37.943126, "Fotoğrafta bina yok: dört kanatlı fakülte; kanatlar \"ekle\" listesinde"],
+    [34.622349, 37.924089, "Fotoğrafta bina yok: güneş paneli tarlası"],
+    [34.621573, 37.924106, "Fotoğrafta bina yok: güneş paneli tarlası"],
+    [34.683434, 37.967217, "Eski ölçü; 2022-2025'te yeniden yapılan stat anit_modelle.py'de modelleniyor"],
+    [34.684786, 37.967205, "Eski ölçü; 2022-2025'te yeniden yapılan stat anit_modelle.py'de modelleniyor"],
+    [34.591757, 37.942634, "Fotoğrafta bina yok: güneş paneli"],
+    [34.586271, 37.928384, "Fotoğrafta bina yok: boş arazi"],
+    [34.614207, 37.866699, "Fotoğrafta bina yok: boş arsa"],
+    [34.553105, 37.955848, "Fotoğrafta bina yok: güneş paneli tarlası"],
+    [34.684509, 37.98824, "Aynı bina 'ekle' listesinde (2026 uydu görüntüsünde yerinde duruyor)"],
+    [34.594354, 37.900641, "Fotoğrafta bina yok: boş arazi"],
+    [34.707767, 38.00873, "Fotoğrafta bina yok: toprak alan"],
+    [34.621954, 37.923012, "Fotoğrafta bina yok: park düzeni"],
+    [34.692405, 37.971466, "Fotoğrafta bina yok: boş arazi"],
+    [34.628742, 37.917435, "Fotoğrafta bina yok: avlu"],
+    [34.711968, 37.990519, "Fotoğrafta bina yok: havuz"],
+    [34.567154, 37.911416, "Fotoğrafta bina yok: taş döşeli alan"],
+    [34.652914, 37.903282, "Fotoğrafta bina yok: yol kenarı alanı"],
+    [34.607466, 37.948136, "Fotoğrafta bina yok: kaldırım şeridi"],
+    [34.557875, 37.863688, "Fotoğrafta bina yok: toprak alan"],
+    [34.644562, 37.964429, "Fotoğrafta bina yok: havuz"],
+    [34.587935, 37.933468, "Fotoğrafta bina yok: saha"],
+    [34.532827, 37.891923, "Fotoğrafta bina yok: avlu"],
+    [34.681881, 37.971266, "Fotoğrafta bina yok: taş döşeli alan"],
+    [34.556465, 37.874489, "Fotoğrafta bina yok: park"],
+    [34.556092, 37.890439, "Fotoğrafta bina yok: avlu"],
+    [34.584775, 37.969272, "Fotoğrafta bina yok: boş arazi"],
+    [34.704835, 37.979219, "Fotoğrafta bina yok: avlu"],
+    [34.705833, 37.964687, "Fotoğrafta bina yok: yol şeridi"],
+    [34.587942, 37.979232, "Fotoğrafta bina yok: evin avlusu"],
+    [34.673327, 37.970833, "Valilik çatısının bozuk sınırı yerine elle ölçülen"],
+    [34.674002, 37.970576, "Valilik ek binasının bozuk sınırı yerine elle ölçülen"],
+    [34.562835, 37.895983, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.569024, 37.919319, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.640168, 37.950361, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.675204, 37.96329, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.568737, 37.919596, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.647167, 37.963094, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.572541, 37.916053, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.568519, 37.919913, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563064, 37.900643, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.671046, 37.95516, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.555638, 37.878649, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.647546, 37.96179, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.565504, 37.902569, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.589618, 37.98302, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.558841, 37.888657, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.68267, 37.978389, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.697459, 37.974629, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560075, 37.899553, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.559644, 37.895205, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560809, 37.898564, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.570038, 37.908122, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.576535, 37.88731, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563401, 37.899203, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562835, 37.889594, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.556061, 37.871574, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.755248, 38.000431, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.658997, 37.965213, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.556995, 37.877915, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.645744, 37.901364, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.546366, 37.909027, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562874, 37.914202, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.55356, 37.87629, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.635361, 37.881307, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.667, 37.9889, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.567672, 37.908013, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.549748, 37.903866, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.59363, 37.934873, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.655785, 37.972717, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.56292, 37.912422, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562317, 37.870643, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.587104, 37.933855, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563111, 37.914744, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.757302, 38.000966, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.668397, 38.015448, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.670223, 37.975085, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.570189, 37.916819, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.637, 37.88144, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.572002, 37.917035, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.536412, 37.895789, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.736131, 38.025701, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562959, 37.890063, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.642162, 37.882546, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.677383, 37.967541, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562957, 37.865633, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.55563, 37.882802, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.538733, 37.877986, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.544565, 37.895541, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.584529, 37.92558, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.541307, 37.865878, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.632167, 37.906147, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.666188, 37.965293, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560893, 37.902465, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.565513, 37.913983, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.54774, 37.894039, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.663773, 37.966114, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.675795, 37.956484, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.548431, 37.883283, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.554604, 37.883905, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.617342, 37.891491, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.532417, 37.869565, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.618308, 37.971786, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.570053, 37.892419, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.539169, 37.872662, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.55505, 37.88592, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.685404, 37.962552, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.621897, 37.974555, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.674972, 37.976542, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.668585, 37.963642, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.617466, 37.891611, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.541524, 37.880069, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.670515, 37.975956, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.536406, 37.892705, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.641788, 37.882259, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.551051, 37.894231, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.656561, 37.964286, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.571382, 37.863294, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.571686, 37.916186, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.538397, 37.880027, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.548456, 37.90056, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.552588, 37.884653, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.564765, 37.861992, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.541204, 37.939607, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.543332, 37.893827, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.671811, 37.962018, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.556128, 37.883498, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.570321, 37.912409, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.565236, 37.89118, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562844, 37.9131, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.567873, 37.899129, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.691491, 37.957117, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.67766, 37.974369, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.682992, 37.985359, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.558029, 37.985107, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.548417, 37.874236, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.663767, 37.953087, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.668733, 37.964945, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.750745, 38.006248, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.558024, 37.877735, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563337, 37.86672, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.628538, 37.897213, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560724, 37.873524, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.582617, 37.902575, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.620513, 37.894019, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.572009, 37.889636, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.55901, 37.883784, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.614021, 37.953627, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.59121, 37.931665, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.567641, 37.915876, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.559497, 37.864898, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.537622, 37.876595, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.620623, 37.974901, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.625123, 37.909132, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.572445, 37.86396, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.565239, 37.916812, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.635894, 37.89913, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560423, 37.890749, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.561948, 37.895918, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.679636, 37.975459, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.647779, 37.966345, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.571358, 37.891766, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.65438, 37.965844, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.740845, 38.016443, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.556125, 37.876218, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560311, 37.894122, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.567094, 37.903403, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.589302, 37.930892, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.653502, 37.965873, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.697283, 37.966417, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.56374, 37.885738, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.653158, 37.965219, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.617139, 37.933508, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.5573, 37.893694, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.677931, 37.975817, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.555454, 37.879742, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.558286, 37.889743, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.557576, 37.893569, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.55701, 37.893795, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.665071, 37.952139, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.642239, 37.968216, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.659614, 37.961485, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562703, 37.864996, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.662933, 37.964401, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.64171, 37.970356, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.651778, 37.961703, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.64171, 37.970636, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.559763, 37.895561, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.644411, 37.959649, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.66529, 37.966425, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562839, 37.864667, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.595799, 37.934411, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.554346, 37.889758, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.593071, 37.934772, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.680087, 37.980783, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.647105, 37.961505, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.755381, 38.002434, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.619924, 37.973054, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.595103, 37.934223, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.56344, 37.89954, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.739075, 38.017186, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.574871, 37.914357, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.669332, 37.961187, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.690155, 37.988219, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.591522, 37.967462, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563789, 37.917308, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.589565, 37.974779, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.667682, 38.010806, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.553513, 37.895231, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.683031, 37.978322, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.56072, 37.873403, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.562363, 37.893962, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.545042, 37.869773, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.636722, 37.957727, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.545972, 37.88069, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.557933, 37.878574, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563754, 37.910152, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.669137, 37.978908, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.732883, 38.004452, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.568339, 37.904872, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.561773, 37.908334, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.682819, 37.948765, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.593064, 37.968513, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.669983, 37.985065, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.560764, 37.892019, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.571911, 37.888764, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.697728, 37.992991, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.556788, 37.983487, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.593192, 37.969904, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.654401, 37.898727, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.743072, 38.017161, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.564662, 37.901013, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.563325, 37.910313, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.590315, 37.972149, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.601906, 37.980179, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.66534, 38.018811, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.556651, 37.893905, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.678144, 37.974449, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.569457, 37.915024, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.657739, 37.962925, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.643782, 37.959564, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.755165, 38.004722, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.540931, 37.906036, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.671333, 37.990217, "Fotoğrafta bina yok: yandaki binanın gölgesi ya da yan cephesi"],
+    [34.668827, 37.992041, "Fotoğrafta bina yok: boş alan"],
+    [34.652275, 37.967474, "Fotoğrafta bina yok: boş alan"],
+    [34.738356, 38.003407, "Fotoğrafta bina yok: araç"],
+    [34.585754, 37.934111, "Fotoğrafta bina yok: araç"],
+    [34.671156, 37.961848, "Fotoğrafta bina yok: gölge"],
+    [34.562847, 37.910833, "Fotoğrafta bina yok: gölge"],
+    [34.673898, 37.968029, "Dışarı Camii çevresi kamulaştırıldı, 2025'te yıkıldı (nigdehaber.com.tr, 24.06.2026; Sentinel-2 2025 ve 2026)"],
+    [34.673643, 37.967865, "Dışarı Camii çevresi kamulaştırıldı, 2025'te yıkıldı (nigdehaber.com.tr, 24.06.2026; Sentinel-2 2025 ve 2026)"],
+    [34.673609, 37.96819, "Dışarı Camii çevresi kamulaştırıldı, 2025'te yıkıldı (nigdehaber.com.tr, 24.06.2026; Sentinel-2 2025 ve 2026)"],
+    [34.673655, 37.968027, "Dışarı Camii çevresi kamulaştırıldı, 2025'te yıkıldı (nigdehaber.com.tr, 24.06.2026; Sentinel-2 2025 ve 2026)"],
+    [34.691366, 37.961057, "Yerinde 2023'ten sonra yeni bina yapıldı (Sentinel-2, 2026)"],
+    [34.642591, 37.957226, "Yerinde 2023'ten sonra yeni bina yapıldı (Sentinel-2, 2026)"]
+  ],
+  "kat": [
+    [34.672564, 37.963221, 4, "uğur evler (OpenStreetMap)"],
+    [34.673484, 37.963305, 4, "Ninem Apt Sitesi (OpenStreetMap)"],
+    [34.677768, 37.971802, 5, "Türk Telekom İl Müdürlüğü (OpenStreetMap)"]
+  ],
+  "kat_tahmin": [
+    [34.683327, 37.97065, 7, "Gölge boyundan elle okundu"],
+    [34.691983, 37.964902, 4, "Gölge boyundan elle okundu"],
+    [34.676769, 37.962153, 4, "Gölge boyundan elle okundu"],
+    [34.697825, 37.954702, 6, "Gölge boyundan elle okundu"],
+    [34.699326, 37.964623, 3, "Gölge boyundan elle okundu"],
+    [34.562551, 37.910839, 4, "Gölge boyundan elle okundu"],
+    [34.683295, 37.987524, 5, "Gölge boyundan elle okundu"],
+    [34.683451, 37.98672, 5, "Gölge boyundan elle okundu"],
+    [34.620166, 37.93359, 2, "Gölge boyundan elle okundu"],
+    [34.559453, 37.914738, 2, "Gölge boyundan elle okundu"],
+    [34.70958, 37.984421, 4, "Gölge boyundan elle okundu"]
+  ],
+  "bina_adi": [],
+  "kurumlar": [
+    ["Niğde Valiliği", 34.673327, 37.970833, "https://www.nigde.gov.tr/iletisim"],
+    ["Niğde Nüfus Müdürlüğü", 34.674002, 37.970576, "https://www.nigde.gov.tr/il-nufus-ve-vatandaslik-mudurlugu1"],
+    ["Niğde Adliyesi", 34.68606, 37.9711, "https://nigde.adalet.gov.tr/iletisim"],
+    ["Niğde İl Emniyet Müdürlüğü", 34.7084, 37.97535, "OpenStreetMap, 13.12.2026"],
+    ["Niğde Defterdarlığı", 34.67834, 37.97197, "https://www.borhaber.net/nigde-defterdarligi-yeni-binasina-tasindi"],
+    ["Ticaret İl Müdürlüğü", 34.680438, 37.971698, "https://nigde.ticaret.gov.tr/iletisim"],
+    ["İl Milli Eğitim Müdürlüğü", 34.6724, 37.97014, "https://nigde.meb.gov.tr/"],
+    ["Niğde İl Müftülüğü", 34.68193, 37.9705, "https://nigde.diyanet.gov.tr/"],
+    ["İl Özel İdaresi", 34.68054, 37.95945, "https://www.nigdeozelidare.gov.tr/iletisim"],
+    ["İl Tarım ve Orman Müdürlüğü", 34.680333, 37.959006, "https://www.nigde.gov.tr/il-tarim-ve-orman-mudurlugu"],
+    ["Çevre ve Şehircilik İl Müdürlüğü", 34.67937, 37.95949, "https://www.nigde.gov.tr/cevre-ve-sehircilik-il-mudurlugu"],
+    ["İl Afet ve Acil Durum Müdürlüğü (AFAD)", 34.67676, 37.96174, "https://www.nigde.gov.tr/il-afet-ve-acil-durum-mudurlugu2"],
+    ["İl Kültür ve Turizm Müdürlüğü", 34.672709, 37.966011, "https://nigde.ktb.gov.tr/"],
+    ["112 Acil Çağrı Merkezi", 34.675634, 37.970071, "https://www.nigde.gov.tr/112-acil-cagri-merkezi-mudurlugu"],
+    ["Üniversite Rektörlüğü", 34.618676, 37.938936, "https://www.ohu.edu.tr/iletisim"],
+    ["Niğde Eğitim ve Araştırma Hastanesi", 34.64591, 37.9691, "OpenStreetMap, 20.10.2026"],
+    ["Bor Kaymakamlığı", 34.55468, 37.88915, "http://www.bor.gov.tr/iletisim"],
+    ["Aile ve Sosyal Hizmetler İl Müdürlüğü", 34.703114, 37.966003, "https://www.aile.gov.tr/nigde/iletisim/"],
+    ["İl Göç İdaresi Müdürlüğü", 34.673389, 37.968363, "https://nigde.goc.gov.tr/iletisim"]
+  ],
+  "gizle": [
+    "ADALET SARAYI",
+    "Niğde Tapu İl Müdürlüğü",
+    "Niğde Nüfus İl Müdürlüğü",
+    "Niğde Valilik",
+    "Niğde Valiliği",
+    "Vergi Dairesi Müdürlüğü",
+    "Niğde Tapu Müdürlüğü",
+    "Niğde Tarım İl Müdürlüğü",
+    "Nigde Il Gida Tarim Ve Hayvancilik Mudurlugu",
+    "Niğde İl Gıda Tarım ve Hayvancılık Müdürlüğü",
+    "Nigde Il Emniyet Mudurlugu",
+    "Niğde İl Emniyet Müdürlüğü",
+    "Niğde Yeni Emniyet Müdürlügü",
+    "Niğde Hükümet Meydanı",
+    "Niğde Adliye Sarayı",
+    "Nigde Adliyesi",
+    "Nigde Atliye Sarayi",
+    "Nigde Adalet Sarayi Santiyesi",
+    "Niğde Ağır Ceza Mahkemesi",
+    "Niğde Cumhuriyet Savcılığı",
+    "Niğde Defterdarlığı",
+    "Nigde Il Muftulugu",
+    "Niğde İl Müftülüğü",
+    "Niğde İl Milli Eğitim Müdürlüğü",
+    "Çevre Ve Şehircilik İl Müdürlüğü",
+    "Niğde Il Afet Ve Acil Durum Müdürlüğü",
+    "Il Afad Niğde",
+    "Niğde Göç Idaresi İl Müdürlüğü",
+    "Niğde İl Özel İdaresi",
+    "İL ÖZEL İDARESİ",
+    "112 Komuta Merkezi",
+    "112 Acil Çağrı Merkezi",
+    "Nigde Universitesi Rektorluk",
+    "Ömer Halisdemir Üniversitesi Rektörlük",
+    "Niğde Ömer Halisdemir Eğitim ve Araştırma Hastanesi",
+    "Niğde Ömer Halisdemir Üniversitesi Eğitim Ve Araştırma Hastanesi",
+    "Niğde Ömer Halisdemir Ünivesitesi Eğitim ve Araştırma Hastanesi",
+    "Nigde Devlet Hastanesi Nöroloji Servisi",
+    "Bor Kaymakamlığı",
+    "Il Sosyal Hizmetler Müdürlüğü",
+    "5 Subat Sehir Stadi"
+  ],
+  "gizle_yer": [
+    ["Niğde Devlet Hastanesi Eğitim Salonu", 34.673919, 37.962655],
+    ["Niğde Devlet Hastanesi Yolu", 34.67099, 37.964723]
+  ],
+  "ekle": [
+    {"h": 9.6, "r": "d4906b", "ad": "Bor Polis Merkezi Amirliği", "s": "civic", "halka": [[34.55421, 37.889113], [34.553925, 37.889113], [34.553925, 37.888807], [34.55421, 37.888807]]},
+    {"h": 9.6, "r": "d4906b", "s": "civic", "halka": [[34.554175, 37.88869], [34.553868, 37.88869], [34.553879, 37.888437], [34.554187, 37.888446]]},
+    {"h": 4.5, "r": "e1e3d5", "halka": [[34.554494, 37.888798], [34.554255, 37.888798], [34.554255, 37.888573], [34.554494, 37.888573]]},
+    {"h": 6.4, "r": "c25f50", "halka": [[34.553628, 37.889014], [34.553731, 37.889005], [34.553742, 37.889149], [34.55364, 37.889149]]},
+    {"h": 16, "r": "f2f6f2", "s": "university", "halka": [[34.627625, 37.942804], [34.627876, 37.942849], [34.627739, 37.943345], [34.627489, 37.943309]]},
+    {"h": 16, "r": "f2f6f2", "s": "university", "halka": [[34.628058, 37.943507], [34.628001, 37.943696], [34.627409, 37.943597], [34.627466, 37.943408]]},
+    {"h": 16, "r": "f2f6f2", "s": "university", "halka": [[34.628264, 37.943381], [34.628571, 37.943417], [34.628469, 37.943769], [34.628172, 37.943705]]},
+    {"h": 16, "r": "f2f6f2", "s": "university", "halka": [[34.628366, 37.942912], [34.62864, 37.942975], [34.628571, 37.943363], [34.628298, 37.943309]]},
+    {"h": 9.6, "r": "e8ecea", "s": "university", "halka": [[34.627842, 37.942975], [34.627876, 37.942804], [34.62807, 37.942822], [34.628036, 37.942993]]},
+    {"ad": "Niğde Valiliği", "h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.672892, 37.970832], [34.673536, 37.970561], [34.67371, 37.97082], [34.673066, 37.971091]]},
+    {"ad": "Niğde Valiliği yerleşkesi", "h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.673743, 37.970473], [34.674092, 37.970341], [34.674249, 37.970602], [34.6739, 37.970734]]},
+    {"h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.67393, 37.970743], [34.674167, 37.970654], [34.674233, 37.970764], [34.673996, 37.970853]]},
+    {"h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.673682, 37.970347], [34.673883, 37.970272], [34.673957, 37.970394], [34.673756, 37.97047]]},
+    {"h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.674078, 37.970433], [34.674202, 37.970387], [34.67429, 37.970533], [34.674167, 37.97058]]},
+    {"h": 29.8, "r": "d09678", "halka": [[34.684405, 37.988113], [34.684337, 37.988122], [34.684337, 37.988149], [34.68428, 37.988158], [34.684314, 37.988374], [34.684382, 37.988365], [34.684394, 37.988419], [34.684667, 37.988383], [34.684656, 37.988329], [34.684747, 37.98832], [34.684701, 37.988104], [34.68461, 37.988122], [34.68461, 37.988095], [34.684565, 37.988095], [34.684565, 37.988059], [34.684405, 37.988077]]},
+    {"h": 16, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.662709, 37.960575], [34.662914, 37.960575], [34.662914, 37.960737], [34.662709, 37.960737]]},
+    {"h": 28.8, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.646908, 37.968879], [34.647164, 37.968762], [34.647278, 37.968918], [34.647021, 37.969035]]},
+    {"h": 28.8, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.646906, 37.968505], [34.647143, 37.968397], [34.647257, 37.968553], [34.64702, 37.968661]]},
+    {"h": 6.4, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.68708, 37.960625], [34.68724, 37.960625], [34.68724, 37.960733], [34.68708, 37.960733]]},
+    {"h": 6.4, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.687513, 37.960526], [34.687673, 37.960526], [34.687673, 37.960634], [34.687513, 37.960634]]},
+    {"h": 19.2, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.663964, 37.960757], [34.664122, 37.960775], [34.664084, 37.960989], [34.663926, 37.960972]]},
+    {"h": 22.4, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.650297, 37.959916], [34.650442, 37.959802], [34.650571, 37.959904], [34.650426, 37.960018]]},
+    {"h": 25.6, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.6422, 37.957136], [34.642439, 37.956894], [34.642565, 37.956972], [34.642326, 37.957214]]},
+    {"h": 25.6, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.642515, 37.957199], [34.642673, 37.957095], [34.642819, 37.957233], [34.642662, 37.957337]]},
+    {"h": 9.6, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.695072, 37.971178], [34.695289, 37.971079], [34.695392, 37.971219], [34.695175, 37.971319]]},
+    {"h": 16, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.691344, 37.961043], [34.691572, 37.961043], [34.691572, 37.96126], [34.691344, 37.96126]]},
+    {"h": 9.6, "r": "c8825e", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.556679, 37.878337], [34.556906, 37.878337], [34.556906, 37.878536], [34.556679, 37.878536]]},
+    {"h": 6.4, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.533913, 37.888695], [34.534141, 37.888695], [34.534141, 37.888857], [34.533913, 37.888857]]},
+    {"h": 25.6, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.652216, 37.961633], [34.652672, 37.961633], [34.652672, 37.961759], [34.652216, 37.961759]]},
+    {"h": 25.6, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.652308, 37.961249], [34.652734, 37.961189], [34.652762, 37.961314], [34.652336, 37.961373]]},
+    {"h": 22.4, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.647777, 37.963604], [34.647971, 37.963451], [34.6481, 37.963553], [34.647906, 37.963706]]}
+  ],
+  "guncel_zemin": [
+    {"tur": "beton", "halka": [[34.683094, 37.966372], [34.685031, 37.966339], [34.685078, 37.968106], [34.683141, 37.968138]]},
+    {"tur": "pist", "halka": [[34.68462, 37.967628], [34.684617, 37.967682], [34.684605, 37.967736], [34.684585, 37.967788], [34.684556, 37.967837], [34.684519, 37.967882], [34.684475, 37.967924], [34.684424, 37.96796], [34.684368, 37.967992], [34.684307, 37.968017], [34.684242, 37.968035], [34.684175, 37.968047], [34.684107, 37.968051], [34.684039, 37.968049], [34.683971, 37.96804], [34.683906, 37.968023], [34.683844, 37.968], [34.683786, 37.967971], [34.683733, 37.967936], [34.683687, 37.967896], [34.683648, 37.967852], [34.683616, 37.967804], [34.683593, 37.967753], [34.683578, 37.9677], [34.683572, 37.967646], [34.683552, 37.966885], [34.683555, 37.966831], [34.683567, 37.966777], [34.683588, 37.966726], [34.683617, 37.966677], [34.683654, 37.966631], [34.683698, 37.966589], [34.683748, 37.966553], [34.683805, 37.966522], [34.683865, 37.966497], [34.68393, 37.966478], [34.683997, 37.966467], [34.684065, 37.966462], [34.684134, 37.966464], [34.684201, 37.966474], [34.684266, 37.96649], [34.684329, 37.966513], [34.684386, 37.966542], [34.684439, 37.966577], [34.684485, 37.966617], [34.684524, 37.966662], [34.684556, 37.96671], [34.684579, 37.966761], [34.684594, 37.966814], [34.6846, 37.966868]]},
+    {"tur": "saha", "halka": [[34.683686, 37.96679], [34.684461, 37.966777], [34.684486, 37.967723], [34.683711, 37.967736]]},
+    {"tur": "toprak", "halka": [[34.673489, 37.968257], [34.673706, 37.968248], [34.673876, 37.968176], [34.674082, 37.967996], [34.673956, 37.967879], [34.673751, 37.967752], [34.673512, 37.967752]]}
   ]
- ],
- "kat": [
-  [
-   34.672564,
-   37.963221,
-   4,
-   "uğur evler (OpenStreetMap)"
-  ],
-  [
-   34.673484,
-   37.963305,
-   4,
-   "Ninem Apt Sitesi (OpenStreetMap)"
-  ],
-  [
-   34.677768,
-   37.971802,
-   5,
-   "Türk Telekom İl Müdürlüğü (OpenStreetMap)"
-  ]
- ],
- "kat_tahmin": [
-  [
-   34.683327,
-   37.97065,
-   7,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.691983,
-   37.964902,
-   4,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.676769,
-   37.962153,
-   4,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.697825,
-   37.954702,
-   6,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.699326,
-   37.964623,
-   3,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.562551,
-   37.910839,
-   4,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.683295,
-   37.987524,
-   5,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.683451,
-   37.98672,
-   5,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.620166,
-   37.93359,
-   2,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.559453,
-   37.914738,
-   2,
-   "Gölge boyundan elle okundu"
-  ],
-  [
-   34.70958,
-   37.984421,
-   4,
-   "Gölge boyundan elle okundu"
-  ]
- ],
- "bina_adi": [],
- "kurumlar": [
-  [
-   "Niğde Valiliği",
-   34.673327,
-   37.970833,
-   "https://www.nigde.gov.tr/iletisim"
-  ],
-  [
-   "Niğde Nüfus Müdürlüğü",
-   34.674002,
-   37.970576,
-   "https://www.nigde.gov.tr/il-nufus-ve-vatandaslik-mudurlugu1"
-  ],
-  [
-   "Niğde Adliyesi",
-   34.68606,
-   37.9711,
-   "https://nigde.adalet.gov.tr/iletisim"
-  ],
-  [
-   "Niğde İl Emniyet Müdürlüğü",
-   34.7084,
-   37.97535,
-   "OpenStreetMap, 13.12.2026"
-  ],
-  [
-   "Niğde Defterdarlığı",
-   34.67834,
-   37.97197,
-   "https://www.borhaber.net/nigde-defterdarligi-yeni-binasina-tasindi"
-  ],
-  [
-   "Ticaret İl Müdürlüğü",
-   34.680438,
-   37.971698,
-   "https://nigde.ticaret.gov.tr/iletisim"
-  ],
-  [
-   "İl Milli Eğitim Müdürlüğü",
-   34.6724,
-   37.97014,
-   "https://nigde.meb.gov.tr/"
-  ],
-  [
-   "Niğde İl Müftülüğü",
-   34.68193,
-   37.9705,
-   "https://nigde.diyanet.gov.tr/"
-  ],
-  [
-   "İl Özel İdaresi",
-   34.68054,
-   37.95945,
-   "https://www.nigdeozelidare.gov.tr/iletisim"
-  ],
-  [
-   "İl Tarım ve Orman Müdürlüğü",
-   34.680333,
-   37.959006,
-   "https://www.nigde.gov.tr/il-tarim-ve-orman-mudurlugu"
-  ],
-  [
-   "Çevre ve Şehircilik İl Müdürlüğü",
-   34.67937,
-   37.95949,
-   "https://www.nigde.gov.tr/cevre-ve-sehircilik-il-mudurlugu"
-  ],
-  [
-   "İl Afet ve Acil Durum Müdürlüğü (AFAD)",
-   34.67676,
-   37.96174,
-   "https://www.nigde.gov.tr/il-afet-ve-acil-durum-mudurlugu2"
-  ],
-  [
-   "İl Kültür ve Turizm Müdürlüğü",
-   34.672709,
-   37.966011,
-   "https://nigde.ktb.gov.tr/"
-  ],
-  [
-   "112 Acil Çağrı Merkezi",
-   34.675634,
-   37.970071,
-   "https://www.nigde.gov.tr/112-acil-cagri-merkezi-mudurlugu"
-  ],
-  [
-   "Üniversite Rektörlüğü",
-   34.618676,
-   37.938936,
-   "https://www.ohu.edu.tr/iletisim"
-  ],
-  [
-   "Niğde Eğitim ve Araştırma Hastanesi",
-   34.64591,
-   37.9691,
-   "OpenStreetMap, 20.10.2026"
-  ],
-  [
-   "Bor Kaymakamlığı",
-   34.55468,
-   37.88915,
-   "http://www.bor.gov.tr/iletisim"
-  ]
- ],
- "gizle": [
-  "ADALET SARAYI",
-  "Niğde Tapu İl Müdürlüğü",
-  "Niğde Nüfus İl Müdürlüğü",
-  "Niğde Valilik",
-  "Niğde Valiliği",
-  "Vergi Dairesi Müdürlüğü",
-  "Niğde Tapu Müdürlüğü",
-  "Niğde Tarım İl Müdürlüğü",
-  "Nigde Il Gida Tarim Ve Hayvancilik Mudurlugu",
-  "Niğde İl Gıda Tarım ve Hayvancılık Müdürlüğü",
-  "Nigde Il Emniyet Mudurlugu",
-  "Niğde İl Emniyet Müdürlüğü",
-  "Niğde Yeni Emniyet Müdürlügü",
-  "Niğde Hükümet Meydanı",
-  "Niğde Adliye Sarayı",
-  "Nigde Adliyesi",
-  "Nigde Atliye Sarayi",
-  "Nigde Adalet Sarayi Santiyesi",
-  "Niğde Ağır Ceza Mahkemesi",
-  "Niğde Cumhuriyet Savcılığı",
-  "Niğde Defterdarlığı",
-  "Nigde Il Muftulugu",
-  "Niğde İl Müftülüğü",
-  "Niğde İl Milli Eğitim Müdürlüğü",
-  "Çevre Ve Şehircilik İl Müdürlüğü",
-  "Niğde Il Afet Ve Acil Durum Müdürlüğü",
-  "Il Afad Niğde",
-  "Niğde Göç Idaresi İl Müdürlüğü",
-  "Niğde İl Özel İdaresi",
-  "İL ÖZEL İDARESİ",
-  "112 Komuta Merkezi",
-  "112 Acil Çağrı Merkezi",
-  "Nigde Universitesi Rektorluk",
-  "Ömer Halisdemir Üniversitesi Rektörlük",
-  "Niğde Ömer Halisdemir Eğitim ve Araştırma Hastanesi",
-  "Niğde Ömer Halisdemir Üniversitesi Eğitim Ve Araştırma Hastanesi",
-  "Niğde Ömer Halisdemir Ünivesitesi Eğitim ve Araştırma Hastanesi",
-  "Nigde Devlet Hastanesi Nöroloji Servisi",
-  "Bor Kaymakamlığı"
- ],
- "gizle_yer": [
-  [
-   "Niğde Devlet Hastanesi Eğitim Salonu",
-   34.673919,
-   37.962655
-  ],
-  [
-   "Niğde Devlet Hastanesi Yolu",
-   34.67099,
-   37.964723
-  ]
- ],
- "ekle": [
-  {
-   "h": 9.6,
-   "r": "d4906b",
-   "ad": "Bor Polis Merkezi Amirliği",
-   "s": "civic",
-   "halka": [
-    [
-     34.55421,
-     37.889113
-    ],
-    [
-     34.553925,
-     37.889113
-    ],
-    [
-     34.553925,
-     37.888807
-    ],
-    [
-     34.55421,
-     37.888807
-    ]
-   ]
-  },
-  {
-   "h": 9.6,
-   "r": "d4906b",
-   "s": "civic",
-   "halka": [
-    [
-     34.554175,
-     37.88869
-    ],
-    [
-     34.553868,
-     37.88869
-    ],
-    [
-     34.553879,
-     37.888437
-    ],
-    [
-     34.554187,
-     37.888446
-    ]
-   ]
-  },
-  {
-   "h": 4.5,
-   "r": "e1e3d5",
-   "halka": [
-    [
-     34.554494,
-     37.888798
-    ],
-    [
-     34.554255,
-     37.888798
-    ],
-    [
-     34.554255,
-     37.888573
-    ],
-    [
-     34.554494,
-     37.888573
-    ]
-   ]
-  },
-  {
-   "h": 6.4,
-   "r": "c25f50",
-   "halka": [
-    [
-     34.553628,
-     37.889014
-    ],
-    [
-     34.553731,
-     37.889005
-    ],
-    [
-     34.553742,
-     37.889149
-    ],
-    [
-     34.55364,
-     37.889149
-    ]
-   ]
-  },
-  {
-   "h": 16,
-   "r": "f2f6f2",
-   "s": "university",
-   "halka": [
-    [
-     34.627625,
-     37.942804
-    ],
-    [
-     34.627876,
-     37.942849
-    ],
-    [
-     34.627739,
-     37.943345
-    ],
-    [
-     34.627489,
-     37.943309
-    ]
-   ]
-  },
-  {
-   "h": 16,
-   "r": "f2f6f2",
-   "s": "university",
-   "halka": [
-    [
-     34.628058,
-     37.943507
-    ],
-    [
-     34.628001,
-     37.943696
-    ],
-    [
-     34.627409,
-     37.943597
-    ],
-    [
-     34.627466,
-     37.943408
-    ]
-   ]
-  },
-  {
-   "h": 16,
-   "r": "f2f6f2",
-   "s": "university",
-   "halka": [
-    [
-     34.628264,
-     37.943381
-    ],
-    [
-     34.628571,
-     37.943417
-    ],
-    [
-     34.628469,
-     37.943769
-    ],
-    [
-     34.628172,
-     37.943705
-    ]
-   ]
-  },
-  {
-   "h": 16,
-   "r": "f2f6f2",
-   "s": "university",
-   "halka": [
-    [
-     34.628366,
-     37.942912
-    ],
-    [
-     34.62864,
-     37.942975
-    ],
-    [
-     34.628571,
-     37.943363
-    ],
-    [
-     34.628298,
-     37.943309
-    ]
-   ]
-  },
-  {
-   "h": 9.6,
-   "r": "e8ecea",
-   "s": "university",
-   "halka": [
-    [
-     34.627842,
-     37.942975
-    ],
-    [
-     34.627876,
-     37.942804
-    ],
-    [
-     34.62807,
-     37.942822
-    ],
-    [
-     34.628036,
-     37.942993
-    ]
-   ]
-  },
-  {
-   "ad": "Niğde Valiliği",
-   "h": 12.8,
-   "r": "3c5f69",
-   "s": "public",
-   "halka": [
-    [
-     34.672892,
-     37.970832
-    ],
-    [
-     34.673536,
-     37.970561
-    ],
-    [
-     34.67371,
-     37.97082
-    ],
-    [
-     34.673066,
-     37.971091
-    ]
-   ]
-  },
-  {
-   "ad": "Niğde Valiliği yerleşkesi",
-   "h": 12.8,
-   "r": "3c5f69",
-   "s": "public",
-   "halka": [
-    [
-     34.673743,
-     37.970473
-    ],
-    [
-     34.674092,
-     37.970341
-    ],
-    [
-     34.674249,
-     37.970602
-    ],
-    [
-     34.6739,
-     37.970734
-    ]
-   ]
-  },
-  {
-   "h": 12.8,
-   "r": "3c5f69",
-   "s": "public",
-   "halka": [
-    [
-     34.67393,
-     37.970743
-    ],
-    [
-     34.674167,
-     37.970654
-    ],
-    [
-     34.674233,
-     37.970764
-    ],
-    [
-     34.673996,
-     37.970853
-    ]
-   ]
-  },
-  {
-   "h": 12.8,
-   "r": "3c5f69",
-   "s": "public",
-   "halka": [
-    [
-     34.673682,
-     37.970347
-    ],
-    [
-     34.673883,
-     37.970272
-    ],
-    [
-     34.673957,
-     37.970394
-    ],
-    [
-     34.673756,
-     37.97047
-    ]
-   ]
-  },
-  {
-   "h": 12.8,
-   "r": "3c5f69",
-   "s": "public",
-   "halka": [
-    [
-     34.674078,
-     37.970433
-    ],
-    [
-     34.674202,
-     37.970387
-    ],
-    [
-     34.67429,
-     37.970533
-    ],
-    [
-     34.674167,
-     37.97058
-    ]
-   ]
-  }
- ]
 }

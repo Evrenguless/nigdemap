@@ -22,3 +22,10 @@ Denetim: `denet.py` (çizimi fotoğrafın üstüne basar), `supheli.py` (ölçü
   gözle elendi, `duzeltmeler.json` içinde "gölgesi ya da yan cephesi" notuyla duruyor. Yöntem yeniden çalıştırılırsa bu eleme de tekrarlanmalı.
 - Çatının tabana göre kayması `araclar/egiklik.py` ile geri alınıyor. Merkezde metre başına 0,12 doğu / 0,04 kuzey, Bor'da 0,28 / 0,25.
   Bor'da 9 m ve üstü binaların ölçülen asfaltla çakışması 18.200 m²'den 9.100 m²'ye indi; merkezde değişmedi.
+
+## Fotoğrafın tarihi
+
+- Yakın plan fotoğraf yaklaşık 2023'ten (5 Şubat Stadyumu inşaat hâlinde görünüyor). "Fotoğrafta yok" tek başına yıkım kanıtı değildir;
+  silmeden önce güncel Sentinel-2 görüntüsüyle (10 m) karşılaştırın.
+- 2023 ile 2026 Sentinel-2 karşılaştırmasında açıkça seçilen 15 yeni bina `ekle` listesine yaklaşık ölçüyle eklendi. Küçük ya da
+  gölgesi seçilmeyen yeni binalar bu yöntemle bulunamaz.

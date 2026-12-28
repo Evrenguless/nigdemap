@@ -45,7 +45,7 @@ Yükseklikler sırayla şuradan gelir: OpenStreetMap'teki kat sayısı (çok az)
 ## Elle yapılan düzeltmeler
 
 Açık veride taşınan kurumlar eski yerinde, yıkılan binalar ayakta kalabiliyor. `araclar/duzeltmeler.json` bunları
-düzeltir: yıkılmış binalar ve alanlar, fotoğrafta bina olmayan kayıtlar, elle eklenen binalar, kat sayıları, kurumların güncel yerleri (her birinin kaynağıyla) ve gizlenecek
+düzeltir: yıkılmış binalar ve alanlar, fotoğrafta bina olmayan kayıtlar, elle eklenen binalar, 2023'ten sonra değişen zemin (yenilenen stat, yıkım arsaları), kat sayıları, kurumların güncel yerleri (her birinin kaynağıyla) ve gizlenecek
 eski adlar. Kat düzeltmek için `kat` listesine `[boylam, enlem, kat, "not"]` eklenir. Adresi çözülemediği için aynı
 noktaya yığılmış mekânlar da arama listesinden çıkarılır.
 
@@ -55,6 +55,8 @@ noktaya yığılmış mekânlar da arama listesinden çıkarılır.
 
 - **Yayımlanmış ölçü ve plana göre:** Alaeddin, Sungurbey, Paşa, Dışarı, Kığılı, Rahmaniye ve Bor Sokullu camileri; Ak Medrese, Sokullu
   Bedesteni, Hüdavent Hatun ve Gündoğdu türbeleri. Kaynak bağlantısı yapının kartında. Çatı, kubbe yeri ve yön fotoğraftan.
+- **Yayımlanmış ölçüyle, yeri fotoğraftan:** Şah Mescidi, Hanım Camii, Kesikbaş Türbesi. Kesikbaş Camii'nin yalnızca tabanı ve çatısı ölçülü.
+- **5 Şubat Stadyumu:** saha, pist ve tribünlerin yeri 2026 Sentinel-2 görüntüsünden, yüksekliği temsilî.
 - **Yalnızca fotoğraftan:** Niğde Kalesi'nin planı (yükseklikler gölgeden), Kıble Camii, Niğde ve Bor Ermeni kiliseleri ve diğer 64 cami
   (`araclar/camiler.json`): taban, kubbe çapı ve rengi, çatı türü ölçüldü; yükseklik, minare yeri ve cephe yaklaşıktır.
 - **Temsili:** taş süslemeler, pencere düzeni ve kaynakta yazmayan bütün yükseklikler.

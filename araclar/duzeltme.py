@@ -47,9 +47,9 @@ def main():
         sil |= {int(i) for i in agac.query(alan, predicate="intersects")
                 if alan.contains(sekil[i].representative_point()) and "ami" not in f[i]["properties"].get("ad", "")}
     veri["features"] = [k for i, k in enumerate(f) if i not in sil and not k["properties"].get("e")]
-    for k in d["ekle"]:  # fotoğraftan elle eklenen binalar
+    for k in d["ekle"]:  # fotoğraftan ya da daha yeni uydu görüntüsünden elle eklenen binalar
         halka = k["halka"] + k["halka"][:1]
-        oz = {"h": k["h"], "k": 0, "a": round(alan_m2(halka)), "e": 1} | {a: k[a] for a in ("ad", "s", "r") if a in k}
+        oz = {"h": k["h"], "k": 0, "a": round(alan_m2(halka)), "e": 1} | {a: k[a] for a in ("ad", "s", "r", "u") if a in k}
         veri["features"].append({"type": "Feature", "properties": oz, "geometry": {"type": "Polygon", "coordinates": [halka]}})
     yaz("binalar.geojson", veri)
 

@@ -183,7 +183,6 @@ def kare(x, y):
 
 
 def main():
-    rnd = random.Random(51)  # her çalıştırmada aynı şehir
     alan = box(*metre((BATI, GUNEY)), *metre((DOGU, KUZEY)))
     surum = json.loads((VERI / "bilgi.json").read_text())["surum"]
     yol = [(LineString(k[:, :2]), float(np.median(k[:, 2]))) for _, _, k in yollar(surum)]
@@ -228,6 +227,7 @@ def main():
     for (oz, p), dik in zip(isler, dikler):
         h = list(p.exterior.coords)[:-1]
         a = p.area
+        rnd = random.Random(repr((round(p.centroid.x / 10), round(p.centroid.y / 10))))  # yere bağlı: araya bina girince komşuların görünümü değişmesin
         if oz.get("s") in ("industrial", "commercial", "school", "hospital", "university") or a > 900:
             cati = SAC if dik and rnd.random() < 0.6 else DUZ
         else:

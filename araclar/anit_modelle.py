@@ -676,6 +676,85 @@ def kilise(ad, bilgi, o, aci, A, B, H, tas, kuzey, guney, kaynak=None):
     return m
 
 
+KENVANTER = "https://www.kulturportali.gov.tr/turkiye/nigde/gezilecekyer/"
+
+
+def sahmescidi():
+    e = Eksen((342.4, 106.4), -1)
+    A, B, H = 6.35, 4.35, 4.6
+    m = Model("Şah Mescidi", e.o, KENVANTER + "sah-mescd", "XV. yüzyıl ortası. Dıştan 8,70 × 12,70 m, enine dikdörtgen; yıkılan ahşap tavanın yerine düz beton atılmış, minaresi ve son cemaat yeri yok.")
+    m.govde(e.dik(-A, -B, A, B), 0, H, SARI, 1, mal(DAM, (222, 224, 206)))
+    m.govde(e.dik(-A - 0.3, -B - 0.3, A + 0.3, B + 0.3), H, H + 0.25, KORNIS, 1, mal(DAM, (222, 224, 206)))
+    m.pencereler(e, -A, -B, A, B, 1.3, 0.9, 1.5, 3.2, 0, bos={"k": (0, 1.6)})
+    m.acik(e.n(0, B), e.yon(0, 1), 0.1, 1.5, 2.4, KAPI, MERMER, 1)
+    return m
+
+
+def hanim():
+    """Çatının batı bölümü yayımlanan 8,70 × 16,90 m ölçüye uyuyor; doğusundaki ek fotoğraftan."""
+    e = Eksen((262.6, -237.8), -15)
+    A, B, H = 8.45, 4.35, 5.4
+    ort = mal(KIREMIT, (186, 92, 88))
+    m = Model("Hanım Camii", e.o, KENVANTER + "hanim-cam", "1452, Murat oğlu Hacı Dursun. Dıştan 8,70 × 16,90 m, enine dikdörtgen, düz ahşap tavanlı; tek şerefeli minareli, son cemaat yeri yok. Minarenin yeri temsilîdir.")
+    m.govde(e.dik(-A, -B, A, B), 0, H, SARI)
+    m.govde(e.dik(-A - 0.25, -B - 0.25, A + 0.25, B + 0.25), H - 0.3, H, KORNIS)
+    m.pencereler(e, -A, -B, A, B, 1.5, 1.0, 1.9, 3.3, 1, "gkb", bos={"k": (0, 1.7)})
+    m.acik(e.n(0, B), e.yon(0, 1), 0.1, 1.7, 2.8, KAPI, MERMER, 1)
+    m.kirma(e, -A, -B, A, B, H, 0.40, ort)
+    m.govde(e.dik(A, -B - 1.2, A + 9.6, B + 0.6), 0, H - 0.6, SIVA)
+    m.pencereler(e, A, -B - 1.2, A + 9.6, B + 0.6, 1.4, 1.1, 1.6, 3.0, 0, "gdk")
+    m.kirma(e, A, -B - 1.2, A + 9.6, B + 0.6, H - 0.6, 0.36, ort)
+    m.minare(e.n(-A - 1.2, B - 1.4), 23, 0.95, 6.2, ACIK, GRI, 1, e.aci)
+    return m
+
+
+def kesikbas():
+    e = Eksen((65.2, -450.6), 0)
+    A, B, H = 8.4, 6.6, 6.2
+    m = Model("Kesikbaş Camii", e.o, None, "Taban ve çatı uydu fotoğrafından; minarenin yeri ve duvar yüksekliği temsilîdir.")
+    m.govde(e.dik(-A, -B, A, B), 0, H, SIVA)
+    m.govde(e.dik(-A - 0.25, -B - 0.25, A + 0.25, B + 0.25), H - 0.3, H, KORNIS)
+    m.pencereler(e, -A, -B, A, B, 1.6, 1.2, 2.6, 3.4, 1, bos={"k": (0, 1.9)})
+    m.acik(e.n(0, B), e.yon(0, 1), 0.1, 1.9, 3.1, KAPI, MERMER, 1)
+    m.kirma(e, -A, -B, A, B, H, 0.40, mal(KIREMIT, (176, 104, 78)))
+    m.minare(e.n(-A - 1.0, B - 1.6), 27, 1.0, H, ACIK, GRI, 1)
+    return m
+
+
+def kesikbasturbe():
+    e = Eksen((80.6, -453.4), 0)
+    A, B, H = 4.975, 2.7, 3.8
+    m = Model("Kesikbaş (Şemsi Tebrizi) Türbesi", e.o, KENVANTER + "kesikbas-semsi-tebrizi--turbesi", "Dıştan 5,40 × 9,95 m, doğu-batı doğrultulu, tek katlı; sarımtırak ince yonu trakit. Ağaçların altında kaldığı için yeri birkaç metre yaklaşıktır.", "Türbe")
+    m.govde(e.dik(-A, -B, A, B), 0, H, SARI, 1, TOPRAK)
+    m.govde(e.dik(-A - 0.2, -B - 0.2, A + 0.2, B + 0.2), H, H + 0.25, KORNIS, 1, TOPRAK)
+    m.pencereler(e, -A, -B, A, B, 1.2, 0.8, 1.3, 3.2, 0, "gk")
+    m.acik(e.n(A, 0), e.yon(1, 0), 0.1, 1.2, 2.1, KAPI, MERMER, 1)
+    return m
+
+
+def stat():
+    """2022-2025'te yeniden yapıldı; saha, pist ve tribünlerin yeri Sentinel-2'den (Ekim 2026)."""
+    e = Eksen((578, -31), -1.2)
+    m = Model("Niğde 5 Şubat Stadyumu", e.o, None, "Yenilenen stat: tribünlerin yeri ve boyu 2026 uydu görüntüsünden; yüksekliği ve ayrıntısı temsilîdir.", "Stadyum")
+    beton, cati, direk = mal(DAM, (196, 194, 188)), mal(SAC, (232, 233, 232)), mal(DUZ, (206, 208, 210))
+    for s, B in ((-1, 58), (1, 58)):
+        D = lambda a0, b0, a1, b1: e.dik(min(s * a0, s * a1), b0, max(s * a0, s * a1), b1)
+        for i in range(10):
+            m.govde(D(48 + i * 2.2, -B, 50.2 + i * 2.2, B), 0, 1.6 + i * 0.95, beton)
+        m.govde(D(70, -B, 74.5, B), 0, 12.6, SIVA, 1, beton)
+        for i in range(24):
+            m.acik(e.n(s * 74.5, -B + (i + 0.5) * B / 12), e.yon(s, 0), 0.3 if i % 4 == 1 else 4.6, 3.2, 3.0, KAPI if i % 4 == 1 else PENCERE, CERCEVE, 0)
+        for i in range(13):
+            b = -B + 0.4 + i * (2 * B - 0.8) / 12
+            m.govde(D(70.4, b - 0.3, 71.2, b + 0.3), 12.6, 15.6, direk)
+        N = lambda a, b, h: (*e.n(s * a, b), h)
+        m.yuz([N(49, -B - 1, 18.0), N(49, B + 1, 18.0), N(75.5, B + 1, 15.4), N(75.5, -B - 1, 15.4)], cati)
+        m.govde(D(48.8, -B - 1, 49.2, B + 1), 17.3, 18.1, direk)
+        m.kaba.append((D(49, -B - 1, 75.5, B + 1), 15.6, 17.4, cati))
+        m.yuk = max(m.yuk, 18.1)
+    return m
+
+
 def saat_modunu(h):
     alan = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(h, h[1:] + h[:1]))
     return h if alan > 0 else h[::-1]
@@ -741,6 +820,7 @@ def kale():
 
 
 OZEL = [alaaddin, sungurbey, disari, pasa, kigili, rahmaniye, kible, sokullu, hudavent, gundogdu, akmedrese, bedesten, kale,
+        sahmescidi, hanim, kesikbas, kesikbasturbe, stat,
         lambda: kilise("Ermeni Kilisesi", "XIX. yüzyıl. Taban ve çatı uydu fotoğrafından.", (-120.2, -292.0), -11.5, 12.3, 7.7, 9.5, SARI, (196, 188, 172), (214, 208, 188)),
         lambda: kilise("Bor Ermeni Kilisesi", "Taban, çatı ve yön uydu fotoğrafından; duvar yüksekliği gölgeden.", (-10355.5, -8168.5), 39.5, 14.2, 8.6, 10.0, SARI, (160, 182, 176), (208, 208, 202))]
 
