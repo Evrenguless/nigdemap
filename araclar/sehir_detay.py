@@ -206,7 +206,13 @@ def main():
             cati = KIREMIT if dik and rnd.random() < 0.86 else DUZ
         renk = None
         oz["d"] = 1
-        if a >= RENK_ALANI:
+        if oz.get("r"):  # yakın plan uydu fotoğrafındaki gerçek çatı rengi (cati_cikar.py)
+            renk = [int(oz["r"][i:i + 2], 16) for i in (0, 2, 4)]
+            cati = cati_tipi(renk, dik)
+            renk = [round(min(v * 0.92 + 14, 225)) for v in renk]
+            oz["d"] = 2
+            say["renkli"] += 1
+        elif a >= RENK_ALANI:
             renk = cati_rengi(goruntu, p)
             cati = cati_tipi(renk, dik)
             # Uydu görüntüsü doygun ve parlak; çizimdeki ışıkla dengelensin
