@@ -1,13 +1,17 @@
-# Fotoğraftan çatı çıkarma (sürüyor)
+# Fotoğraftan şehir çıkarma
 
-Uydu fotoğrafından (MapTiler, ticari olmayan türetme) çatıların gerçek yeri, yönü, şekli, rengi ve gölge boyu çıkarılır.
-Yollar geçici klasöre göre yazılı; yeni oturumda `OZ`, `D`, `W` yolları düzeltilmeli. Fotoğraf, model ve öznitelikler repoda yok.
+Uydu fotoğrafından (MapTiler; koşulları ticari olmayan vektör türetmeye izin verir) çatıların yeri, yönü, şekli ve rengi, gölge boyu,
+yolların genişliği ve yerin yüzeyi çıkarılır. Yollar geçici klasöre göre yazılı; yeni oturumda `OZ`, `D`, `W` yolları
+düzeltilmeli. Fotoğraf, model ağırlıkları ve öznitelikler repoda yok ve konmamalı.
 
-Sıra: `tara.py plan 3` → `tara.py indir` → `tara.py oz` → `ornek.py` → `ogren.py` → `etiket.py`/`yeniden.py` (elle etiket)
-→ `topla.py` (şehrin tamamı, ~1 saat) → `birles.py` (tekilleştir, köşeleri dikleştir) → `kaynas.py` (eski kayıtlarla birleştir).
-Gerekenler: torch (CPU), sam2, opencv-python-headless, shapely; SAM 2.1 small ağırlığı Meta'nın adresinden.
+Gerekenler: torch (CPU), sam2, opencv-python-headless, shapely, scipy, rasterio; SAM 2.1 small ağırlığı Meta'nın adresinden.
 
-`catilar.geojson.gz`: sonuç. s = güven, r = çatı rengi, g = üç yönde [gölge pikseli (~0,235 m), ışın sayısı].
+1. **Çatılar:** `tara.py plan 3` → `tara.py indir` → `tara.py oz` → `ornek.py` → `ogren.py` → `etiket.py`/`yeniden.py` (elle etiket)
+   → `topla.py` (şehrin tamamı, ~1 saat) → `birles.py` → `kaynas.py` → `kalanlar.py` (kaçan çatılar).
+2. **Yükseklik:** `golge2.py` (gölge boyu ve çatı rengi), `golgek.py` (bilinen katlarla ayar), `yukselt.py` (uydu ölçümü + gölge).
+   Sonuç: `araclar/binalar.geojson.gz`; `veri_indir.py` bina listesini buradan alır.
+3. **Yol ve yüzey:** `yolda.py` → `asf.py` (yol yüzeyi sınıflandırıcısı) → `asfhepsi.py 0..3` → `yuzhepsi.py -1`, sonra `0..3`
+   → `yolgen.py` + `yolyaz.py` (`araclar/yollar.json.gz`) → `yuztemiz.py` (`araclar/yuzey.json.gz`).
+4. **Camiler:** `camiler.py` (cetvelli büyütmeler) → ölçüler elle `camiyaz.py` içine → `araclar/camiler.json`.
 
-Kalanlar: `kaynas.py` sonucunu gözle denetle; gölgeden yükseklik ayarla (kat sayısı bilinen binalarla); yeni binalara kat ver;
-`duzeltme.py` → `sehir_detay.py` → `sehir_zemin.py`; tarayıcıda bak; ancak ondan sonra `docs/` yayınla.
+Denetim: `denet.py` (çizimi fotoğrafın üstüne basar), `supheli.py` (ölçüsü olmayan büyük binalar), `cetvel.py` (metre cetvelli kesit).

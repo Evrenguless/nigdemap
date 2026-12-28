@@ -7,6 +7,9 @@ export const KARE = 1000; // m; araclar/sehir_detay.py ile aynı
 
 const CEPHE = [[236, 226, 205], [228, 212, 184], [243, 238, 228], [222, 200, 168], [214, 208, 198], [233, 205, 176],
   [226, 218, 190], [205, 190, 170], [238, 222, 196], [216, 186, 160], [210, 216, 204], [246, 232, 204]];
+// Kamu yapıları ve sac kaplı sanayi yapıları
+const KAMU_CEPHE = [[236, 232, 222], [226, 214, 190], [214, 212, 206], [232, 218, 196], [205, 186, 158], [240, 236, 230]];
+const SAC_CEPHE = [[206, 210, 212], [186, 196, 204], [222, 220, 210], [170, 182, 190], [214, 206, 188]];
 const CATI = [[178, 92, 64], [166, 82, 58], [188, 104, 74], [152, 80, 62], [172, 98, 78]];
 export const BOYUT = 36; // bir köşenin bayt sayısı
 
@@ -125,13 +128,13 @@ function catiDonat(g, h, dikler, z, cati, tohum) {
 }
 
 // g: duvar ve çatı; ince: yalnızca yakında çizilen balkon ve çatı donanımı
-function binaEkle(g, ince, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduRengi]) {
+function binaEkle(g, ince, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduRengi, tip]) {
   const h = [];
   for (let i = 0; i < duz.length; i += 2) h.push([duz[i] / 10, duz[i + 1] / 10]);
   const z = rakim / 10;
   const H = yuk / 10;
   const kat = Math.max(1, Math.round(H / KAT));
-  const renk = CEPHE[tohum % CEPHE.length];
+  const renk = tip === 2 ? SAC_CEPHE[tohum % SAC_CEPHE.length] : tip === 1 ? KAMU_CEPHE[tohum % KAMU_CEPHE.length] : CEPHE[tohum % CEPHE.length];
   const catiRenk = uyduRengi ?? (cati === 1 ? [150, 158, 164] : CATI[tohum % CATI.length]);
   const korkuluk = cati === 2 ? 0.8 : 0;
   g.tohum = tohum;
@@ -143,8 +146,13 @@ function binaEkle(g, ince, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uy
     const u = [(b[0] - a[0]) / en, (b[1] - a[1]) / en];
     const n = [u[1], -u[0], 0];
     g.dortgen([[[...a, z - 4], 0, -4], [[...b, z - 4], en, -4], [[...b, z + H + korkuluk], en, H + korkuluk], [[...a, z + H + korkuluk], 0, H + korkuluk]],
-      n, en, H, i !== on ? TUR.duvar : dukkan ? TUR.dukkan : TUR.giris, renk);
-    if (!ince || i !== on || kat < 3 || en < 6.4) return;
+      n, en, H, tip === 2 ? TUR.sanayi : tip === 1 ? (i !== on ? TUR.kamu : TUR.kamuGiris) : i !== on ? TUR.duvar : dukkan ? TUR.dukkan : TUR.giris, renk);
+    if (ince && tip === 1 && i === on && en > 9) { // giriş saçağı
+      const [x, y] = [a[0] + u[0] * en / 2 + n[0] * 1.4, a[1] + u[1] * en / 2 + n[1] * 1.4];
+      kutuEkle(ince, [x, y], u, [Math.min(en * 0.2, 4), 1.4], z + 2.95, z + 3.25, [214, 210, 202]);
+      for (const k of [-1, 1]) kutuEkle(ince, [x + u[0] * k * Math.min(en * 0.18, 3.6) + n[0], y + u[1] * k * Math.min(en * 0.18, 3.6) + n[1]], u, [0.16, 0.16], z - 1, z + 2.95, [214, 210, 202]);
+    }
+    if (!ince || tip || i !== on || kat < 3 || en < 6.4) return;
     // Balkonlar pencere aralığına hizalı
     const adet = Math.floor(en / KAT);
     const aralik = en / adet;
@@ -169,7 +177,7 @@ function binaEkle(g, ince, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uy
   const ilk = h.map((p) => g.kose([...p, z + H - 0.05], [0, 0, 1], p[0], p[1], 0, 0, TUR.dam, cati === 2 && uyduRengi ? uyduRengi : [188, 182, 172]));
   for (const i of ucgenle(h)) g.dizin.push(ilk[i]);
   for (const d of dikler) kirmaCati(g, d, z + H - 0.12, cati === 1 ? TUR.sac : TUR.kiremit, catiRenk);
-  if (ince) catiDonat(ince, h, dikler, z + H, cati, tohum);
+  if (ince && tip !== 2) catiDonat(ince, h, dikler, z + H, cati, tohum);
 }
 
 /** Karenin arazi ağı: yükseklik (m), renk ve yeşillik. Kenarda birer nokta fazlası var. */

@@ -172,6 +172,9 @@ def main():
         b, m, y = b.result(), m.result(), y.result()
 
     bina = microsoft_ekle(binalar(b), [json.loads(s["geo"]) for s in y if s["subtype"] == "road" and s["tur"] not in ("footway", "path", "steps")])
+    hazir = Path(__file__).resolve().parent / "binalar.geojson.gz"
+    if hazir.exists():  # çatıları fotoğraftan çıkarılmış, yüksekliği ölçülmüş liste (araclar/cati/NOT.md)
+        bina = json.loads(gzip.decompress(hazir.read_bytes()))["features"]
     yaz("binalar.geojson", {"type": "FeatureCollection", "features": bina})
 
     # Arama dizini: [ad, tür, boylam, enlem]

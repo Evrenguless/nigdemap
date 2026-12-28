@@ -7,6 +7,7 @@ anit_modelle.py'den sonra çalıştırılmalı; ayrıntılı binaları binalar.g
 "d" (ayrıntı), "t" (kare) ve "c" (uzaktan görünen renk) ile işaretler. Ardından sehir_zemin.py çalıştırılmalı.
 Uzunluklar desimetre, konumlar O noktasına göre (doğu, kuzey).
 """
+import gzip
 import json
 import math
 import random
@@ -14,6 +15,7 @@ import statistics
 import urllib.request
 from collections import defaultdict
 from multiprocessing import Pool
+from pathlib import Path
 
 import numpy as np
 import rasterio
@@ -29,8 +31,15 @@ from veri_indir import BATI, DOGU, GUNEY, KUZEY, sorgu
 
 KARE = 1000  # m; docs/sehir.js ile aynı
 KLASOR = VERI / "kare"
-GENISLIK = {"motorway": 16, "trunk": 14, "primary": 13, "secondary": 12, "tertiary": 9, "residential": 7,
-            "unclassified": 7, "living_street": 6, "service": 5, "pedestrian": 6}
+# Fotoğrafta ölçülemeyen yolların asfalt ve kaldırım eni (m)
+GENISLIK = {"motorway": 13, "trunk": 11, "primary": 10, "secondary": 9, "tertiary": 7.5, "residential": 6, "unclassified": 6,
+            "living_street": 5.5, "service": 4.5, "pedestrian": 6, "unknown": 4.5}
+KALDIRIM = {"primary": 2.6, "secondary": 2.4, "tertiary": 2.0, "residential": 1.4, "living_street": 1.2, "unclassified": 1.2}
+# Cephe türü: 0 konut, 1 kamu yapısı (okul, hastane, resmî kurum), 2 sanayi yapısı ve depo
+KAMU_BINA = ("school", "hospital", "university", "public", "civic", "education", "medical", "government", "train_station", "dormitory", "transportation", "college")
+KAMU_ALAN = ("school", "university", "college", "hospital", "clinic")
+KAMU_YER = ("kurum", "government_office", "elementary_school", "middle_school", "high_school", "hospital", "courthouse", "library",
+            "museum", "police_station", "fire_station", "college_university", "stadium_arena", "jail_or_prison", "campus_building", "bank_or_credit_union")
 KIREMIT, SAC, DUZ = 0, 1, 2
 # docs/orgu.js içindeki renklerle aynı
 CATI = ((178, 92, 64), (166, 82, 58), (188, 104, 74), (152, 80, 62), (172, 98, 78))
@@ -108,6 +117,21 @@ def yerel(g):
     return transform(force_2d(g), lambda k: [metre(p) for p in k])
 
 
+def yollar(surum):
+    """[(tür, ölçüldü mü, [[x, y, asfaltın yarı eni, kaldırımla yarı en]...])]: fotoğraftan ölçülmüş yollar (araclar/cati/NOT.md)."""
+    yol = Path(__file__).resolve().parent / "yollar.json.gz"
+    if yol.exists():
+        return [(t, bool(o), np.array(k).reshape(-1, 4) / 10) for t, o, k in json.loads(gzip.decompress(yol.read_bytes()))]
+    cikti = []
+    for s in sorgu(surum, "transportation", "segment", "class as tur, subtype"):
+        if s["subtype"] == "road" and s["tur"] in GENISLIK:
+            g = yerel(shape(json.loads(s["geo"])))
+            en = GENISLIK[s["tur"]] / 2
+            cikti += [(s["tur"], False, np.array([[*k[:2], en, en + KALDIRIM.get(s["tur"], 0)] for k in c.coords]))
+                      for c in getattr(g, "geoms", [g])]
+    return cikti
+
+
 def dikdortgenler(p):
     """Dik köşeli çokgenin içindeki en büyük dikdörtgenler; kırma çatıların birleşimi L ve T planlara oturur."""
     h = list(p.simplify(0.6).exterior.coords)[:-1]
@@ -162,15 +186,19 @@ def main():
     rnd = random.Random(51)  # her çalıştırmada aynı şehir
     alan = box(*metre((BATI, GUNEY)), *metre((DOGU, KUZEY)))
     surum = json.loads((VERI / "bilgi.json").read_text())["surum"]
-    yollar = [yerel(shape(json.loads(s["geo"]))) for s in sorgu(surum, "transportation", "segment", "class as tur, subtype")
-              if s["subtype"] == "road" and s["tur"] in GENISLIK]
-    yol_agaci = STRtree(yollar)
+    yol = [(LineString(k[:, :2]), float(np.median(k[:, 2]))) for _, _, k in yollar(surum)]
+    yol_agaci = STRtree([g for g, _ in yol])
     goruntu = uydu(surum[:4])
     agac_ham = sorgu(surum, "base", "land", "class as tur, subtype")
 
     mekan = [Point(metre(k[2:4])) for k in json.loads((VERI / "arama.json").read_text(encoding="utf-8"))
              if k[1] not in ("yol", "bina")]
     mekan_agaci = STRtree(mekan)
+
+    kullanim = [(s["tur"], yerel(shape(json.loads(s["geo"])))) for s in sorgu(surum, "base", "land_use", "class as tur, subtype")]
+    kamu = STRtree([g for t, g in kullanim if t in KAMU_ALAN and "Polygon" in g.geom_type])
+    sanayi = STRtree([g for t, g in kullanim if t == "industrial" and "Polygon" in g.geom_type])
+    kamu_yer = STRtree([Point(metre(k[2:4])) for k in json.loads((VERI / "arama.json").read_text(encoding="utf-8")) if k[1] in KAMU_YER])
 
     dosya = VERI / "binalar.geojson"
     veri = json.loads(dosya.read_text(encoding="utf-8"))
@@ -224,17 +252,27 @@ def main():
         yakin = yol_agaci.query_nearest(p.centroid)
         uygun = [i for i in range(len(h)) if math.dist(h[i], h[(i + 1) % len(h)]) > 5]
         if len(yakin) and uygun:
-            y = yollar[yakin[0]]
+            y = yol[yakin[0]][0]
             on = min(uygun, key=lambda i: LineString([h[i], h[(i + 1) % len(h)]]).centroid.distance(y))
         dukkan = int(len(mekan_agaci.query(p.buffer(6), predicate="intersects")) > 0)
         tohum = rnd.randrange(1000)
+        ic = p.representative_point()
+        if oz.get("s") == "industrial" or (a > 200 and oz["h"] < 18 and len(sanayi.query(ic, predicate="within"))):
+            tip = 2
+        elif oz.get("s") in KAMU_BINA or (a > 120 and (len(kamu.query(ic, predicate="within")) or (a > 180 and len(kamu_yer.query(p, predicate="contains"))))):
+            tip = 1
+        elif a > 900 and cati == SAC and oz["h"] < 18:  # geniş sac çatı: depo, atölye, hal
+            tip = 2
+        else:
+            tip = 0
+        say[f"cephe {tip}"] += 1
         oz["t"] = kare(p.centroid.x, p.centroid.y)
         # Uzaktan görünen kutunun rengi: çatı ağırlıklı, biraz cephe
         c = renk or ((160, 162, 162) if cati == SAC else (186, 178, 165) if cati == DUZ else CATI[tohum % len(CATI)])
         oz["c"] = "".join(f"{round(v * 0.75 + k * 0.25):02x}" for v, k in zip(c, (226, 214, 192)))
         kareler[oz["t"]]["bina"].append([
             round(min(rakim(k) for k in h) * 10), round(oz["h"] * 10), cati, on, dukkan, tohum,
-            [round(v * 10) for k in h for v in k], dik if cati != DUZ else [], renk])
+            [round(v * 10) for k in h for v in k], dik if cati != DUZ else [], renk, tip])
         say["bina"] += 1
         say[f"çatı {cati}"] += 1
 
@@ -248,7 +286,7 @@ def main():
     uygun = (yer[:, 0] > x0) & (yer[:, 0] < x1) & (yer[:, 1] > y0) & (yer[:, 1] < y1)
     uygun[STRtree(tabanlar).query(n, predicate="within")[0]] = False
     # Yolun tam ortasına düşenler çoğunlukla konum kaymasıdır
-    uygun[STRtree([g.buffer(2) for g in yollar]).query(n, predicate="within")[0]] = False
+    uygun[STRtree([g.buffer(max(en - 0.8, 1.5)) for g, en in yol]).query(n, predicate="within")[0]] = False
     _, ilk = np.unique(np.round(yer / 3), axis=0, return_index=True)
     for i in np.sort(ilk):
         if uygun[i]:
@@ -257,9 +295,11 @@ def main():
             say["ağaç"] += 1
 
     KLASOR.mkdir(exist_ok=True)
-    for e in KLASOR.glob("*"):
-        e.unlink()
     yaz = lambda y, v: y.write_text(json.dumps(v, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # Zemin (sehir_zemin.py) korunur: küçük bir düzeltmeden sonra yalnızca değişen karelerin zemini yenilenebilir
+    for e in KLASOR.glob("*.json"):
+        eski = json.loads(e.read_text(encoding="utf-8"))
+        kareler[e.stem].update({k: eski[k] for k in ("cizgi", "duvar", "zemin") if k in eski})
     for ad, v in kareler.items():
         yaz(KLASOR / f"{ad}.json", v)
     yaz(dosya, veri)

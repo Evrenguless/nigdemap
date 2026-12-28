@@ -21,32 +21,40 @@ OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra
 ```bash
 pip install duckdb pillow shapely rasterio scipy
 python3 araclar/veri_indir.py
-python3 araclar/anit_modelle.py
-python3 araclar/yukseklik.py    # uydudan ölçülmüş bina yükseklikleri (~2,7 GB okur, saklamaz)
 python3 araclar/duzeltme.py     # elle doğrulanmış düzeltmeler (araclar/duzeltmeler.json)
+python3 araclar/anit_modelle.py # kale, camiler, türbeler ve diğer tarihi yapılar
 python3 araclar/sehir_detay.py
-python3 araclar/sehir_zemin.py    # 4 çekirdekte yaklaşık 10 dakika
-python3 araclar/dokular.py   # yalnızca doku fotoğraflarını değiştirmek için
+python3 araclar/sehir_zemin.py  # 4 çekirdekte yaklaşık 15 dakika
+python3 araclar/dokular.py      # yalnızca doku fotoğraflarını değiştirmek için
 ```
 
-## Bina yükseklikleri
+## Binalar, yollar ve yer yüzeyi
 
-Kat sayısı OpenStreetMap'te kayıtlı bina çok az. Kalanların yaklaşık %80'ine uydudan ölçülmüş iki açık veri setinin
-(GlobalBuildingAtlas ve 3D-GloBFP) ayarlanmış değeri yazılır (`araclar/yukseklik.py`); bina kartında "uydu ölçümü" yazar,
-1-2 kat şaşabilir. Ölçüsü olmayanlara 1 ya da 2 kat verilir ve kartta "tahmin" yazar. **Bilinen yükseklikler** düğmesi gerçek verisi olan binaları gösterir.
+Binaların yeri, yönü, şekli ve çatı rengi yakın plan uydu fotoğrafından çıkarıldı (`araclar/binalar.geojson.gz`); fotoğrafın kendisi
+repoda yok. Yolların genişliği ve ince konumu (`araclar/yollar.json.gz`) ile yerin yüzeyi (`araclar/yuzey.json.gz`: toprak,
+yeşil, sert zemin, asfalt) de aynı fotoğraftan ölçüldü. Yöntem `araclar/cati/NOT.md` içinde. Bu dosyalar durdukça
+`veri_indir.py` bina listesini oradan alır; Overture'a sonradan eklenen binalar için dosya kaldırılıp yöntem yeniden çalıştırılmalı.
+
+Yükseklikler sırayla şuradan gelir: OpenStreetMap'teki kat sayısı (çok az), uydudan ölçülmüş iki açık veri seti (GlobalBuildingAtlas,
+3D-GloBFP) ve binanın fotoğraftaki gölge boyu. Yaklaşık her beş binadan biri ölçülemedi, onlarınki tahmindir ve kartta öyle yazar.
+Ölçülenler de 1-2 kat şaşabilir. **Bilinen yükseklikler** düğmesi gerçek kat verisi olan binaları gösterir.
 
 ## Elle yapılan düzeltmeler
 
 Açık veride taşınan kurumlar eski yerinde, yıkılan binalar ayakta kalabiliyor. `araclar/duzeltmeler.json` bunları
-düzeltir: yıkılmış binalar ve alanlar, kat sayıları, kurumların güncel yerleri (her birinin kaynağıyla) ve gizlenecek
+düzeltir: yıkılmış binalar ve alanlar, fotoğrafta bina olmayan kayıtlar, elle eklenen binalar, kat sayıları, kurumların güncel yerleri (her birinin kaynağıyla) ve gizlenecek
 eski adlar. Kat düzeltmek için `kat` listesine `[boylam, enlem, kat, "not"]` eklenir. Adresi çözülemediği için aynı
 noktaya yığılmış mekânlar da arama listesinden çıkarılır.
 
-## Kale ve camiler
+## Kale, camiler ve tarihi yapılar
 
-`araclar/anit_modelle.py` bu yapıların 3D modellerini üretir. Niğde Kalesi, Alaaddin Camii ve Sungurbey Camii,
-Kültür ve Turizm Bakanlığı yayınlarındaki fotoğraf ve bilgilere göre yaklaşık olarak modellendi. Diğer camilerin
-kubbe ve minareleri temsilidir.
+`araclar/anit_modelle.py` bu yapıları tek tek modeller (`docs/veri/anit.json`; uzaktan görünen sade hâli `anitlar.geojson`).
+
+- **Yayımlanmış ölçü ve plana göre:** Alaeddin, Sungurbey, Paşa, Dışarı, Kığılı, Rahmaniye ve Bor Sokullu camileri; Ak Medrese, Sokullu
+  Bedesteni, Hüdavent Hatun ve Gündoğdu türbeleri. Kaynak bağlantısı yapının kartında. Çatı, kubbe yeri ve yön fotoğraftan.
+- **Yalnızca fotoğraftan:** Niğde Kalesi'nin planı (yükseklikler gölgeden), Kıble Camii, Niğde ve Bor Ermeni kiliseleri ve diğer 64 cami
+  (`araclar/camiler.json`): taban, kubbe çapı ve rengi, çatı türü ölçüldü; yükseklik, minare yeri ve cephe yaklaşıktır.
+- **Temsili:** taş süslemeler, pencere düzeni ve kaynakta yazmayan bütün yükseklikler.
 
 ## Ayrıntılı şehir
 
@@ -57,13 +65,12 @@ Yaklaşınca bütün binalar çatılı, pencereli ve balkonlu çizilir (`docs/se
 Zemin Niğde'nin fotoğrafı değil çizimdir (`araclar/sehir_zemin.py`): asfalt, parke, toprak, çim, taş ve
 kiremit yüzeyleri Poly Haven'ın genel doku fotoğraflarıyla kaplanır (`araclar/dokular.py`); gölgeler güneşe göre hesaplanır.
 
-- **Gerçek veriden:** bina yerleri, 300 m² üstü çatıların rengi (Sentinel-2, 2026 yazı) ve ağaçların yeri ile boyu
-  (Meta/WRI haritası; kaynak görüntüler 2016 tarihli olabilir, yeni dikilen ya da kesilen ağaçları göstermez).
-- **Gerçek veriden (zemin):** yolların, parkların, suların ve sahaların yeri (OpenStreetMap), toprağın rengi ve yeşillik (Sentinel-2).
-- **Temsili:** küçük binaların çatıları, cephe renkleri, pencereler, balkonlar, tabelalar, bacalar ve güneş enerjileri;
-  yol genişliği, kaldırımlar, şerit çizgileri, rögar kapakları, asfalt yamaları ve yüzey dokuları.
-- **Tahmini:** avluların sınırı ve türü (toprak, bahçe, beton, parke, asfalt) ile bahçe duvarları. Her bina çevresindeki
-  en yakın boş alanı alır; bahçe seçiminde uydunun gördüğü yeşillik kullanılır. Tapu parseli değildir.
+- **Fotoğraftan ölçülen:** çatıların yeri, şekli ve rengi; yolların yaklaşık %70'inin genişliği; yerin türü ve tonu.
+- **Diğer gerçek veriden:** ağaçların yeri ile boyu (Meta/WRI haritası; kaynak görüntüler 2016 tarihli olabilir, yeni dikilen ya da
+  kesilen ağaçları göstermez), yolların güzergâhı, parklar, sular ve sahalar (OpenStreetMap), kırların rengi (Sentinel-2).
+- **Temsili:** cephe renkleri, pencereler, balkonlar, tabelalar, bacalar ve güneş enerjileri; kaldırım ile asfaltın ayrım çizgisi,
+  şerit çizgileri, rögar kapakları, asfalt yamaları, mezarların tek tek yeri ve yüzey dokuları.
+- **Tahmini:** bahçe duvarları ve fotoğrafın kapsamadığı yerlerde avluların türü. Tapu parseli değildir.
 
 Alanı genişletmek için `araclar/veri_indir.py` içindeki `BATI, GUNEY, DOGU, KUZEY` ile `docs/uygulama.js` içindeki
 `VERI_SINIRI` değerlerini birlikte değiştir.
@@ -86,7 +93,8 @@ kartlarında da aynı bağlantılar var. Google'dan veri ya da görüntü alınm
 | Ne için | Kaynak | Lisans |
 |---|---|---|
 | Harita motoru | MapLibre GL JS | BSD-3 |
-| Binalar | Overture Maps (OpenStreetMap, Microsoft) | ODbL |
+| Bina kayıtları | Overture Maps (OpenStreetMap, Microsoft) | ODbL |
+| Çatı sınırı ve rengi, yol genişliği, yer yüzeyi (türetilmiş vektör veri) | MapTiler Satellite görüntüsü, © MapTiler | Ticari olmayan kullanım; görüntü saklanmaz ve dağıtılmaz |
 | Overture'ın yola değdiği için elediği binalar (yola taşan kenarı kırpılmış) | Microsoft Global ML Building Footprints (2014–2024 görüntüleri) | CDLA-Permissive 2.0 |
 | Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |

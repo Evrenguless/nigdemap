@@ -13,11 +13,14 @@ sehir_detay.py'den sonra çalıştırılmalı. docs/veri/kare içine her kare i�
              yükseklik (dm, 16 bit), sonra renk ve yeşillik (4x8 bit))
 """
 import base64
+import gzip
 import json
 import math
 import random
 import sys
 from multiprocessing import Pool
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image
@@ -37,8 +40,6 @@ from veri_indir import sorgu
 ADIM = 10  # m, arazi ağı
 PAY = 4  # m; dokuların kare dışına taşan kenarı, dikişler belli olmasın
 YOL_OLCEK, ALAN_OLCEK = 24, 20  # metre başına basamak
-KALDIRIM = {"primary": 2.6, "secondary": 2.4, "tertiary": 2.0, "residential": 1.4, "living_street": 1.2, "unclassified": 1.2}
-GENISLIK = {**m.GENISLIK, "primary": 10, "secondary": 9, "tertiary": 7.5, "residential": 6, "unknown": 4.5}
 CIZGILI = ("motorway", "trunk", "primary", "secondary", "tertiary")
 SU = {"river": 3, "canal": 2, "stream": 0.7, "drain": 0.6, "ditch": 0.6}  # m, çizgi olarak kayıtlı suların yarı genişliği
 AVLU_PAYI = (4, 11)  # m; avlu, binayı çevreleyen köşeli alanın en çok bu kadar dışına taşar
@@ -153,6 +154,18 @@ class Katman:
         return [self.liste[i] for i in sorted(self.agac.query(pencere, predicate="intersects"))]
 
 
+def serit(k, sutun):
+    """Eni değişen yol şeridi. k: [[x, y, asfaltın yarı eni, kaldırımla yarı en]...]"""
+    parca = [Point(x).buffer(r, 6) for x, r in zip(k[:, :2], k[:, sutun])]
+    for a, b in zip(k, k[1:]):
+        u = b[:2] - a[:2]
+        u = np.array([-u[1], u[0]]) / max(math.hypot(*u), 1e-6)
+        q = Polygon([a[:2] - u * a[sutun], b[:2] - u * b[sutun], b[:2] + u * b[sutun], a[:2] + u * a[sutun]])
+        if q.is_valid and q.area > 0:
+            parca.append(q)
+    return union_all(parca, grid_size=0.01)
+
+
 def yon(g, d):
     a, b = g.interpolate(max(d - 1, 0)), g.interpolate(min(d + 1, g.length))
     return math.atan2(b.y - a.y, b.x - a.x)
@@ -163,7 +176,7 @@ def yan(p, a, e):
 
 
 def cizgiler(alan):
-    """[x, y, açı (0,1 derece), boy, en (dm), tür]...; 0 beyaz çizgi, 1 balast, 2 ray, 3 rögar kapağı, 4 asfalt yaması."""
+    """[x, y, açı (0,1 derece), boy, en (dm), tür]...; 0 beyaz çizgi, 1 balast, 2 ray, 3 rögar kapağı, 4 asfalt yaması, 5 mezar."""
     cikti = []
     x0, y0, x1, y1 = alan.bounds
 
@@ -178,27 +191,27 @@ def cizgiler(alan):
         return False
 
     genis = alan.buffer(12)
-    for t, g in G["yol"].bul(genis):
+    for y, g in G["yol"].bul(genis):
         for h in parcala(g):
             rnd = zar(h.coords[0])
-            if t not in ("pedestrian", "service", "unknown"):
+            if y.tur not in ("pedestrian", "service", "unknown"):
                 for d in np.arange(rnd.uniform(5, 40), h.length - 2, 38):
                     e, f, var, ileri, boy, en, don = (rnd.random() for _ in range(7))
                     p, a = h.interpolate(d), yon(h, d)
-                    ekle(yan(p, a, (e - 0.5) * 0.5 * GENISLIK[t]), a, 0.75, 0.75, 3)
+                    ekle(yan(p, a, (e - 0.5) * 0.5 * y.en), a, 0.75, 0.75, 3)
                     if var < 0.6:
                         k = min(d + 4 + 11 * ileri, h.length)
                         p, a = h.interpolate(k), yon(h, k)
-                        ekle(yan(p, a, (f - 0.5) * 0.6 * GENISLIK[t]), a + (math.pi / 2 if don > 0.66 else 0), 1.5 + 4.5 * boy, 0.8 + 0.8 * en, 4)
-            if t in CIZGILI:
+                        ekle(yan(p, a, (f - 0.5) * 0.6 * y.en), a + (math.pi / 2 if don > 0.66 else 0), 1.5 + 4.5 * boy, 0.8 + 0.8 * en, 4)
+            if y.tur in CIZGILI:
                 for d in np.arange(3, h.length - 3, 7.5):
                     p = h.interpolate(d)
                     if genis.contains(p) and not kavsak(g, p, a := yon(h, d)):
                         ekle(p, a, 3, 0.15, 0)
     for _, g in G["gecit"].bul(genis):
         yakin = G["yol"].agac.query_nearest(g)
-        t, h = G["yol"].liste[yakin[0]]
-        d, w = h.project(g), GENISLIK[t]
+        y, h = G["yol"].liste[yakin[0]]
+        d, w = h.project(g), y.en
         p, a = h.interpolate(d), yon(h, d)
         for e in np.arange(-w / 2 + 0.6, w / 2 - 0.3, 1):
             ekle(yan(p, a, e), a, 3.2, 0.5, 0)
@@ -209,6 +222,21 @@ def cizgiler(alan):
                     p, a = h.interpolate(d), yon(h, d)
                     for e in kay:
                         ekle(yan(p, a, e), a, 5.1, w, tur)
+    return cikti
+
+
+def mezarlar(tasli, x0, y0):
+    """Mezarlık: fotoğrafta taş görünen yerlere kıbleye dik uzanan mezar sıraları. Tek tek yerleri temsilidir."""
+    cikti = []
+    u, v = (math.cos(math.radians(17)), math.sin(math.radians(17))), (-math.sin(math.radians(17)), math.cos(math.radians(17)))
+    if tasli.any():
+        n = int(KARE / 2)
+        a, b = np.meshgrid(np.arange(-n, n) * 3.1, np.arange(-n, n) * 2.3)
+        x, y = x0 + KARE / 2 + a * u[0] + b * v[0], y0 + KARE / 2 + a * u[1] + b * v[1]
+        ic = (x >= x0) & (x < x0 + KARE) & (y >= y0) & (y < y0 + KARE)
+        for p, q in zip(x[ic], y[ic]):
+            if tasli[int(y0 + KARE + PAY - q), int(p - x0 + PAY)] and zar(round(p), round(q)).random() < 0.8:
+                cikti += [round(p * 10), round(q * 10), 170, 21, 10, 5]
     return cikti
 
 
@@ -223,27 +251,56 @@ def uret(ad):
     binalar = G["bina"].bul(genis)
     bina = union_all([p for _, p in binalar], grid_size=0.01)
     yol = G["yol"].bul(genis.buffer(20))
-    asfalt = birlestir([g.buffer(GENISLIK[t] / 2) for t, g in yol if t != "pedestrian"]).difference(bina.buffer(0.9))
-    kaldirim = birlestir([g.buffer(GENISLIK[t] / 2 + KALDIRIM.get(t, 0)) for t, g in yol] + [asfalt])
-    alanlar = {k: birlestir([g for t, g in G["alan"].bul(genis) if t == k]) for k in ("yesil", "tas", "saha", "toprak", "su")}
-    tas = union_all([alanlar["tas"], birlestir([g.buffer(3) for t, g in yol if t == "pedestrian"])], grid_size=0.01)
+    asfalt = birlestir([y.asf for y, _ in yol if y.tur != "pedestrian"]).difference(bina.buffer(0.9))
+    kaldirim = birlestir([y.kal for y, _ in yol] + [asfalt])
+    alanlar = {k: birlestir([g for t, g in G["alan"].bul(genis) if t == k]) for k in ("yesil", "tas", "yaya", "saha", "toprak", "su")}
+    tas = union_all([alanlar["tas"], birlestir([y.asf for y, _ in yol if y.tur == "pedestrian"])], grid_size=0.01)
+    yaya = alanlar["yaya"]
     su = alanlar["su"].difference(kaldirim)
 
+    # Fotoğraftan çıkarılan yer yüzeyi: tür ve ton, 1 m
+    t = from_origin(x0 - PAY, y0 + KARE + PAY, 1, 1)
+    boy = (KARE + 2 * PAY,) * 2
+    ciz = lambda liste: rasterize(liste, boy, transform=t, dtype="uint8") if liste else np.zeros(boy, "uint8")
+    i, j = (int(k) for k in ad.split("_"))
+    halka = lambda h: [np.array(k).reshape(-1, 2) / 10 for k in h]
+    yuzey = [(tur, ton, Polygon(halka(h)[0], halka(h)[1:]))
+             for a in (-1, 0, 1) for b in (-1, 0, 1) for tur, ton, *h in G["yuzey"].get(f"{i + a}_{j + b}", ())]
+    yuzey_tur = ciz([(g, k) for k, _, g in yuzey])
+    yuzey_ton = ciz([(g, k) for _, k, g in yuzey])
+    # Mezarlıkta sert zemin sanılan yerler mermer mezarlardır
+    mezar = birlestir([g for t, g in G["alan"].bul(genis) if t == "mezar"]).difference(unary_union([kaldirim, alanlar["yaya"], alanlar["toprak"]]).buffer(1))
+    mezar_ici = ciz([(mezar, 1)]) > 0 if not mezar.is_empty else np.zeros(boy, bool)
+    tasli = mezar_ici & np.isin(yuzey_tur, (BETON, ASFALT))
+    yuzey_tur[tasli] = BAHCE
+    # Haritada kayıtlı saha fotoğrafta yeşil değilse (yıkılmış stat, asfalt okul sahası) fotoğraftaki yüzey çizilsin
+    kalan = []
+    for g in parcala(alanlar["saha"]):
+        ic = yuzey_tur[ciz([(g, 1)]) > 0] if g.area > 0 else np.zeros(0)
+        if (ic > 0).sum() < 20 or (ic == BAHCE).sum() > 0.4 * (ic > 0).sum():
+            kalan.append(g)
+    alanlar["saha"] = unary_union(kalan)
+    # Okul bahçesi ve otopark gibi alanlar fotoğrafta toprak, yeşil ya da asfaltsa taş döşeli çizilmesin
+    dosemesiz = np.isin(yuzey_tur, (TOPRAK, BAHCE, ASFALT)).repeat(2, 0).repeat(2, 1)
+
     # Kenara uzaklık haritaları: 0,5 m'de ölçülür, araları doldurulunca keskin kenar verir
-    def uzaklik(g, adim, olcek, taban, tavan):
+    def uzaklik(g, adim, olcek, taban, tavan, disi=None):
         n = KARE + 2 * PAY
         if g.is_empty or not g.intersects(alan.buffer(PAY + 8)):
             return np.full((n // adim,) * 2, round(128 + taban * olcek), "uint8")
         k = PAY + 8
         t = from_origin(x0 - k, y0 + KARE + k, 0.5, 0.5)
         v = rasterize([g], ((KARE + 2 * k) * 2,) * 2, transform=t)
+        if disi is not None:
+            v[2 * 8:-2 * 8, 2 * 8:-2 * 8][disi] = 0
         u = (distance_transform_edt(v) - distance_transform_edt(1 - v)) * 0.5 if not v.all() else np.full(v.shape, tavan, float)
         u = u[16:-16, 16:-16].reshape(n // adim, 2 * adim, n // adim, 2 * adim).mean((1, 3))
         return np.round(128 + np.clip(u, taban, tavan) * olcek).astype("uint8")
 
-    kucuk = lambda g: uzaklik(g, 2, ALAN_OLCEK, -4, 4)
+    kucuk = lambda g, disi=None: uzaklik(g, 2, ALAN_OLCEK, -4, 4, disi)
     y1 = np.dstack([uzaklik(g, 1, YOL_OLCEK, -2.5, 3.2) for g in (asfalt, kaldirim)])
-    y2 = np.dstack([kucuk(g) for g in (alanlar["yesil"], tas, alanlar["saha"])])
+    y2 = np.dstack([kucuk(g) for g in (alanlar["yesil"], alanlar["saha"])])
+    y2 = np.insert(y2, 1, np.maximum(kucuk(tas, dosemesiz), kucuk(yaya)), axis=2)
     y4 = np.dstack([255 - np.maximum(kucuk(bina), 1), kucuk(alanlar["toprak"]), kucuk(su)])
 
     # Arazi ağı: dışarıdan birer nokta fazla, kare kenarında yön düzgün çıksın
@@ -261,21 +318,19 @@ def uret(ad):
 
     avlu, duvar = [], []
     if binalar:
-        dolu = union_all([kaldirim, tas.buffer(0.2), alanlar["yesil"], alanlar["saha"], alanlar["toprak"], su], grid_size=0.01)
+        dolu = union_all([kaldirim, tas.buffer(0.2), yaya, alanlar["yesil"], alanlar["saha"], alanlar["toprak"], su], grid_size=0.01)
         avlu, duvar = avlular([(p, oz) for oz, p in binalar], genis.difference(dolu), yesillik)
-    t = from_origin(x0 - PAY, y0 + KARE + PAY, 1, 1)
-    boy = (KARE + 2 * PAY,) * 2
-    ciz = lambda liste: rasterize(liste, boy, transform=t, dtype="uint8") if liste else np.zeros(boy, "uint8")
     avlu = [k for k in avlu if not k[0].is_empty]
     bos = np.zeros(boy, "uint8")
-    y3 = np.dstack([ciz([(g, k * 30) for g, k, _ in avlu]), ciz([(g, k) for g, _, k in avlu]), bos])
+    avlu_tur, avlu_ton = ciz([(g, k) for g, k, _ in avlu]), ciz([(g, k) for g, _, k in avlu])
+    y3 = np.dstack([np.where(yuzey_tur > 0, yuzey_tur, avlu_tur) * 30, np.where(yuzey_tur > 0, yuzey_ton, avlu_ton), bos])
     resim = np.vstack([np.dstack([y1, bos]), y3, np.hstack([y2, y4])])
     Image.fromarray(resim).save(m.KLASOR / f"{ad}.webp", lossless=True, quality=70, method=4)
 
     duvar = [k for d in duvar if x0 * 20 <= d[0] + d[2] < (x0 + KARE) * 20 and y0 * 20 <= d[1] + d[3] < (y0 + KARE) * 20 for k in d]
     yol_json = m.KLASOR / f"{ad}.json"
     veri = json.loads(yol_json.read_text()) if yol_json.exists() else {"bina": [], "agac": []}
-    veri.update(cizgi=cizgiler(alan), duvar=duvar, zemin=zemin)
+    veri.update(cizgi=cizgiler(alan) + mezarlar(tasli, x0, y0), duvar=duvar, zemin=zemin)
     yol_json.write_text(json.dumps(veri, separators=(",", ":")))
     return ad, len(avlu), len(duvar) // 6, len(veri["cizgi"]) // 6
 
@@ -290,15 +345,18 @@ def hazirla():
     segment = al("transportation", "segment")
     kullanim = al("base", "land_use") + al("base", "land")
     altyapi = al("base", "infrastructure")
-    G["yol"] = Katman([(t, g) for t, alt, g in segment if alt == "road" and t in GENISLIK])
+    G["yol"] = Katman([(SimpleNamespace(tur=t, en=2 * float(np.median(k[:, 2])), asf=serit(k, 2), kal=serit(k, 3)), LineString(k[:, :2]))
+                       for t, _, k in m.yollar(surum) if len(k) > 1])
+    yol = Path(__file__).resolve().parent / "yuzey.json.gz"
+    G["yuzey"] = json.loads(gzip.decompress(yol.read_bytes())) if yol.exists() else {}
     G["ray"] = Katman([(t, g) for t, alt, g in segment if alt == "rail"])
     G["gecit"] = Katman([(t, g) for t, _, g in altyapi if t == "crossing" and g.geom_type == "Point"])
-    tur = {"yesil": ("grass", "park", "garden", "cemetery", "wood", "forest", "orchard", "vineyard"), "saha": ("pitch", "track"),
+    tur = {"yesil": ("grass", "park", "garden", "cemetery", "wood", "forest", "orchard", "vineyard"), "saha": ("pitch",), "mezar": ("cemetery",),
            "tas": ("pedestrian", "plaza", "school", "commercial", "playground")}
     G["alan"] = Katman(
         [(ad, g) for ad, k in tur.items() for t, _, g in kullanim if t in k and "Polygon" in g.geom_type]
         + [("tas", g) for t, _, g in altyapi if t == "parking" and "Polygon" in g.geom_type]
-        + [("tas", g.buffer(1.3)) for t, _, g in segment if t in ("footway", "steps")]
+        + [("yaya", g.buffer(1.3)) for t, _, g in segment if t in ("footway", "steps")]
         + [("toprak", g.buffer(1.6 if t == "track" else 0.8)) for t, _, g in segment if t in ("track", "path")]
         + [("su", g if "Polygon" in g.geom_type else g.buffer(SU[t])) for t, _, g in al("base", "water")
            if "Polygon" in g.geom_type or ("Line" in g.geom_type and t in SU)])
@@ -341,6 +399,7 @@ def main():
     kareler = hazirla()
     if len(sys.argv) > 1:  # yalnızca verilen kareler
         kareler = [k for k in kareler if k in sys.argv[1:]]
+    kareler.sort(key=lambda k: math.hypot(*(int(v) for v in k.split("_"))))  # önce merkez
     say = np.zeros(3, int)
     with Pool() as havuz:
         for k, (ad, *n) in enumerate(havuz.imap_unordered(uret, kareler), 1):

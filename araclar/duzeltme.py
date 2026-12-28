@@ -12,7 +12,7 @@ from pathlib import Path
 from shapely import STRtree
 from shapely.geometry import Point, Polygon, shape
 
-from veri_indir import CIKTI, KAT_M, yaz
+from veri_indir import CIKTI, KAT_M, alan_m2, yaz
 
 YIGIN = 8  # adresi çözülemeyen kayıtlar aynı noktaya yığılır; bu kadar kayıt aynı yerdeyse konum güvenilmez
 
@@ -44,7 +44,11 @@ def main():
         alan = Polygon(a["halka"])
         sil |= {int(i) for i in agac.query(alan, predicate="intersects")
                 if alan.contains(sekil[i].representative_point()) and "ami" not in f[i]["properties"].get("ad", "")}
-    veri["features"] = [k for i, k in enumerate(f) if i not in sil]
+    veri["features"] = [k for i, k in enumerate(f) if i not in sil and not k["properties"].get("e")]
+    for k in d["ekle"]:  # fotoğraftan elle eklenen binalar
+        halka = k["halka"] + k["halka"][:1]
+        oz = {"h": k["h"], "k": 0, "a": round(alan_m2(halka)), "e": 1} | {a: k[a] for a in ("ad", "s", "r") if a in k}
+        veri["features"].append({"type": "Feature", "properties": oz, "geometry": {"type": "Polygon", "coordinates": [halka]}})
     yaz("binalar.geojson", veri)
 
     bilgi = json.loads((CIKTI / "bilgi.json").read_text(encoding="utf-8"))
