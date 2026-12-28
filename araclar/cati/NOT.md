@@ -15,3 +15,10 @@ Gerekenler: torch (CPU), sam2, opencv-python-headless, shapely, scipy, rasterio;
 4. **Camiler:** `camiler.py` (cetvelli büyütmeler) → ölçüler elle `camiyaz.py` içine → `araclar/camiler.json`.
 
 Denetim: `denet.py` (çizimi fotoğrafın üstüne basar), `supheli.py` (ölçüsü olmayan büyük binalar), `cetvel.py` (metre cetvelli kesit).
+
+## Eğik çekim ve hayalet binalar
+
+- Fotoğraf batıdan eğik: yüksek binaların batı cephesi ve gölgesi ayrı bina sanılabiliyor. Koyu ve komşusuna bitişik şeritler
+  gözle elendi, `duzeltmeler.json` içinde "gölgesi ya da yan cephesi" notuyla duruyor. Yöntem yeniden çalıştırılırsa bu eleme de tekrarlanmalı.
+- Çatının tabana göre kayması `araclar/egiklik.py` ile geri alınıyor. Merkezde metre başına 0,12 doğu / 0,04 kuzey, Bor'da 0,28 / 0,25.
+  Bor'da 9 m ve üstü binaların ölçülen asfaltla çakışması 18.200 m²'den 9.100 m²'ye indi; merkezde değişmedi.

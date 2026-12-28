@@ -35,6 +35,9 @@ repoda yok. Yolların genişliği ve ince konumu (`araclar/yollar.json.gz`) ile 
 yeşil, sert zemin, asfalt) de aynı fotoğraftan ölçüldü. Yöntem `araclar/cati/NOT.md` içinde. Bu dosyalar durdukça
 `veri_indir.py` bina listesini oradan alır; Overture'a sonradan eklenen binalar için dosya kaldırılıp yöntem yeniden çalıştırılmalı.
 
+Fotoğraf hafif eğik çekildiği için çatılar, binanın yere bastığı yerden doğuya kaymış görünür (Bor'da 5 katlı bir binada 6 metre kadar).
+`araclar/egiklik.py` bu kaymayı yüksekliğe göre geri alır; kalan hata çoğu binada birkaç metreyi geçmemelidir, ama tek tek ölçülmedi.
+
 Yükseklikler sırayla şuradan gelir: OpenStreetMap'teki kat sayısı (çok az), uydudan ölçülmüş iki açık veri seti (GlobalBuildingAtlas,
 3D-GloBFP) ve binanın fotoğraftaki gölge boyu. Yaklaşık her beş binadan biri ölçülemedi, onlarınki tahmindir ve kartta öyle yazar.
 Ölçülenler de 1-2 kat şaşabilir. **Bilinen yükseklikler** düğmesi gerçek kat verisi olan binaları gösterir.

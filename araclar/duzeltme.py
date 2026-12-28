@@ -12,6 +12,7 @@ from pathlib import Path
 from shapely import STRtree
 from shapely.geometry import Point, Polygon, shape
 
+import egiklik
 from veri_indir import CIKTI, KAT_M, alan_m2, yaz
 
 YIGIN = 8  # adresi çözülemeyen kayıtlar aynı noktaya yığılır; bu kadar kayıt aynı yerdeyse konum güvenilmez
@@ -20,6 +21,7 @@ YIGIN = 8  # adresi çözülemeyen kayıtlar aynı noktaya yığılır; bu kadar
 def main():
     d = json.loads((Path(__file__).parent / "duzeltmeler.json").read_text(encoding="utf-8"))
     veri = json.loads((CIKTI / "binalar.geojson").read_text(encoding="utf-8"))
+    egiklik.geri(veri)
     f = veri["features"]
     sekil = [shape(k["geometry"]) for k in f]
     agac = STRtree(sekil)

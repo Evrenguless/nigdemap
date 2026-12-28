@@ -19,6 +19,8 @@ from pathlib import Path
 
 from PIL import Image
 
+import egiklik
+
 VERI = Path(__file__).resolve().parent.parent / "docs" / "veri"
 O = (34.6775, 37.9675)
 KX, KY = 111320 * math.cos(math.radians(O[1])), 110950
@@ -547,7 +549,7 @@ def kible():
 
 
 def sokullu():
-    e = Eksen((-10237.5, -8211.8), 14.5)
+    e = Eksen(egiklik.anit_yeri((-10237.5, -8211.8)), 14.5)
     m = Model("Sokullu Mehmet Paşa Camii", e.o, "https://belleten.gov.tr/tam-metin/2497/tur",
               "Bor, 1574 dolayı. Bedesten ve arastanın üstüne kurulmuş cami, dıştan 24,10 × 24,30 m; kurşun çatılı, güneydoğu köşesinde tek şerefeli minare.")
     kur = mal(KURSUN, (196, 211, 210))
@@ -662,6 +664,7 @@ def bedesten():
 
 
 def kilise(ad, bilgi, o, aci, A, B, H, tas, kuzey, guney, kaynak=None):
+    o = egiklik.anit_yeri(o)
     e = Eksen(o, aci)
     m = Model(ad, o, kaynak, bilgi, "Kilise")
     m.govde(e.dik(-A, -B, A, B), 0, H, tas)
@@ -747,9 +750,16 @@ def main():
     from shapely.ops import unary_union
     from shapely.strtree import STRtree
     listem = json.loads((Path(__file__).resolve().parent / "camiler.json").read_text(encoding="utf-8"))
+    for s in listem:
+        dx, dy = (b - a for a, b in zip((s["x"], s["y"]), egiklik.anit_yeri((s["x"], s["y"]))))
+        s["x"], s["y"] = s["x"] + dx, s["y"] + dy
+        for k in ("kubbe", "sadirvan"):
+            if s.get(k):
+                s[k] = [s[k][0] + dx, s[k][1] + dy, *s[k][2:]]
     modeller = [f() for f in OZEL] + [(kubbeli if s["tip"] == "kubbe" else catili)(s) for s in listem]
     yol = VERI / "binalar.geojson"
     veri = json.loads(yol.read_text(encoding="utf-8"))
+    egiklik.yerine(veri)
     kalan = [f for f in veri["features"] if not f["properties"].get("m")]
     tabanlar = [unary_union([Polygon(h).buffer(0) for h in m.tabanlar]) for m in modeller]
     agac = STRtree(tabanlar)
