@@ -275,11 +275,13 @@
     [34.642591, 37.957226, "Yerinde 2023'ten sonra yeni bina yapıldı (Sentinel-2, 2026)"]
   ],
   "kat": [
+    [34.677658, 37.970732, 5, "OpenStreetMap"],
     [34.672564, 37.963221, 4, "uğur evler (OpenStreetMap)"],
     [34.673484, 37.963305, 4, "Ninem Apt Sitesi (OpenStreetMap)"],
     [34.677768, 37.971802, 5, "Türk Telekom İl Müdürlüğü (OpenStreetMap)"]
   ],
   "kat_tahmin": [
+    [34.676882, 37.969288, 10, "Grand Otel: kayıtta 6 kat; gölgesi 10-12 kat boyunda, konuk yorumlarında 7. kat ve üstü geçiyor"],
     [34.683327, 37.97065, 7, "Gölge boyundan elle okundu"],
     [34.691983, 37.964902, 4, "Gölge boyundan elle okundu"],
     [34.676769, 37.962153, 4, "Gölge boyundan elle okundu"],

@@ -39,9 +39,20 @@ yeşil, sert zemin, asfalt) de aynı fotoğraftan ölçüldü. Yöntem `araclar/
 Fotoğraf hafif eğik çekildiği için çatılar, binanın yere bastığı yerden doğuya kaymış görünür (Bor'da 5 katlı bir binada 6 metre kadar).
 `araclar/egiklik.py` bu kaymayı yüksekliğe göre geri alır; kalan hata çoğu binada birkaç metreyi geçmemelidir, ama tek tek ölçülmedi.
 
-Yükseklikler sırayla şuradan gelir: OpenStreetMap'teki kat sayısı (çok az), uydudan ölçülmüş iki açık veri seti (GlobalBuildingAtlas,
-3D-GloBFP) ve binanın fotoğraftaki gölge boyu. Yaklaşık her beş binadan biri ölçülemedi, onlarınki tahmindir ve kartta öyle yazar.
-Ölçülenler de 1-2 kat şaşabilir. **Bilinen yükseklikler** düğmesi gerçek kat verisi olan binaları gösterir.
+Yükseklikler üç kaynağın birleşimidir (`araclar/cati/`: `golgefit.py`, `golgeolc.py`, `icpay.py`, `katyaz.py`):
+
+- **Gölge (binaların yaklaşık %40'ı):** her binanın gölge izdüşümü fotoğrafla eşleştirilir; komşu gölgesi ve ağaçla karışan yerler sayılmaz.
+  Bir kat yaklaşık 1,8 metre gölgedir. Ölçek, 12 katlı olduğu bilinen bloklarla ve uydu yükseklik verisiyle karşılaştırıldı.
+- **Uydu yükseklik verisi (yaklaşık %55'i):** GlobalBuildingAtlas ve 3D-GloBFP, yakındaki ölçülmüş binalarla birlikte. Bu yolla bulunan katlar
+  gölgesi ölçülebilen binalarda denendiğinde dörtte üçü bir kat içinde tuttu.
+- **Tahmin (yaklaşık %8'i):** ikisi de yoksa taban alanından ve komşulardan. Kartta tahmin diye yazar.
+
+OpenStreetMap'te kat sayısı yazan binalar (yaklaşık 100) olduğu gibi kalır. Ölçülenler de 1-2 kat şaşabilir; ağaç dibindeki küçük
+yapılarda ve bitişik sıralarda hata daha çoktur. **Bilinen yükseklikler** düğmesi gerçek kat verisi olan binaları gösterir.
+Gölgesi hiç olmayan ve yükseklik verisinde de bulunmayan 940 şekil (saha, branda, beton zemin, araç yığını) bina listesinden çıkarıldı.
+
+Boş arsa, tarla ve avluların yüzeyi de fotoğrafın renginden ayrılır: gri olan beton ya da asfalt, bej olan sıkışmış toprak-çakıl,
+sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çatı rengi ölçümü bozduğundan oralar daha kabadır.
 
 ## Elle yapılan düzeltmeler
 

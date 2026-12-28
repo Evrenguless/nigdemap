@@ -48,7 +48,7 @@ YOL_OLCEK, ALAN_OLCEK = 24, 20  # metre başına basamak
 CIZGILI = ("motorway", "trunk", "primary", "secondary", "tertiary")
 SU = {"river": 3, "canal": 2, "stream": 0.7, "drain": 0.6, "ditch": 0.6}  # m, çizgi olarak kayıtlı suların yarı genişliği
 AVLU_PAYI = (4, 11)  # m; avlu, binayı çevreleyen köşeli alanın en çok bu kadar dışına taşar
-TOPRAK, BAHCE, BETON, PARKE, ASFALT, PIST, MEYDAN, CIM, CICEK = range(1, 10)
+TOPRAK, BAHCE, BETON, PARKE, ASFALT, PIST, MEYDAN, CIM, CICEK, STABILIZE = range(1, 11)  # STABILIZE: sıkışmış toprak ve çakıl, tozlu arsa
 KILIT, KARO, KIRMIZI, SERITLI = 1, 2, 3, 4  # kaldırım döşemesi: gri kilit parke, plaka, kırmızı parke, sarı kılavuz çizgili plaka
 G = {}  # bütün karelerin ortak verisi; işçi süreçlere çatallanarak geçer
 
@@ -114,6 +114,7 @@ def avlular(binalar, bos, yesillik):
         dis.append(kose.exterior)
         if not a.is_empty:
             a = a.intersection(make_valid(clip_by_rect(bos, *a.buffer(1).bounds)))
+        a = yalniz_alan(a)
         alanlar.append(a)
         ev.append(oz["h"] < 7.5 and p.area < 260)
         if a.is_empty:
@@ -121,11 +122,11 @@ def avlular(binalar, bos, yesillik):
             continue
         y = yesillik(a)
         if p.area > 900:
-            tur = ASFALT if y < 0.25 else BETON
+            tur = ASFALT if y < 0.25 else rnd.choice((BETON, STABILIZE))
         elif y > (0.27 if ev[-1] else 0.36):
             tur = BAHCE
         else:
-            tur = rnd.choices((TOPRAK, BETON, PARKE, ASFALT), (5, 4, 1, 0) if ev[-1] else (2, 3, 5, 2))[0]
+            tur = rnd.choices((TOPRAK, STABILIZE, BETON, PARKE, ASFALT), (4, 3, 3, 1, 0) if ev[-1] else (1, 2, 3, 5, 2))[0]
         cikti.append((a.difference(p), tur, rnd.randrange(60, 256)))
     agac = STRtree(pay)
     sinir_yakin = lambda a: clip_by_rect(sinir, *a.buffer(1).bounds)
@@ -237,15 +238,15 @@ def temizle(tur, ton):
     # Binaların altı boş: kenarındaki yüzeyle doldurulur ki duvar dibinde şerit kalmasın
     uz, (a, b) = distance_transform_edt(tur == 0, return_indices=True)
     tur, ton = np.where(uz < 6, tur[a, b], tur), np.where(uz < 6, ton[a, b], ton)
-    oy = np.stack([gaussian_filter((tur == k).astype("float32"), 2.0) for k in range(PIST + 1)])
+    oy = np.stack([gaussian_filter((tur == k).astype("float32"), 2.0) for k in range(STABILIZE + 1)])
     yeni = oy.argmax(0).astype("uint8")
-    for k in range(1, PIST + 1):  # 25 m2'den küçük parça çevresine katılır
+    for k in range(1, STABILIZE + 1):  # 25 m2'den küçük parça çevresine katılır
         no, n = label(yeni == k)
         kucuk = np.bincount(no.ravel(), minlength=n + 1) < 25
         kucuk[0] = False
         oy[k][kucuk[no]] = -1
     yeni = oy.argmax(0).astype("uint8")
-    for k in range(1, PIST + 1):
+    for k in range(1, STABILIZE + 1):
         ic = yeni == k
         if ic.any() and (tur == k).any():
             a, b = distance_transform_edt(tur != k, return_distances=False, return_indices=True)
@@ -465,7 +466,7 @@ def uret(ad):
     yuzey_tur, yuzey_ton = temizle(yuzey_tur, yuzey_ton)
     # Fotoğraf 2023'ten; sonradan değişen yerler (yenilenen stat, yıkılan binaların arsası) duzeltmeler.json'dan
     guncel = [(k, g) for k, g in G["guncel"] if g.intersects(genis)]
-    zeminler = {"toprak": TOPRAK, "beton": BETON, "asfalt": ASFALT, "pist": PIST}
+    zeminler = {"toprak": TOPRAK, "beton": BETON, "asfalt": ASFALT, "pist": PIST, "stabilize": STABILIZE}
     for k, g in guncel:
         if k in zeminler:
             ic = ciz([(g, 1)]) > 0
@@ -480,7 +481,7 @@ def uret(ad):
     # Mezarlıkta sert zemin sanılan yerler mermer mezarlardır
     mezar = birlestir([g for t, g in G["alan"].bul(genis) if t == "mezar"]).difference(unary_union([kaldirim, alanlar["yaya"], alanlar["toprak"]]).buffer(1))
     mezar_ici = ciz([(mezar, 1)]) > 0 if not mezar.is_empty else np.zeros(boy, bool)
-    tasli = mezar_ici & np.isin(yuzey_tur, (BETON, ASFALT))
+    tasli = mezar_ici & np.isin(yuzey_tur, (BETON, ASFALT, STABILIZE))
     yuzey_tur[tasli] = BAHCE
     # Haritada kayıtlı saha fotoğrafta yeşil değilse (yıkılmış stat, asfalt okul sahası) fotoğraftaki yüzey çizilsin
     kalan = []
@@ -493,7 +494,7 @@ def uret(ad):
     for k in ("yesil", "tas", "toprak"):
         alanlar[k] = alanlar[k].difference(unary_union([degisen, meydan, refuj_cim, gobek]))
     # Okul bahçesi ve otopark gibi alanlar fotoğrafta toprak, yeşil ya da asfaltsa taş döşeli çizilmesin
-    dosemesiz = np.isin(yuzey_tur, (TOPRAK, BAHCE, ASFALT)).repeat(2, 0).repeat(2, 1)
+    dosemesiz = np.isin(yuzey_tur, (TOPRAK, BAHCE, ASFALT, STABILIZE)).repeat(2, 0).repeat(2, 1)
 
     # Kenara uzaklık haritaları: 0,5 m'de ölçülür, araları doldurulunca keskin kenar verir
     def uzaklik(g, adim, olcek, taban, tavan, disi=None):
