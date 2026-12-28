@@ -91,7 +91,8 @@ panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık ko
 ## Google'da aç
 
 Bulunduğun noktayı Google Haritalar'da yeni sekmede açar: yürürken sokak görünümü, yukarıdan bakarken uydu. Bina ve cami
-kartlarında da aynı bağlantılar var. Google'dan veri ya da görüntü alınmaz; şartları modele işlemeye izin vermez.
+kartlarında da aynı bağlantılar var; sokak görünümü binanın önündeki yoldan binaya bakarak açılır. Google'dan veri ya da görüntü
+alınmaz: şartları görüntüyü kopyalamayı, modele işlemeyi ve başka bir haritayla aynı ekranda göstermeyi yasaklıyor.
 
 ## Kaynaklar
 

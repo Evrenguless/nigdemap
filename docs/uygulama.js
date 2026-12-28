@@ -281,9 +281,30 @@ $('kapat').onclick = () => { $('kart').hidden = true; };
 // Yalnızca Google'ın kendi sayfasına bağlantı: buraya Google verisi alınmaz
 const googleUydu = ({ lng, lat }) => `https://www.google.com/maps/@?api=1&map_action=map&center=${lat.toFixed(6)},${lng.toFixed(6)}&zoom=19&basemap=satellite`;
 const googleSokak = ({ lng, lat }, yon = 0) => `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lng.toFixed(6)}&heading=${Math.round(yon)}`;
+// Sokak görünümü binanın içinden değil, önündeki yoldan binaya bakarak açılsın
+const ARACLI = ['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'minor', 'service'];
+function yoldanBakis({ lng, lat }) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180), ky = 110950;
+  let enYakin = 80, sonuc = [{ lng, lat }, harita.getBearing()];
+  for (const { geometry: g } of harita.querySourceFeatures('osm', { sourceLayer: 'transportation', filter: ['in', ['get', 'class'], ['literal', ARACLI]] })) {
+    for (const hat of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) {
+      const m = hat.map(([x, y]) => [(x - lng) * kx, (y - lat) * ky]);
+      for (let i = 1; i < m.length; i++) {
+        const [ax, ay] = m[i - 1], dx = m[i][0] - ax, dy = m[i][1] - ay;
+        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        const x = ax + t * dx, y = ay + t * dy, uzak = Math.hypot(x, y);
+        if (uzak < enYakin) {
+          enYakin = uzak;
+          sonuc = [{ lng: lng + x / kx, lat: lat + y / ky }, uzak > 1 ? (Math.atan2(-x, -y) * 180) / Math.PI : harita.getBearing()];
+        }
+      }
+    }
+  }
+  return sonuc;
+}
 function googleSatiri(yer) {
   const p = oge('p', 'Google’da bak: ');
-  p.append(bag('sokak görünümü', googleSokak(yer, harita.getBearing())), ' · ', bag('uydu', googleUydu(yer)));
+  p.append(bag('sokak görünümü', googleSokak(...yoldanBakis(yer))), ' · ', bag('uydu', googleUydu(yer)));
   return p;
 }
 
