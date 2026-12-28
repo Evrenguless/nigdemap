@@ -1,6 +1,7 @@
 // Bir karenin (1 km) köşe ağları: binalar, çatılar, bahçe duvarları, arazi ve yol çizgileri.
 // docs/isci.js içinde arka planda çalışır. Büyük çatıların ve toprağın rengi uydudan; cepheler, bacalar ve çatı donanımı temsilidir.
 import { KAT, TUR } from './golgelendirici.js';
+import { anitKur } from './anit.js';
 
 export const KARE = 1000; // m; araclar/sehir_detay.py ile aynı
 
@@ -259,42 +260,26 @@ function duvarEkle(g, zemin, duvar) {
   }
 }
 
-// Kale ve camiler MapLibre'de çizilir; burada yalnızca gölgeleri için
-function anitEkle(g, ozellikler, o, zemin) {
-  const kx = 111320 * Math.cos((o[1] * Math.PI) / 180);
-  g.tohum = 0;
-  for (const { geometry: { type, coordinates }, properties: { b = 0, h } } of ozellikler) {
-    for (const [dis] of type === 'Polygon' ? [coordinates] : coordinates) {
-      let p = dis.slice(0, -1).map(([x, y]) => [(x - o[0]) * kx, (y - o[1]) * 110950]);
-      const m = p.reduce((t, q) => [t[0] + q[0] / p.length, t[1] + q[1] / p.length], [0, 0]);
-      if (Math.floor(m[0] / KARE) !== zemin.i || Math.floor(m[1] / KARE) !== zemin.j) continue;
-      if (p.reduce((t, q, i) => { const r = p[(i + 1) % p.length]; return t + q[0] * r[1] - r[0] * q[1]; }, 0) < 0) p = p.reverse();
-      const z = zemin.yukseklik(...m);
-      p.forEach((q, i) => {
-        const r = p[(i + 1) % p.length];
-        g.dortgen([[[...q, z + b], 0, 0], [[...r, z + b], 0, 0], [[...r, z + h], 0, 0], [[...q, z + h], 0, 0]], [0, 0, 1], 0, 0, 0, [0, 0, 0]);
-      });
-      const ilk = p.map((q) => g.kose([...q, z + h], [0, 0, 1], 0, 0, 0, 0, 0, [0, 0, 0]));
-      for (const i of ucgenle(p)) g.dizin.push(ilk[i]);
-    }
+// Kale, cami ve türbeler: bu karede duranlar
+function anitEkle(g, { malzeme, model }, zemin) {
+  for (const m of model) {
+    if (Math.floor(m.o[0] / KARE) !== zemin.i || Math.floor(m.o[1] / KARE) !== zemin.j) continue;
+    anitKur(g, m, malzeme, zemin.yukseklik(...m.o), ucgenle);
   }
 }
 
 const paket = (g) => ({ kose: g.b.slice(0, g.n * BOYUT), dizin: new Uint32Array(g.dizin) });
 
 /** Karenin ağlarını kurar. ayrinti: balkon, baca, bahçe duvarı ve yol çizgileri; yalnızca yakındaki kareler için. */
-export function kareyiKur(i, j, veri, anit, o, istek) {
+export function kareyiKur(i, j, veri, anit, istek) {
   const zemin = new Zemin(i, j, veri.zemin);
   const cikti = {};
   const ana = new Orgu();
   const ince = new Orgu();
   for (const b of veri.bina) binaEkle(ana, istek.ayrinti ? ince : null, b);
   if (istek.ana) {
+    anitEkle(ana, anit, zemin);
     cikti.ana = paket(ana);
-    const a = new Orgu();
-    a.tohum = 0;
-    anitEkle(a, anit, o, zemin);
-    cikti.anit = paket(a);
     cikti.zemin = zemin.ag();
     let [alt, ust] = [Infinity, -Infinity];
     for (const h of zemin.h) { alt = Math.min(alt, h / 10); ust = Math.max(ust, h / 10); }

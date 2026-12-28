@@ -44,7 +44,8 @@ const binaRengi = (r) => (vurgula
   : gece ? ['interpolate', ['linear'], ['get', 'h'], 3, r.alcak, 12, r.orta, 30, r.yuksek]
     : ['to-color', ['concat', '#', ['get', 'c']], r.orta]);
 
-const anitRengi = (r) => ['match', ['get', 'r'], ...Object.entries(r.anit).flat(), r.anit.tas];
+const anitRengi = (r) => (gece ? ['match', ['get', 'm'], 9, r.anit.tas, r.anit.kursun] : ['to-color', ['concat', '#', ['get', 'r']], r.anit.tas]);
+const anitSuzgeci = () => ['!', ['in', ['get', 't'], ['literal', ayrintili() ? hazirKareler : []]]];
 
 const isik = (r) => ({ anchor: 'map', position: [1.4, 215, 45], color: r.isik, intensity: r.siddet });
 // Uyduda ufuk mavimsi puslu; dağlar uzaklaştıkça solar
@@ -71,6 +72,9 @@ function stil() {
   const ad = ['coalesce', ['get', 'name:tr'], ['get', 'name']];
   const yazi = { 'text-color': r.yazi, 'text-halo-color': r.hale, 'text-halo-width': 1.6 };
   const kutu = { 'fill-extrusion-color': binaRengi(r), 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true };
+  const anitBoya = {
+    'fill-extrusion-color': anitRengi(r), 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true,
+  };
   const yuvarlak = { 'line-cap': 'round', 'line-join': 'round' };
   // Uydu açıkken çizim katmanları gizlenir; net görüntüde gölgeler de fotoğraftan gelir
   const net = uydu && netUydu;
@@ -95,7 +99,7 @@ function stil() {
       arazi: dem(), golge: dem(),
       bina: {
         type: 'geojson', data: 'veri/binalar.geojson', generateId: true, tolerance: 0.1,
-        attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft | Yükseklik: GlobalBuildingAtlas, 3D-GloBFP | Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI',
+        attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft | Çatı sınırları: <a href="https://www.maptiler.com/copyright/">© MapTiler</a> görüntüsünden | Yükseklik: GlobalBuildingAtlas, 3D-GloBFP | Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI',
       },
       // Kale ve camiler: araclar/anit_modelle.py üretir
       anit: { type: 'geojson', data: 'veri/anitlar.geojson', tolerance: 0 },
@@ -148,14 +152,11 @@ function stil() {
         id: 'binalar-secim', type: 'fill-extrusion', source: 'bina', minzoom: 15, filter: ['has', 'd'],
         paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 },
       },
+      { id: 'anitlar-genel', type: 'fill-extrusion', source: 'anit', minzoom: 13, maxzoom: 15, paint: anitBoya },
+      { id: 'anitlar-uzak', type: 'fill-extrusion', source: 'anit', minzoom: 15, filter: anitSuzgeci(), paint: anitBoya },
       {
-        id: 'anitlar', type: 'fill-extrusion', source: 'anit', minzoom: 13,
-        paint: {
-          'fill-extrusion-color': anitRengi(r),
-          'fill-extrusion-base': ['get', 'b'],
-          'fill-extrusion-height': ['get', 'h'],
-          'fill-extrusion-vertical-gradient': false,
-        },
+        id: 'anitlar', type: 'fill-extrusion', source: 'anit', minzoom: 15,
+        paint: { 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 },
       },
       osm('yol-adi', 'symbol', 'transportation_name', { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'text-field': ad, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 19, 16] }, paint: yazi }),
       osm('mekan', 'symbol', 'poi', { minzoom: 15.5, filter: ['all', ['has', 'name'], ['!', ['in', ['get', 'name'], ['literal', kurumlar.gizle]]]], layout: { 'symbol-sort-key': ['get', 'rank'], 'text-field': ad, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 8, 'text-padding': 12 }, paint: yazi }),
@@ -219,6 +220,7 @@ function sehriEkle() {
 }
 function kutulariAyarla() {
   if (harita.getLayer('binalar-uzak')) harita.setFilter('binalar-uzak', uzakSuzgeci());
+  if (harita.getLayer('anitlar-uzak')) harita.setFilter('anitlar-uzak', anitSuzgeci());
 }
 const veriAl = (ad, tur) => fetch(`veri/${ad}`).then((y) => { if (!y.ok) throw new Error(`${ad}: ${y.status}`); return y[tur](); });
 const resimAl = async (ad) => createImageBitmap(await veriAl(ad, 'blob'), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -315,12 +317,13 @@ function fotoOgesi(boyutlar, alt) {
 
 function anitKarti(p, yer) {
   kart(
-    oge('h2', p.ad || 'Cami'),
+    oge('h2', p.ad || (p.tur ?? 'Cami')),
+    p.bilgi && oge('p', p.bilgi),
     oge('p', p.kaynak
-      ? 'Fotoğraflara ve yayımlanmış bilgilere göre yapılmış yaklaşık model.'
-      : 'Temsili model: kubbe ve minare gerçeğinden farklı olabilir.', { className: 'soluk' }),
+      ? 'Taban, çatı ve kubbe uydu fotoğrafından; ölçüler yayımlanmış kaynaktan. Cephe süsleri ve kaynakta yazmayan yükseklikler yaklaşıktır.'
+      : 'Taban, çatı ve kubbe uydu fotoğrafından ölçüldü. Yükseklik, cephe ve minare yaklaşıktır.', { className: 'soluk' }),
     googleSatiri(yer),
-    p.kaynak && bag('Yapı hakkında bilgi (Kültür ve Turizm Bakanlığı)', p.kaynak),
+    p.kaynak && bag('Yapının kaynağı', p.kaynak),
   );
 }
 
@@ -348,12 +351,12 @@ harita.on('click', (e) => {
   const kutu = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
   const foto = harita.queryRenderedFeatures(kutu, { layers: ['foto-nokta'] })[0];
   if (foto) return fotoKarti(foto.properties.id);
-  const yapi = harita.queryRenderedFeatures(e.point, { layers: ['anitlar', 'binalar', 'binalar-genel', 'binalar-uzak', 'binalar-secim'] })[0];
-  if (yapi?.layer.id === 'anitlar') return anitKarti(yapi.properties, e.lngLat);
+  const yapi = harita.queryRenderedFeatures(e.point, { layers: ['anitlar', 'anitlar-genel', 'binalar', 'binalar-genel', 'binalar-uzak', 'binalar-secim'] })[0];
+  if (yapi?.layer.id.startsWith('anitlar')) return anitKarti(yapi.properties, e.lngLat);
   if (yapi) return binaKarti(yapi.properties, e.lngLat);
   $('kart').hidden = true;
 });
-for (const k of ['binalar', 'binalar-genel', 'binalar-uzak', 'binalar-secim', 'anitlar', 'foto-nokta']) {
+for (const k of ['binalar', 'binalar-genel', 'binalar-uzak', 'binalar-secim', 'anitlar', 'anitlar-genel', 'foto-nokta']) {
   harita.on('mouseenter', k, () => { harita.getCanvas().style.cursor = 'pointer'; });
   harita.on('mouseleave', k, () => { harita.getCanvas().style.cursor = ''; });
 }

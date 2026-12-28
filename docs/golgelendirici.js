@@ -1,6 +1,6 @@
 // Şehir katmanlarının ekran kartı programları (GLSL): bina, ağaç, zemin, yol çizgisi ve gölge.
 export const KAT = 3.2;
-export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8 };
+export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11 };
 
 const BASLIK = `#version 300 es
 precision highp float;
@@ -224,6 +224,23 @@ void main() {
     c *= 1.0 - 0.14 * smoothstep(0.50, 0.70, leke.b);
     c *= 0.90 + 0.2 * ince.g;
     c *= 1.0 - 0.16 * yakin * step(0.97, fract(vYer.x + vYer.y * 0.2));
+  } else if (vTur > 10.5) { // cam: gündüz gökyüzünü yansıtır, gece içeriden aydınlık
+    yansima = gok * (0.16 + 0.6 * yalama);
+    parlak += vec3(1.0, 0.78, 0.45) * 0.55;
+  } else if (vTur > 9.5) { // kurşun ya da sac kaplı kubbe ve külah
+    vec4 leke = texture(gurultu, vYer.xy / 7.0 + vYer.z * 0.05);
+    c *= 1.0 - 0.16 * cizgi(fract(vUv.x) - 0.5, 0.03, e.x) * (1.0 - smoothstep(0.25, 0.6, e.x));
+    c *= 0.90 + 0.18 * leke.r;
+    c = mix(c, c * 0.80, smoothstep(0.55, 0.80, leke.b));
+    vec3 yari = normalize(bak + GUNES);
+    yansima = vec3(1.0, 0.96, 0.88) * 0.30 * pow(max(dot(n, yari), 0.0), 26.0) * (1.0 - gece);
+  } else if (vTur > 8.5) { // kesme taş duvar
+    if (dot(n, bak) < 0.0) n = -n;
+    vec4 leke = texture(gurultu, vUv / vec2(9.0, 13.0)), ince = texture(gurultu, vUv / 2.3);
+    vec4 t = doku(D_TAS, vUv, dFdx(vUv), dFdy(vUv), 2.4);
+    c *= mix(vec3(1.0), t.rgb * 2.0, 0.80) * (0.88 + 0.22 * leke.r) * (0.94 + 0.12 * ince.g);
+    c *= mix(0.78, 1.0, smoothstep(-0.2, 1.8 + leke.b, vUv.y));
+    n = normalize(mix(n, kabart(n, vYer, t.a * 0.05), yakin));
   } else if (vTur > 7.5) { // bahçe duvarı: sıvalı, taş ya da briket
     if (dot(n, bak) < 0.0) n = -n;
     vec4 leke = texture(gurultu, vUv / vec2(5.0, 9.0) + vTohum * 0.13);

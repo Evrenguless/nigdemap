@@ -288,7 +288,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       if (!isci) continue;
       isci.is++;
       k.yolda = true;
-      isci.w.postMessage({ ad, o, istek });
+      isci.w.postMessage({ ad, istek });
     }
     // Belleği koru: istenmeyenlerin en uzağından başla
     const fazla = [...kareler.values()].filter((k) => !istenen.has(k.ad) && !k.yolda)
@@ -301,7 +301,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   }
 
   function birak(gl, k) {
-    for (const o of [k.ana, k.anit, k.ince, k.zemin, k.cizgi, k.agacYakin, k.agacUzak]) {
+    for (const o of [k.ana, k.ince, k.zemin, k.cizgi, k.agacYakin, k.agacUzak]) {
       if (!o) continue;
       gl.deleteVertexArray(o.vao);
       for (const t of o.tamponlar) gl.deleteBuffer(t);
@@ -353,7 +353,6 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     if (c.ana && !k.ana) {
       Object.assign(k, { alt: c.alt - 5, ust: c.ust + 60, dogus: performance.now(), agac: c.agac.length / 4 });
       k.ana = orgu(gl, c.ana, BOYUT, BINA_ALAN);
-      k.anit = orgu(gl, c.anit, BOYUT, BINA_ALAN.slice(0, 1));
       k.zemin = orgu(gl, { kose: c.zemin, dizin: G.agDizin }, 28, [[3, 'FLOAT', false, 0], [4, 'UNSIGNED_BYTE', true, 24], [3, 'FLOAT', false, 12]]);
       gl.bindVertexArray(null);
       const agac = tampon(gl, gl.ARRAY_BUFFER, c.agac);
@@ -524,7 +523,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     gl.useProgram(G.golgeBina.p);
     gl.uniformMatrix4fv(G.golgeBina.golgeM, false, golgeYeri.M);
     const icinde = hazir().filter((k) => uzaklik(k, m[0], m[1]) < R * 1.45);
-    for (const k of icinde) for (const o of [k.ana, k.anit, R < 700 && k.ince]) if (o) ciz(gl, o);
+    for (const k of icinde) for (const o of [k.ana, R < 700 && k.ince]) if (o) ciz(gl, o);
     gl.useProgram(G.golgeAgac.p);
     gl.uniformMatrix4fv(G.golgeAgac.golgeM, false, golgeYeri.M);
     for (const k of icinde) agacCiz(gl, k, R < 350);

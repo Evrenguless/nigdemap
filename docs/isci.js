@@ -11,21 +11,21 @@ const al = async (ad, tur) => {
 };
 let anit;
 
-onmessage = async ({ data: { ad, o, istek } }) => {
+onmessage = async ({ data: { ad, istek } }) => {
   try {
-    anit ??= al('anitlar.geojson', 'json').then((a) => a.features).catch((h) => { anit = undefined; throw h; });
+    anit ??= al('anit.json', 'json').catch((h) => { anit = undefined; throw h; });
     const [veri, resim, a] = await Promise.all([
       al(`kare/${ad}.json`, 'json'),
       istek.ana && al(`kare/${ad}.webp`, 'blob').then((b) => createImageBitmap(b, SECENEK)),
       anit,
     ]);
-    const cikti = kareyiKur(...ad.split('_').map(Number), veri, a, o, istek);
+    const cikti = kareyiKur(...ad.split('_').map(Number), veri, a, istek);
     if (resim) {
       const kes = (x, y, n) => createImageBitmap(resim, x, y, n, n, SECENEK);
       cikti.yuzey = await Promise.all([kes(0, 0, EN), kes(0, 2 * EN, EN / 2), kes(0, EN, EN), kes(EN / 2, 2 * EN, EN / 2)]);
       resim.close();
     }
-    const aktar = [cikti.ana, cikti.anit, cikti.ince, cikti.cizgi].filter(Boolean).flatMap((k) => [k.kose.buffer ?? k.kose, k.dizin.buffer]);
+    const aktar = [cikti.ana, cikti.ince, cikti.cizgi].filter(Boolean).flatMap((k) => [k.kose.buffer ?? k.kose, k.dizin.buffer]);
     for (const k of [cikti.zemin, cikti.agac]) if (k) aktar.push(k.buffer);
     postMessage({ ad, istek, cikti }, [...aktar, ...(cikti.yuzey ?? [])]);
   } catch (h) {
