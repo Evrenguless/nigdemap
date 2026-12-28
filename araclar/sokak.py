@@ -19,7 +19,7 @@ import unicodedata
 from collections import Counter, defaultdict
 
 import numpy as np
-from shapely import STRtree
+from shapely import STRtree, unary_union
 from shapely.geometry import LineString, Point, Polygon, shape
 from shapely.geometry.polygon import orient
 
@@ -30,7 +30,7 @@ from veri_indir import sorgu
 
 LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF, SEHITLER, YUVARLAK, BAYRAK, CAM, KEMER = range(22)  # KAPI'ları sehir_zemin.py yazar
 REFUJ_AGACI = 99
-MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER}
+MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER, "sedan": SEDAN, "kasa": KASA, "minibus": MINIBUS}
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
 MAHALLE = ("residential", "living_street", "unclassified")
 KAT = 3.2
@@ -143,7 +143,8 @@ def main():
 
     # Elle çizilmiş meydanlar (meydanlar.json)
     meydanlar = [k for k in json.loads((m.Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))["meydan"]]
-    meydan_alan = STRtree([Polygon(k["sinir"]) for k in meydanlar if k["sinir"]])
+    yeni_yol = [m.yerel(Polygon(k["halka"])) for k in json.loads((m.Path(__file__).resolve().parent / "duzeltmeler.json").read_text(encoding="utf-8"))["guncel_zemin"] if k["tur"] == "yol"]
+    meydan_alan = STRtree([Polygon(k["sinir"]) for k in meydanlar if k["sinir"]] + yeni_yol)  # yeni açılan asfalta da lamba ve ağaç dizilmez
     meydanda = lambda x, y: len(meydan_alan.query(Point(x, y), predicate="within")) > 0
     for k in meydanlar:
         for x, y, a, tur in k["esya"]:
@@ -182,7 +183,7 @@ def main():
 
     # Lambalar ve arabalar
     cephe = json.loads((m.Path(__file__).resolve().parent / "cepheler.json").read_text(encoding="utf-8"))
-    motif = Polygon(cephe["motif_lamba"])
+    motif = unary_union([Polygon(k) for k in cephe["motif_lamba"]])
     for y in yollar:
         L, rnd = y.hat.length, random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), round(y.hat.length))))
         if y.tur in ("service", "unknown") or L < 12:
@@ -246,7 +247,7 @@ def main():
             x, z, a, w, _ = y.yer(d)
             for t in (-1, 1):
                 o = refuj_ortasi(x, z, a, w, t)
-                if not o or o[2] < 1.3 or len(engel_agaci.query(Point(o[:2]).buffer(3), predicate="intersects")):
+                if not o or o[2] < 1.3 or meydanda(o[0], o[1]) or len(engel_agaci.query(Point(o[:2]).buffer(3), predicate="intersects")):
                     continue
                 h = int(o[0] // 40), int(o[1] // 40)
                 yakin = [(math.hypot(o[0] - u, o[1] - v), s) for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v, s in dolu[h[0] + i, h[1] + j]]

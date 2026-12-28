@@ -315,6 +315,9 @@ def main():
     uygun[STRtree(tabanlar).query(n, predicate="within")[0]] = False
     # Yolun tam ortasına düşenler çoğunlukla konum kaymasıdır
     uygun[STRtree([g.buffer(max(en - 0.8, 1.5)) for g, en in yol]).query(n, predicate="within")[0]] = False
+    # Ağaç haritasından sonra asfaltlanan yerler (duzeltmeler.json)
+    elle = json.loads((Path(__file__).parent / "duzeltmeler.json").read_text(encoding="utf-8"))["guncel_zemin"]
+    uygun[STRtree([yerel(Polygon(k["halka"])) for k in elle if k["tur"] == "yol"]).query(n, predicate="within")[0]] = False
     _, ilk = np.unique(np.round(yer / 3), axis=0, return_index=True)
     for i in np.sort(ilk):
         if uygun[i]:
