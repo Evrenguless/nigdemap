@@ -57,8 +57,18 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik Derbent kavşağının çevresi var (Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları).
-Kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
+Şimdilik iki yer var:
+
+- **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
+- **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
+  meydandaki taş cepheli bina ve kemerli geçit.
+
+Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
+Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):
+[Hükümet Meydanı 1](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_1.jpg),
+[Hükümet Meydanı 2](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_2.jpg),
+[Dr. Hüseyin Ülkü Caddesi](https://commons.wikimedia.org/wiki/File:Dr.H%C3%BCseyin_%C3%9Clk%C3%BC_Caddesi,_Ni%C4%9Fde.jpg).
+Grand Otel'in yaya caddesine bakan alt katları, Niğdelioğulları'nın arkasındaki bina ve taş cepheli binanın tam yeri tahminidir.
 Taban ölçüleri uydu fotoğrafından, kat yükseklikleri ve görüntüde görünmeyen yan ve arka cepheler tahminidir.
 Çizimi `docs/cephe.js` yapar. Yeni bina eklerken sıra: `duzeltme.py`, `anit_modelle.py`, `sehir_detay.py`, o karenin zemini, `sokak.py`.
 
@@ -118,9 +128,12 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
 ## Meydanlar ve bulvarlar
 
 - **Ömer Halisdemir Meydanı ve Cumhuriyet Meydanı:** plan `araclar/meydanlar.json` içinde. Meydanın sınırı, oval çimleri, ağaç yatakları,
-  gölgelikleri ve saksıları yaklaşık 2023 tarihli yakın fotoğraftan elle çizildi; Cumhuriyet Meydanı'nın çim dilimleri OpenStreetMap'ten.
-  Taş deseni, banklar, lambalar, çiçekler ve Atatürk Anıtı'nın biçimi temsilidir. Meydanda 2026'da yapılan yeni oturma alanlarının planı
-  bulunamadı. Koyu çatılı gölgelikler ile oval çimlerin üstündeki beyaz yapılar fotoğraftan yorumlandı, başka bir şey de olabilir.
+  gölgelikleri ve saksıları yaklaşık 2023 tarihli yakın fotoğraftan elle çizildi; üstüne Nisan 2026 fotoğraflarında görünenler eklendi:
+  kaldırılan göbek, yolun karşısına taşınan atlı Atatürk Anıtı, Şehitler Anıtı, yeni gri döşeme, lambalar ve yuvarlak banklar.
+  Yeni döşemenin sınırları fotoğraf açısından hesaplandı, birkaç metre oynayabilir. Kot farkları, basamaklar ve babalar yok;
+  taş deseni, banklar, çiçekler ve bayrak direklerinin yeri temsilidir.
+  Koyu çatılı gölgelikler ile oval çimlerin üstündeki beyaz yapılar fotoğraftan yorumlandı, başka bir şey de olabilir.
+- **Dr. Hüseyin Ülkü Caddesi:** taşıt yolu yerine yaya caddesi; çimli yataklar, çamlar ve kemerli lambalar aynı fotoğraflardan, araları temsili.
 - **Refüj ve göbekler:** ana yolların arasında kalan boşluk kuralla bulunur (`refujler`); yeri ve eni ölçülen yollardan, çimi, ağaçları,
   çiçekleri ve iki kollu lambaları temsilidir.
 - **Yol çizgileri:** tek yönlü yollar OpenStreetMap'ten. Şerit sayısı yol genişliğinden tahmin edilir; oklar, dur çizgileri ve kavşak
@@ -139,7 +152,7 @@ panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık ko
 Bulunduğun noktayı Google Haritalar'da yeni sekmede açar: yürürken sokak görünümü, yukarıdan bakarken uydu. Bina ve cami
 kartlarında da aynı bağlantılar var; sokak görünümü binanın önündeki yoldan binaya bakarak açılır. Google'dan veri ya da görüntü
 alınmaz: şartları görüntüyü kopyalamayı, modele işlemeyi ve başka bir haritayla aynı ekranda göstermeyi yasaklıyor.
-Tek istisna `araclar/cepheler.json`: oradaki kat, renk ve balkon düzeni, Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı.
+Tek istisna `araclar/cepheler.json` içindeki Derbent binaları: oradaki kat, renk ve balkon düzeni, Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı.
 
 ## Kaynaklar
 

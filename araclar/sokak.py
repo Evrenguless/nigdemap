@@ -28,9 +28,9 @@ from anit_modelle import VERI, metre, rakim
 from sehir_detay import KARE
 from veri_indir import sorgu
 
-LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF = range(17)  # KAPI'ları sehir_zemin.py yazar
+LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF, SEHITLER, YUVARLAK, BAYRAK, CAM, KEMER = range(22)  # KAPI'ları sehir_zemin.py yazar
 REFUJ_AGACI = 99
-MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT}
+MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER}
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
 MAHALLE = ("residential", "living_street", "unclassified")
 KAT = 3.2
@@ -148,7 +148,7 @@ def main():
     for k in meydanlar:
         for x, y, a, tur in k["esya"]:
             tur = MEYDAN[tur]
-            dolu[int(x // 40), int(y // 40)].append((x, y, LAMBA if tur == KISA_LAMBA else tur))
+            dolu[int(x // 40), int(y // 40)].append((x, y, LAMBA if tur in (KISA_LAMBA, MOTIF) else tur))
             kare(x, y)["e"].extend((round(x * 10), round(y * 10), round(a * 10) % 3600, tur))
             say[tur] += 1
         for x, y, h in k["agac"]:
@@ -229,7 +229,7 @@ def main():
                 for d in np.arange(10, L - 12, 6.1):
                     x, z, a, w, _ = y.yer(d)
                     p = yan(x, z, a, s * (w - 1.1))
-                    if w < 3.9 or yolda(Point(p), 2.5, y):
+                    if w < 3.9 or meydanda(*p) or yolda(Point(p), 2.5, y):
                         continue
                     for (u, v), aci, l in ((yan(x - 3.05 * math.cos(a), z - 3.05 * math.sin(a), a, s * (w - 1.15)), a + math.pi / 2, 20),
                                            (yan(x, z, a, s * (w - 2.15)), a, 61)):
@@ -250,7 +250,7 @@ def main():
                     continue
                 h = int(o[0] // 40), int(o[1] // 40)
                 yakin = [(math.hypot(o[0] - u, o[1] - v), s) for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v, s in dolu[h[0] + i, h[1] + j]]
-                if any(e < (9 if s == REFUJ_AGACI else 3 if s in (CIFT_LAMBA, LAMBA, ISIK) else 6 if s == ANIT else 0) for e, s in yakin) or yolda(Point(o[:2]), 0.3, y):
+                if any(e < (9 if s == REFUJ_AGACI else 3 if s in (CIFT_LAMBA, LAMBA, ISIK) else 6 if s == ANIT else 9 if s == SEHITLER else 0) for e, s in yakin) or yolda(Point(o[:2]), 0.3, y):
                     continue
                 dolu[h].append((o[0], o[1], REFUJ_AGACI))
                 sira[f"{math.floor(o[0] / KARE)}_{math.floor(o[1] / KARE)}"] += [round(o[0] * 10), round(o[1] * 10), round(min(boy, 30 + 12 * o[2]) * rnd.uniform(0.85, 1.15))]
@@ -397,7 +397,7 @@ def main():
         f.write_text(json.dumps(v, separators=(",", ":")))
         k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba")
+    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba", "Şehitler Anıtı", "yuvarlak bank", "bayrak", "çam", "kemerli lamba")
     print({adlar[k] if isinstance(k, int) else k: v for k, v in say.items()})
     print(f"sokak: {sum(f.stat().st_size for f in klasor.glob('*.json')) / 1e6:.1f} MB, en çok tabela", max((len(k["t"]), a) for a, k in kareler.items()))
 

@@ -269,7 +269,7 @@ def cizgiler(alan):
     x0, y0, x1, y1 = alan.bounds
 
     def ekle(p, a, l, w, tur):
-        if x0 <= p.x < x1 and y0 <= p.y < y1:
+        if x0 <= p.x < x1 and y0 <= p.y < y1 and not (tur != 1 and tur != 2 and G["meydan_alan"].contains(p)):
             cikti.extend((round(p.x * 10), round(p.y * 10), round(math.degrees(a) * 10), round(l * 10), round(w * 10), tur))
 
     def kavsak(g, p, a):
@@ -427,7 +427,8 @@ def uret(ad):
     binalar = G["bina"].bul(genis)
     bina = union_all([p for _, p in binalar], grid_size=0.01)
     yol = G["yol"].bul(genis.buffer(20))
-    asfalt = birlestir([y.asf for y, _ in yol if y.tur != "pedestrian"])
+    ek_yol = [g for k, g in G["guncel"] if k == "yol"]  # yeni açılan yol: kaldırılan göbeğin yeri
+    asfalt = birlestir([y.asf for y, _ in yol if y.tur != "pedestrian"] + ek_yol)
     meydan = kes(G["meydan_alan"])
     asfalt = yuvarla(asfalt, 4).difference(meydan).difference(bina.buffer(0.9, join_style="mitre"))
     kaldirim = birlestir([y.kal for y, _ in yol] + [asfalt])
@@ -436,11 +437,12 @@ def uret(ad):
     kaldirim = union_all([kaldirim, dolgu], grid_size=0.01).buffer(-0.35).buffer(0.35)
     asfalt, kaldirim = yalniz_alan(asfalt), yalniz_alan(kaldirim, asfalt).difference(meydan)
     # Refüj ve göbekler: bordürün içi çim, yaya geçidi hizası taş
-    refuj = refujler(birlestir([y.asf for y, _ in yol if y.tur in CIZGILI]).buffer(0), asfalt, bina, birlestir(G["cim"].bul_g(genis)))
+    refuj = refujler(birlestir([y.asf for y, _ in yol if y.tur in CIZGILI] + ek_yol).buffer(0), asfalt, bina, birlestir(G["cim"].bul_g(genis)))
     gecit = unary_union([G["gecit_yolu"][i] for i in G["gecit_yolu_agaci"].query(genis)])
     refuj_cim = yalniz_alan(*(c.difference(gecit) for _, c, _, _ in refuj)) if refuj else Polygon()
     refuj_cim = yalniz_alan(refuj_cim.difference(unary_union([g for k, g in G["guncel"] if k == "beton"])))  # göbekteki platform
-    cicekler = [f for _, _, f, _ in refuj if not f.is_empty]
+    refuj_cim = yalniz_alan(refuj_cim.difference(meydan))
+    cicekler = [f for f in (yalniz_alan(f.difference(meydan)) for _, _, f, _ in refuj) if not f.is_empty]
     for p in G["cicek_yeri"].bul_g(genis):  # uzun refüjde aralıklı çiçeklikler
         f = p.buffer(3.2, 8).intersection(refuj_cim.buffer(-0.5))
         if f.area > 6:
@@ -467,14 +469,14 @@ def uret(ad):
     yuzey_tur, yuzey_ton = temizle(yuzey_tur, yuzey_ton)
     # Fotoğraf 2023'ten; sonradan değişen yerler (yenilenen stat, yıkılan binaların arsası) duzeltmeler.json'dan
     guncel = [(k, g) for k, g in G["guncel"] if g.intersects(genis)]
-    zeminler = {"toprak": TOPRAK, "beton": BETON, "asfalt": ASFALT, "pist": PIST, "stabilize": STABILIZE}
+    zeminler = {"toprak": TOPRAK, "beton": BETON, "asfalt": ASFALT, "yol": ASFALT, "pist": PIST, "stabilize": STABILIZE}
     for k, g in guncel:
         if k in zeminler:
             ic = ciz([(g, 1)]) > 0
             yuzey_tur[ic], yuzey_ton[ic] = zeminler[k], 128
     # Meydanlar, refüjler ve göbekler
-    tasi = {"tas1": (MEYDAN, 60), "tas2": (MEYDAN, 200), "cim": (CIM, 128), "cicek": (CICEK, 128), "beton": (BETON, 128)}
-    ek = [("tas1", g) for g in G["meydan_sinir"] if g.intersects(genis)] + [k for k in G["meydan"] if k[1].intersects(genis)]
+    tasi = {"tas1": (MEYDAN, 60), "tas2": (MEYDAN, 200), "tas3": (MEYDAN, 140), "cim": (CIM, 128), "cicek": (CICEK, 128), "beton": (BETON, 128)}
+    ek = [(t, g) for t, g in zip(G["meydan_tas"], G["meydan_sinir"]) if g.intersects(genis)] + [k for k in G["meydan"] if k[1].intersects(genis)]
     ek += [("tas1", gobek)] * (not gobek.is_empty) + [("cim", refuj_cim)] * (not refuj_cim.is_empty) + [("cicek", f) for f in cicekler]
     for k, g in ek:
         ic = ciz([(g, 1)]) > 0
@@ -627,6 +629,7 @@ def hazirla():
     # Meydanların elle çizilmiş planı
     plan = json.loads((Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))["meydan"]
     G["meydan_sinir"] = [Polygon(p["sinir"]) for p in plan if p["sinir"]]
+    G["meydan_tas"] = [p.get("tas", "tas1") for p in plan if p["sinir"]]
     G["meydan_alan"] = unary_union(G["meydan_sinir"])
     G["meydan"] = [(t, Polygon(h)) for p in plan for t, h in p["alan"]]
     G["bordur"] = [k for t, g in G["meydan"] if t == "cim" for k in kirik(g.exterior.coords, 2, 2)]

@@ -550,8 +550,10 @@ void main() {
       vec2 q = mat2(0.883, -0.469, 0.469, 0.883) * p;
       bool gri = ton > 0.5;
       t = doku(D_PLAKA, q, dx, dy, gri ? 1.8 : 1.4);
+      bool duz = gri && ton < 0.65; // düz gri plaka (yeni meydan ve yaya caddesi)
       float kusak = 1.0 - min(karo(q / vec2(gri ? 9.0 : 6.0, gri ? 4.5 : 6.0), gri ? 0.035 : 0.028, piksel / 6.0), 1.0);
       c = mix(gri ? vec3(0.62, 0.62, 0.60) : vec3(0.76, 0.70, 0.61), gri ? vec3(0.78, 0.75, 0.69) : vec3(0.44, 0.41, 0.38), kusak) * t.rgb * 2.0 * (0.92 + 0.14 * iri.r); h = t.a * 0.012;
+      if (duz) { vec2 g0 = floor(q / vec2(1.2, 0.45)); c = mix(vec3(0.53, 0.55, 0.57), vec3(0.40, 0.42, 0.45), 0.7 * step(0.9, fract(sin(dot(g0, vec2(12.9898, 78.233))) * 43758.5)) * yakin) * t.rgb * 2.0 * (0.92 + 0.14 * iri.r); }
     } else if (tur > 5.5) { // koşu pisti
       t = dokuSerbest(D_ASFALT, p, dx, dy, 2.0, karis);
       c = vec3(0.60, 0.25, 0.17) * mix(vec3(1.0), t.rgb * 2.0, 0.5) * (0.90 + 0.18 * iri.r); h = t.a * 0.004;
