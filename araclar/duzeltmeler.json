@@ -1,0 +1,351 @@
+{
+ "aciklama": "Elle doğrulanmış düzeltmeler; araclar/duzeltme.py uygular. Noktalar [boylam, enlem].",
+ "yikik_alanlar": [
+  {
+   "neden": "Kale ve Çevresi Yenileme Projesi: 228 yapının yıkımı tamamlandı (haber 22.06.2026); sınır 2018/2023/2026 Sentinel-2 karşılaştırmasından",
+   "halka": [
+    [
+     34.679422,
+     37.96809
+    ],
+    [
+     34.680607,
+     37.96809
+    ],
+    [
+     34.680607,
+     37.96683
+    ],
+    [
+     34.680507,
+     37.96675
+    ],
+    [
+     34.680239,
+     37.966697
+    ],
+    [
+     34.680185,
+     37.966448
+    ],
+    [
+     34.680071,
+     37.966342
+    ],
+    [
+     34.680172,
+     37.965929
+    ],
+    [
+     34.680172,
+     37.965665
+    ],
+    [
+     34.679871,
+     37.965188
+    ],
+    [
+     34.679201,
+     37.965029
+    ],
+    [
+     34.679201,
+     37.964897
+    ],
+    [
+     34.679168,
+     37.964817
+    ],
+    [
+     34.679034,
+     37.964473
+    ],
+    [
+     34.678666,
+     37.964383
+    ],
+    [
+     34.678431,
+     37.964235
+    ],
+    [
+     34.677661,
+     37.964235
+    ],
+    [
+     34.677661,
+     37.964711
+    ],
+    [
+     34.677976,
+     37.964754
+    ],
+    [
+     34.678231,
+     37.964648
+    ],
+    [
+     34.678565,
+     37.964648
+    ],
+    [
+     34.678565,
+     37.964976
+    ],
+    [
+     34.678431,
+     37.964976
+    ],
+    [
+     34.677976,
+     37.965347
+    ],
+    [
+     34.677976,
+     37.966353
+    ],
+    [
+     34.678565,
+     37.966221
+    ],
+    [
+     34.678967,
+     37.966194
+    ],
+    [
+     34.679201,
+     37.966618
+    ],
+    [
+     34.679703,
+     37.966882
+    ]
+   ]
+  }
+ ],
+ "yikik": [
+  [
+   34.676298,
+   37.970241,
+   "Eski valilik (Kent Meydanı için yıkıldı, haber 29.09.2023)"
+  ],
+  [
+   34.676001,
+   37.969992,
+   "Eski defterdarlık (aynı haber)"
+  ],
+  [
+   34.675713,
+   37.970462,
+   "Eski tapu (aynı haber)"
+  ],
+  [
+   34.675758,
+   37.970254,
+   "Eski nüfus (aynı haber)"
+  ]
+ ],
+ "kat": [
+  [
+   34.672564,
+   37.963221,
+   4,
+   "uğur evler (OpenStreetMap)"
+  ],
+  [
+   34.673484,
+   37.963305,
+   4,
+   "Ninem Apt Sitesi (OpenStreetMap)"
+  ],
+  [
+   34.677768,
+   37.971802,
+   5,
+   "Türk Telekom İl Müdürlüğü (OpenStreetMap)"
+  ]
+ ],
+ "kat_tahmin": [
+  [
+   34.673327,
+   37.970833,
+   4,
+   "Yeni valilik: ölçüden sonra yapıldı"
+  ],
+  [
+   34.674002,
+   37.970576,
+   4,
+   "Yeni valilik ek binası: ölçüden sonra yapıldı"
+  ]
+ ],
+ "bina_adi": [
+  [
+   34.673327,
+   37.970833,
+   "Niğde Valiliği"
+  ],
+  [
+   34.674002,
+   37.970576,
+   "Niğde Valiliği yerleşkesi"
+  ]
+ ],
+ "kurumlar": [
+  [
+   "Niğde Valiliği",
+   34.673327,
+   37.970833,
+   "https://www.nigde.gov.tr/iletisim"
+  ],
+  [
+   "Niğde Nüfus Müdürlüğü",
+   34.674002,
+   37.970576,
+   "https://www.nigde.gov.tr/il-nufus-ve-vatandaslik-mudurlugu1"
+  ],
+  [
+   "Niğde Adliyesi",
+   34.68606,
+   37.9711,
+   "https://nigde.adalet.gov.tr/iletisim"
+  ],
+  [
+   "Niğde İl Emniyet Müdürlüğü",
+   34.7084,
+   37.97535,
+   "OpenStreetMap, 13.12.2026"
+  ],
+  [
+   "Niğde Defterdarlığı",
+   34.67834,
+   37.97197,
+   "https://www.borhaber.net/nigde-defterdarligi-yeni-binasina-tasindi"
+  ],
+  [
+   "Ticaret İl Müdürlüğü",
+   34.680438,
+   37.971698,
+   "https://nigde.ticaret.gov.tr/iletisim"
+  ],
+  [
+   "İl Milli Eğitim Müdürlüğü",
+   34.6724,
+   37.97014,
+   "https://nigde.meb.gov.tr/"
+  ],
+  [
+   "Niğde İl Müftülüğü",
+   34.68193,
+   37.9705,
+   "https://nigde.diyanet.gov.tr/"
+  ],
+  [
+   "İl Özel İdaresi",
+   34.68054,
+   37.95945,
+   "https://www.nigdeozelidare.gov.tr/iletisim"
+  ],
+  [
+   "İl Tarım ve Orman Müdürlüğü",
+   34.680333,
+   37.959006,
+   "https://www.nigde.gov.tr/il-tarim-ve-orman-mudurlugu"
+  ],
+  [
+   "Çevre ve Şehircilik İl Müdürlüğü",
+   34.67937,
+   37.95949,
+   "https://www.nigde.gov.tr/cevre-ve-sehircilik-il-mudurlugu"
+  ],
+  [
+   "İl Afet ve Acil Durum Müdürlüğü (AFAD)",
+   34.67676,
+   37.96174,
+   "https://www.nigde.gov.tr/il-afet-ve-acil-durum-mudurlugu2"
+  ],
+  [
+   "İl Kültür ve Turizm Müdürlüğü",
+   34.672709,
+   37.966011,
+   "https://nigde.ktb.gov.tr/"
+  ],
+  [
+   "112 Acil Çağrı Merkezi",
+   34.675634,
+   37.970071,
+   "https://www.nigde.gov.tr/112-acil-cagri-merkezi-mudurlugu"
+  ],
+  [
+   "Üniversite Rektörlüğü",
+   34.618676,
+   37.938936,
+   "https://www.ohu.edu.tr/iletisim"
+  ],
+  [
+   "Niğde Eğitim ve Araştırma Hastanesi",
+   34.64591,
+   37.9691,
+   "OpenStreetMap, 20.10.2026"
+  ],
+  [
+   "Bor Kaymakamlığı",
+   34.55468,
+   37.88915,
+   "http://www.bor.gov.tr/iletisim"
+  ]
+ ],
+ "gizle": [
+  "ADALET SARAYI",
+  "Niğde Tapu İl Müdürlüğü",
+  "Niğde Nüfus İl Müdürlüğü",
+  "Niğde Valilik",
+  "Niğde Valiliği",
+  "Vergi Dairesi Müdürlüğü",
+  "Niğde Tapu Müdürlüğü",
+  "Niğde Tarım İl Müdürlüğü",
+  "Nigde Il Gida Tarim Ve Hayvancilik Mudurlugu",
+  "Niğde İl Gıda Tarım ve Hayvancılık Müdürlüğü",
+  "Nigde Il Emniyet Mudurlugu",
+  "Niğde İl Emniyet Müdürlüğü",
+  "Niğde Yeni Emniyet Müdürlügü",
+  "Niğde Hükümet Meydanı",
+  "Niğde Adliye Sarayı",
+  "Nigde Adliyesi",
+  "Nigde Atliye Sarayi",
+  "Nigde Adalet Sarayi Santiyesi",
+  "Niğde Ağır Ceza Mahkemesi",
+  "Niğde Cumhuriyet Savcılığı",
+  "Niğde Defterdarlığı",
+  "Nigde Il Muftulugu",
+  "Niğde İl Müftülüğü",
+  "Niğde İl Milli Eğitim Müdürlüğü",
+  "Çevre Ve Şehircilik İl Müdürlüğü",
+  "Niğde Il Afet Ve Acil Durum Müdürlüğü",
+  "Il Afad Niğde",
+  "Niğde Göç Idaresi İl Müdürlüğü",
+  "Niğde İl Özel İdaresi",
+  "İL ÖZEL İDARESİ",
+  "112 Komuta Merkezi",
+  "112 Acil Çağrı Merkezi",
+  "Nigde Universitesi Rektorluk",
+  "Ömer Halisdemir Üniversitesi Rektörlük",
+  "Niğde Ömer Halisdemir Eğitim ve Araştırma Hastanesi",
+  "Niğde Ömer Halisdemir Üniversitesi Eğitim Ve Araştırma Hastanesi",
+  "Niğde Ömer Halisdemir Ünivesitesi Eğitim ve Araştırma Hastanesi",
+  "Nigde Devlet Hastanesi Nöroloji Servisi",
+  "Bor Kaymakamlığı"
+ ],
+ "gizle_yer": [
+  [
+   "Niğde Devlet Hastanesi Eğitim Salonu",
+   34.673919,
+   37.962655
+  ],
+  [
+   "Niğde Devlet Hastanesi Yolu",
+   34.67099,
+   37.964723
+  ]
+ ]
+}

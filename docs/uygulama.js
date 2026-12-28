@@ -55,6 +55,10 @@ const gok = (r) => ({
 });
 const onaltilik = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255);
 
+// Açık haritada eski yerinde kalmış kurum adları ("gizle") ve doğrulanmış yerleri
+const kurumlar = await fetch('veri/kurumlar.geojson').then((y) => (y.ok ? y.json() : Promise.reject(y.status)))
+  .catch(() => ({ type: 'FeatureCollection', gizle: [], features: [] }));
+
 function stil() {
   const r = renk();
   const genislik = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 11, a, 15, b, 19, c, 22, c * 8];
@@ -91,10 +95,12 @@ function stil() {
       arazi: dem(), golge: dem(),
       bina: {
         type: 'geojson', data: 'veri/binalar.geojson', generateId: true, tolerance: 0.1,
-        attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft | Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI',
+        attribution: '<a href="https://overturemaps.org">Overture Maps</a>, Microsoft | Yükseklik: GlobalBuildingAtlas, 3D-GloBFP | Copernicus Sentinel 2026 (değiştirilmiş) | Ağaçlar: Meta, WRI',
       },
       // Kale ve camiler: araclar/anit_modelle.py üretir
       anit: { type: 'geojson', data: 'veri/anitlar.geojson', tolerance: 0 },
+      // Yeri resmî kaynaktan doğrulanan kurumlar: araclar/duzeltme.py üretir
+      kurum: { type: 'geojson', data: kurumlar },
       foto: {
         type: 'vector', tiles: ['https://api.panoramax.xyz/api/map/{z}/{x}/{y}.mvt'], minzoom: 0, maxzoom: 15,
         attribution: '<a href="https://panoramax.fr">Panoramax</a>',
@@ -152,7 +158,11 @@ function stil() {
         },
       },
       osm('yol-adi', 'symbol', 'transportation_name', { minzoom: 14.5, layout: { 'symbol-placement': 'line', 'text-field': ad, 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 14, 11, 19, 16] }, paint: yazi }),
-      osm('mekan', 'symbol', 'poi', { minzoom: 15.5, filter: ['has', 'name'], layout: { 'symbol-sort-key': ['get', 'rank'], 'text-field': ad, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 8, 'text-padding': 12 }, paint: yazi }),
+      osm('mekan', 'symbol', 'poi', { minzoom: 15.5, filter: ['all', ['has', 'name'], ['!', ['in', ['get', 'name'], ['literal', kurumlar.gizle]]]], layout: { 'symbol-sort-key': ['get', 'rank'], 'text-field': ad, 'text-font': ['Noto Sans Regular'], 'text-size': 12, 'text-max-width': 8, 'text-padding': 12 }, paint: yazi }),
+      {
+        id: 'kurum', type: 'symbol', source: 'kurum', minzoom: 14.5,
+        layout: { 'text-field': ['get', 'ad'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-max-width': 9, 'text-padding': 6 }, paint: yazi,
+      },
       osm('yerlesim', 'symbol', 'place', { maxzoom: 16, layout: { 'text-field': ad, 'text-font': ['Noto Sans Bold'], 'text-size': ['match', ['get', 'class'], ['city', 'town'], 19, 13] }, paint: yazi }),
     ],
   };
@@ -280,7 +290,9 @@ function binaKarti(p, { lng, lat }) {
   const yukseklik = `${String(p.h).replace('.', ',')} m`;
   kart(
     oge('h2', p.ad || 'Bina'),
-    oge('p', p.k ? `Yükseklik: ${yukseklik}${p.f ? ` (${p.f} kat)` : ''}` : `Yükseklik: yaklaşık ${yukseklik} (tahmin)`),
+    oge('p', p.k ? `Yükseklik: ${yukseklik}${p.f ? ` (${p.f} kat)` : ''}` : p.u
+      ? `Yükseklik: yaklaşık ${yukseklik}, ${Math.max(1, Math.round(p.h / 3.2))} kat (uydu ölçümü)`
+      : `Yükseklik: yaklaşık ${yukseklik} (tahmin)`),
     oge('p', `Taban alanı: ${p.a.toLocaleString('tr')} m²`),
     p.d && oge('p', p.d === 2 ? 'Çatı rengi uydu görüntüsünden alındı. Pencere, balkon ve cephe rengi temsilidir.' : 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
     !p.k && oge('p', 'Bu binanın kat sayısı açık veride yok. Biliyorsan OpenStreetMap’e ekleyebilirsin; veri yenilendiğinde burada da görünür.', { className: 'soluk' }),
@@ -410,12 +422,12 @@ $('tahmin').onclick = async () => {
   kutulariAyarla();
   if (!vurgula) return;
   const b = await (await fetch('veri/bilgi.json')).json();
-  duyur(`${b.bina.toLocaleString('tr')} binanın ${b.yuksekligi_bilinen} tanesinde gerçek yükseklik var (koyu renkli). Diğerleri tahmin.`);
+  duyur(`${b.bina.toLocaleString('tr')} binanın ${b.yuksekligi_bilinen} tanesinde kayıtlı yükseklik var (koyu renkli). Diğerleri uydu ölçümü ya da tahmin.`);
 };
 
 /* ---- Arama ---- */
 const sade = (s) => s.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
-const TUR = { bina: 'Bina', yol: 'Yol' };
+const TUR = { bina: 'Bina', yol: 'Yol', kurum: 'Kurum' };
 let dizin;
 const dizinYukle = () => (dizin ??= fetch('veri/arama.json')
   .then((y) => { if (!y.ok) throw new Error(y.status); return y.json(); })

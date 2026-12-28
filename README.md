@@ -22,6 +22,8 @@ OpenStreetMap'e eklenen kat sayıları, Overture'ın sonraki sürümünden sonra
 pip install duckdb pillow shapely rasterio scipy
 python3 araclar/veri_indir.py
 python3 araclar/anit_modelle.py
+python3 araclar/yukseklik.py    # uydudan ölçülmüş bina yükseklikleri (~2,7 GB okur, saklamaz)
+python3 araclar/duzeltme.py     # elle doğrulanmış düzeltmeler (araclar/duzeltmeler.json)
 python3 araclar/sehir_detay.py
 python3 araclar/sehir_zemin.py    # 4 çekirdekte yaklaşık 10 dakika
 python3 araclar/dokular.py   # yalnızca doku fotoğraflarını değiştirmek için
@@ -29,8 +31,16 @@ python3 araclar/dokular.py   # yalnızca doku fotoğraflarını değiştirmek i�
 
 ## Bina yükseklikleri
 
-Binaların çoğunun gerçek yüksekliği açık veride yok. Bunlara yalnızca taban alanına bakan kaba bir tahmin verilir ve
-bina kartında "tahmin" yazar. **Bilinen yükseklikler** düğmesi gerçek verisi olan binaları gösterir.
+Kat sayısı OpenStreetMap'te kayıtlı bina çok az. Kalanların yaklaşık %80'ine uydudan ölçülmüş iki açık veri setinin
+(GlobalBuildingAtlas ve 3D-GloBFP) ayarlanmış değeri yazılır (`araclar/yukseklik.py`); bina kartında "uydu ölçümü" yazar,
+1-2 kat şaşabilir. Ölçüsü olmayanlara 1 ya da 2 kat verilir ve kartta "tahmin" yazar. **Bilinen yükseklikler** düğmesi gerçek verisi olan binaları gösterir.
+
+## Elle yapılan düzeltmeler
+
+Açık veride taşınan kurumlar eski yerinde, yıkılan binalar ayakta kalabiliyor. `araclar/duzeltmeler.json` bunları
+düzeltir: yıkılmış binalar ve alanlar, kat sayıları, kurumların güncel yerleri (her birinin kaynağıyla) ve gizlenecek
+eski adlar. Kat düzeltmek için `kat` listesine `[boylam, enlem, kat, "not"]` eklenir. Adresi çözülemediği için aynı
+noktaya yığılmış mekânlar da arama listesinden çıkarılır.
 
 ## Kale ve camiler
 
@@ -81,6 +91,8 @@ kartlarında da aynı bağlantılar var. Google'dan veri ya da görüntü alınm
 | Mekân ve yol adları (arama) | Overture Maps | Kaynağa göre: CDLA-Permissive 2.0, ODbL ve diğerleri |
 | Yollar, yeşil alanlar, yazılar | OpenFreeMap / OpenMapTiles / OpenStreetMap | ODbL |
 | Arazi | Mapterhorn (Copernicus GLO-30) | Kaynak gösterme |
+| Bina yükseklikleri | GlobalBuildingAtlas LoD1 (TU München) | CC BY-NC 4.0: ticari kullanılamaz |
+| Bina yükseklikleri | 3D-GloBFP (Che ve ark., 2024) | CC BY 4.0 |
 | Çatı renkleri ve uydu zemini | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
 | Ağaçlar | Meta ve World Resources Institute, High Resolution Canopy Height Maps (2024); kaynak görüntü © 2016 Maxar | CC BY 4.0 |
 | Net uydu zemini (isteğe bağlı) | MapTiler Satellite | Ücretsiz plan: ticari olmayan kullanım, logo zorunlu |
