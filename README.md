@@ -54,6 +54,14 @@ Gölgesi hiç olmayan ve yükseklik verisinde de bulunmayan 940 şekil (saha, br
 Boş arsa, tarla ve avluların yüzeyi de fotoğrafın renginden ayrılır: gri olan beton ya da asfalt, bej olan sıkışmış toprak-çakıl,
 sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çatı rengi ölçümü bozduğundan oralar daha kabadır.
 
+## Elle modellenen cepheler
+
+`araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
+Şimdilik Derbent kavşağının çevresi var (Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları).
+Kat, renk ve balkon düzeni Nisan 2026 tarihli sokak görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
+Taban ölçüleri uydu fotoğrafından, kat yükseklikleri ve görüntüde görünmeyen yan ve arka cepheler tahminidir.
+Çizimi `docs/cephe.js` yapar. Yeni bina eklerken sıra: `duzeltme.py`, `anit_modelle.py`, `sehir_detay.py`, o karenin zemini, `sokak.py`.
+
 ## Elle yapılan düzeltmeler
 
 Açık veride taşınan kurumlar eski yerinde, yıkılan binalar ayakta kalabiliyor. `araclar/duzeltmeler.json` bunları

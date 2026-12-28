@@ -10,18 +10,21 @@ const al = async (ad, tur) => {
   return y[tur]();
 };
 let anit;
+let cephe;
 
 onmessage = async ({ data: { ad, istek } }) => {
   try {
     anit ??= al('anit.json', 'json').catch((h) => { anit = undefined; throw h; });
-    const [veri, resim, a, sokak] = await Promise.all([
+    cephe ??= al('cephe.json', 'json').catch((h) => { cephe = undefined; throw h; });
+    const [veri, resim, a, c, sokak] = await Promise.all([
       al(`kare/${ad}.json`, 'json'),
       istek.ana && al(`kare/${ad}.webp`, 'blob').then((b) => createImageBitmap(b, SECENEK)),
       anit,
+      cephe,
       istek.ayrinti && al(`sokak/${ad}.json`, 'json').catch(() => null), // olmazsa sokak eşyasız çizilir
     ]);
     veri.sokak = sokak;
-    const cikti = kareyiKur(...ad.split('_').map(Number), veri, a, istek);
+    const cikti = kareyiKur(...ad.split('_').map(Number), veri, a, c, istek);
     if (resim) {
       const kes = (x, y, n) => createImageBitmap(resim, x, y, n, n, SECENEK);
       cikti.yuzey = await Promise.all([kes(0, 0, EN), kes(0, 2 * EN, EN / 2), kes(0, EN, EN), kes(EN / 2, 2 * EN, EN / 2)]);

@@ -2,6 +2,7 @@
 // docs/isci.js içinde arka planda çalışır. Büyük çatıların ve toprağın rengi uydudan; cepheler, bacalar ve çatı donanımı temsilidir.
 import { KAT, TUR } from './golgelendirici.js';
 import { anitKur } from './anit.js';
+import { cepheKur } from './cephe.js';
 import { esyaKur, tabelaKur } from './sokak.js';
 
 export const KARE = 1000; // m; araclar/sehir_detay.py ile aynı
@@ -317,12 +318,13 @@ function anitEkle(g, { malzeme, model }, zemin) {
 const paket = (g) => ({ kose: g.b.slice(0, g.n * BOYUT), dizin: new Uint32Array(g.dizin) });
 
 /** Karenin ağlarını kurar. ayrinti: balkon, baca, bahçe duvarı ve yol çizgileri; yalnızca yakındaki kareler için. */
-export function kareyiKur(i, j, veri, anit, istek) {
+export function kareyiKur(i, j, veri, anit, cephe, istek) {
   const zemin = new Zemin(i, j, veri.zemin);
   const cikti = {};
   const ana = new Orgu();
   const ince = new Orgu();
   for (const b of veri.bina) binaEkle(ana, istek.ayrinti ? ince : null, zemin, b);
+  for (const b of cephe) if (b.t === `${i}_${j}`) cepheKur(ana, istek.ayrinti ? ince : null, b, ucgenle, kirmaCati);
   if (istek.ana) {
     anitEkle(ana, anit, zemin);
     cikti.ana = paket(ana);

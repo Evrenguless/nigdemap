@@ -197,6 +197,34 @@ export function esyaOrguleri() {
       direk(0.1, 0.1, 4.7, 4.9, TUNC);
       kutu([-0.15, 0.16, 0.12, 4.86], [-0.14, 0.15, 0.13, 5.22], TUNC);
     }),
+    kur(({ yuz, kutu, direk }) => { // bulvarın kıvrık lambası: iki kol arasında turuncu delikli pano, ucunda armatür
+      const [LACI, PANO] = [[34, 48, 62], [206, 122, 44]];
+      direk(0.15, 0.13, -0.6, 1.3, LACI);
+      direk(0.09, 0.08, 1.3, 3.4, LACI);
+      const ic = [[0, 3.4], [0.02, 4.2], [-0.02, 5.2], [0.02, 6.4], [0.2, 7.6], [0.56, 8.6], [1.15, 9.4]];
+      const dis = [[0, 3.4], [-0.34, 4.0], [-0.46, 5.0], [-0.42, 6.2], [-0.2, 7.4], [0.3, 8.6], [1.15, 9.4]];
+      const kol = (h) => h.slice(1).forEach(([x1, z1], i) => {
+        const [x0, z0] = h[i];
+        const [e, w] = [0.045, 0.05];
+        const k = [[x0 - e, z0], [x0 + e, z0], [x1 + e, z1], [x1 - e, z1]];
+        yuz(k.map(([x, z]) => [x, -w, z]), LACI, DUZ);
+        yuz([...k].reverse().map(([x, z]) => [x, w, z]), LACI, DUZ);
+        yuz([[x0 + e, -w, z0], [x0 + e, w, z0], [x1 + e, w, z1], [x1 + e, -w, z1]], LACI, DUZ);
+        yuz([[x0 - e, w, z0], [x0 - e, -w, z0], [x1 - e, -w, z1], [x1 - e, w, z1]], LACI, DUZ);
+      });
+      kol(ic);
+      kol(dis);
+      for (let i = 0; i < ic.length - 1; i++) for (const y of [-0.015, 0.015]) {
+        const k = [[...dis[i]], [...ic[i]], [...ic[i + 1]], [...dis[i + 1]]].map(([x, z]) => [x, y, z]);
+        yuz(y < 0 ? k : k.reverse(), i % 2 ? PANO : PANO.map((v) => v * 0.9), DUZ);
+      }
+      for (const y of [-0.03, 0.03]) { // panodaki yuvarlak arma
+        const k = Array.from({ length: 10 }, (_, i) => [-0.22 + 0.17 * Math.cos((i * Math.PI) / 5), y, 4.35 + 0.17 * Math.sin((i * Math.PI) / 5)]);
+        yuz(y < 0 ? k : k.reverse(), [232, 232, 228], DUZ);
+      }
+      kutu([1.05, 1.75, 0.11, 9.34], [1.05, 1.7, 0.13, 9.46], LACI);
+      kutu([1.15, 1.68, 0.09, 9.3], [1.15, 1.68, 0.09, 9.34], [250, 238, 206], ISIK);
+    }),
   ];
 }
 
@@ -204,7 +232,7 @@ const rast = (x, y, k = 0) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k 
 
 /** Karenin eşyaları türe göre sıralı: { yer: Float32Array, adet: [tür başına] } */
 export function esyaKur(e, kapi, zemin) {
-  const tur = Array.from({ length: 16 }, () => []);
+  const tur = Array.from({ length: 17 }, () => []);
   e = e.slice();
   for (let i = 0; i < kapi.length; i += 3) e.push(kapi[i], kapi[i + 1], kapi[i + 2], 8);
   for (let i = 0; i < e.length; i += 4) {
@@ -240,18 +268,18 @@ export function tabelaKur(t, enCok) {
   c.font = `bold ${Math.round(b * 0.66)}px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif`;
   const k = [];
   const d = [];
-  t.slice(0, sira * Math.floor(boy / b)).forEach(([x, y, a, en, z, renk, ad, tente], i) => {
+  t.slice(0, sira * Math.floor(boy / b)).forEach(([x, y, a, en, z, renk, ad, tente, h = 6.6], i) => {
     const [px, py] = [(i % sira) * g, Math.floor(i / sira) * b];
-    const oran = (g / b) / (en / 6.6); // hücre tabeladan uzunsa yazı aynı oranda geniş çizilir
+    const oran = (g / b) / (en / h); // hücre tabeladan uzunsa yazı aynı oranda geniş çizilir
     const w = c.measureText(ad).width;
     c.save();
     c.translate(px + g / 2, py + b * 0.54);
     c.scale(Math.min(oran, (g - b * 0.5) / w), 1);
     c.fillText(ad, 0, 0);
     c.restore();
-    const [zem, yaz] = RENK[renk].map((r) => r.map((v) => v / 255));
+    const [zem, yaz] = (Array.isArray(renk) ? renk : RENK[renk]).map((r) => r.map((v) => v / 255));
     const [ca, sa] = [Math.cos((a * Math.PI) / 1800), Math.sin((a * Math.PI) / 1800)];
-    const [w2, z0, z1] = [en / 20, z / 10, z / 10 + 0.66];
+    const [w2, z0, z1] = [en / 20, z / 10, (z + h) / 10];
     const p = (yan, dis, h) => [x / 10 + ca * dis - sa * yan, y / 10 + sa * dis + ca * yan, h];
     const yuz = (q, n, uv, r = zem) => {
       const o = k.length / 14;

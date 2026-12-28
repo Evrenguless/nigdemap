@@ -131,7 +131,7 @@ def avlular(binalar, bos, yesillik):
     agac = STRtree(pay)
     sinir_yakin = lambda a: clip_by_rect(sinir, *a.buffer(1).bounds)
     for i, a in enumerate(alanlar):
-        if a.is_empty:
+        if a.is_empty or binalar[i][1].get("e") == 2:  # cepheler.json'daki binaların önü kaldırım
             continue
         rnd = zar(yer[i], 2)
         tur = rnd.randrange(3)
@@ -439,6 +439,7 @@ def uret(ad):
     refuj = refujler(birlestir([y.asf for y, _ in yol if y.tur in CIZGILI]).buffer(0), asfalt, bina, birlestir(G["cim"].bul_g(genis)))
     gecit = unary_union([G["gecit_yolu"][i] for i in G["gecit_yolu_agaci"].query(genis)])
     refuj_cim = yalniz_alan(*(c.difference(gecit) for _, c, _, _ in refuj)) if refuj else Polygon()
+    refuj_cim = yalniz_alan(refuj_cim.difference(unary_union([g for k, g in G["guncel"] if k == "beton"])))  # göbekteki platform
     cicekler = [f for _, _, f, _ in refuj if not f.is_empty]
     for p in G["cicek_yeri"].bul_g(genis):  # uzun refüjde aralıklı çiçeklikler
         f = p.buffer(3.2, 8).intersection(refuj_cim.buffer(-0.5))
@@ -634,6 +635,8 @@ def hazirla():
     G["meydan_duvar"] = [k for p in plan for h in p.get("duvar", ()) for k in kirik(h, 9, 0)]
     binalar = []
     for f in json.loads((VERI / "binalar.geojson").read_text(encoding="utf-8"))["features"]:
+        if f["properties"].get("ic"):  # alt katların üstündeki kule
+            continue
         g = shape(f["geometry"])
         for k in getattr(g, "geoms", [g]):
             p = m.yerel(Polygon(k.exterior))

@@ -28,7 +28,7 @@ from anit_modelle import VERI, metre, rakim
 from sehir_detay import KARE
 from veri_indir import sorgu
 
-LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT = range(16)  # KAPI'ları sehir_zemin.py yazar
+LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF = range(17)  # KAPI'ları sehir_zemin.py yazar
 REFUJ_AGACI = 99
 MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT}
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
@@ -98,6 +98,8 @@ def main():
     agac = STRtree([y.hat for y in yollar])
     binalar = []
     for f in json.loads((VERI / "binalar.geojson").read_text(encoding="utf-8"))["features"]:
+        if f["properties"].get("ic"):
+            continue
         g = shape(f["geometry"])
         for k in parcala(g):
             p = Polygon([metre(q) for q in k.exterior.coords[:-1]])
@@ -125,7 +127,7 @@ def main():
     def koy(x, y, a, tur, ara, haric=None, pay=0.25, r=0.4):
         """Yolun ya da binanın içine, aynı türden birinin ara metre yakınına koymaz."""
         p, h = Point(x, y), (int(x // 40), int(y // 40))
-        sinif = SEDAN if SEDAN <= tur <= MINIBUS else LAMBA if tur == KISA_LAMBA else tur
+        sinif = SEDAN if SEDAN <= tur <= MINIBUS else LAMBA if tur in (KISA_LAMBA, MOTIF) else tur
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 if any(s == sinif and math.hypot(x - u, y - v) < ara for u, v, s in dolu[h[0] + i, h[1] + j]):
@@ -179,6 +181,8 @@ def main():
                     for g in (0, 4, 8, 12, 16) for e in (0.3, 0.8, 1.5, 2.5, 3.5))
 
     # Lambalar ve arabalar
+    cephe = json.loads((m.Path(__file__).resolve().parent / "cepheler.json").read_text(encoding="utf-8"))
+    motif = Polygon(cephe["motif_lamba"])
     for y in yollar:
         L, rnd = y.hat.length, random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), round(y.hat.length))))
         if y.tur in ("service", "unknown") or L < 12:
@@ -191,12 +195,13 @@ def main():
                 continue
             t = s * (-1) ** i if ana and w > 4.5 else s
             orta = next((o for o in (refuj_ortasi(x, z, a, w, k) for k in (-1, 1)) if o), None) if ana else None
+            motifli = ana and motif.contains(Point(x, z))  # sokak görüntülerinde görülen kıvrık lambalar
             if orta:  # iki kollu direk refüjün ortasına
-                koy(orta[0], orta[1], a + math.pi / 2, CIFT_LAMBA, 21, y, 0.2, 0.3)
+                koy(orta[0], orta[1], a + math.pi / 2, MOTIF if motifli else CIFT_LAMBA, 21, y, 0.2, 0.3)
                 continue
             if meydanda(x, z):
                 continue
-            koy(*yan(x, z, a, t * (max(w + 0.55, k - 0.6) if not yaya else w - 0.4)), a - t * math.pi / 2, LAMBA if ana else KISA_LAMBA, adim * 0.6, y)
+            koy(*yan(x, z, a, t * (max(w + 0.55, k - 0.6) if not yaya else w - 0.4)), a - t * math.pi / 2, MOTIF if motifli else LAMBA if ana else KISA_LAMBA, adim * 0.6, y)
         if yaya:
             for i, d in enumerate(np.arange(9, L - 5, 21)):
                 x, z, a, w, k = y.yer(d)
@@ -318,7 +323,7 @@ def main():
         adaylar = []
         for i in bina_agaci.query(p.buffer(18), predicate="intersects"):
             oz, b = binalar[i]
-            if oz.get("m") or b.area < 35:
+            if oz.get("m") or (b.area < 35 and oz.get("e") != 2):
                 continue
             kat = max(1, round(oz["h"] / KAT))
             h = list(b.exterior.coords)
@@ -335,6 +340,9 @@ def main():
                 if uz > 24 or (yn[0] * n[0] + yn[1] * n[1]) < 0.6 * uz:  # yola bakmayan yan ve arka cephe
                     continue
                 adaylar.append((LineString([u, v]).distance(p) + uz * 0.35, i, j, u, v, en, n, kat, oz["h"]))
+        if adaylar and binalar[min(adaylar)[1]][0].get("e") == 2:  # tabelası cepheler.json'da
+            say["elle tanımlı binada"] += 1
+            continue
         for _, i, j, u, v, en, n, kat, H in sorted(adaylar)[:5]:
             ust = s["tur"] in OFIS and kat >= 3  # emlakçı, avukat, diş hekimi: birinci kat
             w = min(boy, en - 0.4)
@@ -371,6 +379,17 @@ def main():
         else:
             say["yeri bulunamayan"] += 1
 
+    for b in json.loads((VERI / "cephe.json").read_text(encoding="utf-8")):
+        for s in b["tabela"]:
+            h = b["kutle"][s["k"][0]]["h"]
+            u, v = h[s["k"][1]], h[(s["k"][1] + 1) % len(h)]
+            en = math.dist(u, v)
+            e = ((v[0] - u[0]) / en, (v[1] - u[1]) / en)
+            q = [u[i] + e[i] * s["s"] + n * s.get("d", 0.04) for i, n in enumerate((e[1], -e[0]))]
+            kare(*q)["t"].append([round(q[0] * 10), round(q[1] * 10), round(math.degrees(math.atan2(-e[0], e[1])) * 10) % 3600, round(s["en"] * 10),
+                                  b["z"] + round(s["z"] * 10), [s["zr"], s["yr"]], s["ad"], s.get("tente", 0), round(s["boy"] * 10)])
+            say["elle tabela"] += 1
+
     klasor = VERI / "sokak"
     klasor.mkdir(exist_ok=True)
     for f, v in kareler_eski.items():
@@ -378,7 +397,7 @@ def main():
         f.write_text(json.dumps(v, separators=(",", ":")))
         k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt")
+    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba")
     print({adlar[k] if isinstance(k, int) else k: v for k, v in say.items()})
     print(f"sokak: {sum(f.stat().st_size for f in klasor.glob('*.json')) / 1e6:.1f} MB, en çok tabela", max((len(k["t"]), a) for a, k in kareler.items()))
 

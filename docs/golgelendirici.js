@@ -1,6 +1,6 @@
 // Şehir katmanlarının ekran kartı programları (GLSL): bina, ağaç, zemin, yol çizgisi ve gölge.
 export const KAT = 3.2;
-export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11, kamu: 12, sanayi: 13, kamuGiris: 14, isik: 15, cali: 16 };
+export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11, kamu: 12, sanayi: 13, kamuGiris: 14, isik: 15, cali: 16, kaplama: 17, pencere: 18 };
 
 const BASLIK = `#version 300 es
 precision highp float;
@@ -232,6 +232,37 @@ void main() {
     c *= 1.0 - 0.14 * smoothstep(0.50, 0.70, leke.b);
     c *= 0.90 + 0.2 * ince.g;
     c *= 1.0 - 0.16 * yakin * step(0.97, fract(vYer.x + vYer.y * 0.2));
+  } else if (vTur > 17.5) { // elle tanımlanan cephenin camı (docs/cephe.js): çerçeve, kayıt, perde
+    if (dot(n, bak) < 0.0) n = -n;
+    float bicim = floor(vTohum / 32.0), t = fract(vTohum * 0.618), t2 = fract(vTohum * 0.381 + 0.2);
+    vec2 L = max(vOlcu, vec2(0.1)), k = min(vUv, L - vUv);
+    float kenar = bicim > 2.5 ? 0.03 : 0.07;
+    float adet = max(1.0, floor(L.x / (bicim < 0.5 ? 0.75 : bicim < 1.5 ? 1.7 : bicim < 2.5 ? 0.6 : 1.3) + 0.5));
+    float ara = abs(fract(vUv.x / L.x * adet + 0.5) - 0.5) * L.x / adet;
+    float ic = smoothstep(kenar - e.x, kenar + e.x, k.x) * smoothstep(kenar - e.y, kenar + e.y, k.y) * smoothstep(0.0, 0.03 + e.x, ara);
+    if (bicim > 2.5) { // renkli cam korkuluk
+      c = mix(vec3(0.42, 0.44, 0.45), c * (0.75 + 0.25 * k.y), ic);
+      yansima = gok * (0.10 + 0.45 * yalama) * ic;
+    } else {
+      vec2 o = clamp(vUv / L, 0.0, 1.0);
+      vec3 cam = mix(vec3(0.10, 0.13, 0.16), vec3(0.20, 0.25, 0.29), o.y);
+      float per = 0.0;
+      if (bicim < 0.5) per = t > 0.8 ? 1.0 : t > 0.35 ? 1.0 - smoothstep(0.22 + 0.2 * t2, 0.24 + 0.2 * t2, min(o.x, 1.0 - o.x)) : 0.0;
+      else if (bicim > 1.5) { cam = vec3(0.34, 0.41, 0.41); per = t > 0.5 ? 0.6 : 0.15; }
+      cam = mix(cam, vec3(0.74, 0.72, 0.67) * (0.88 + 0.12 * sin(vUv.x * 62.0) * yakin), per * 0.7);
+      float cukur = bicim < 0.5 ? 1.0 - smoothstep(0.08, 0.22, L.y - vUv.y) : 0.0;
+      c = mix(c, cam * (1.0 - 0.45 * cukur), ic);
+      yansima = gok * (0.18 + 0.62 * yalama) * ic * (1.0 - per * 0.5);
+      parlak += vec3(1.0, 0.74, 0.40) * ic * step(bicim > 0.5 && bicim < 1.5 ? 0.35 : 0.62, t2) * (0.5 + 0.4 * t);
+    }
+  } else if (vTur > 16.5) { // sıva ya da levha kaplama; penceresiz
+    if (dot(n, bak) < 0.0) n = -n;
+    vec4 iri = texture(gurultu, vUv / vec2(13.0, 17.0) + vYer.xy / 400.0), ince = texture(gurultu, vUv / 1.9);
+    c *= 0.91 + 0.18 * iri.r;
+    c *= mix(1.0, 0.92 + 0.16 * ince.g, yakin);
+    c *= 1.0 - 0.12 * smoothstep(0.55, 0.80, texture(gurultu, vec2(vUv.x / 2.3, vUv.y / 31.0)).b);
+    c *= mix(0.80, 1.0, smoothstep(-0.2, 1.4 + iri.b, vUv.y));
+    if (vTohum > 127.5) c *= 1.0 - 0.16 * yakin * max(cizgi(fract(vUv.x / 1.5) * 1.5 - 0.75, 0.012, e.x), cizgi(fract(vUv.y / 0.75) * 0.75 - 0.375, 0.012, e.y));
   } else if (vTur > 15.5) { // budanmış çalı
     vec3 q = vYer * 2.3;
     float y = texture(gurultu, q.xy + q.z * 0.37).g * 0.5 + texture(gurultu, q.yx * 0.31 + q.z * 0.61).r * 0.5;

@@ -240,6 +240,9 @@ def main():
         tabanlar.append(p)
         if oz.get("m"):
             continue
+        if oz.get("e") == 2:  # cepheler.json: ağını docs/cephe.js kurar
+            oz.update(d=3, t=kare(p.centroid.x, p.centroid.y), c="".join(f"{round(int(oz['r'][i:i + 2], 16) * 0.75 + v * 0.25):02x}" for i, v in zip((0, 2, 4), (226, 214, 192))))
+            continue
         p = Polygon(p.simplify(0.15).exterior)
         if not p.exterior.is_ccw:
             p = Polygon(list(p.exterior.coords)[::-1])
@@ -324,10 +327,16 @@ def main():
     # Zemin (sehir_zemin.py) korunur: küçük bir düzeltmeden sonra yalnızca değişen karelerin zemini yenilenebilir
     for e in KLASOR.glob("*.json"):
         eski = json.loads(e.read_text(encoding="utf-8"))
-        kareler[e.stem].update({k: eski[k] for k in ("cizgi", "duvar", "zemin") if k in eski})
+        kareler[e.stem].update({k: eski[k] for k in ("cizgi", "duvar", "zemin", "kapi", "bordur", "cali", "refuj", "sira") if k in eski})
     for ad, v in kareler.items():
         yaz(KLASOR / f"{ad}.json", v)
     yaz(dosya, veri)
+    cephe = json.loads((Path(__file__).parent / "cepheler.json").read_text(encoding="utf-8"))["bina"]
+    for b in cephe:
+        b["z"] = round(min(rakim(p) for k in b["kutle"] if not k["z"][0] for p in k["h"]) * 10)
+        b["t"] = kare(*np.mean(b["kutle"][0]["h"], axis=0))
+        del b["kaynak"]
+    yaz(VERI / "cephe.json", cephe)
     enk = max(kareler.items(), key=lambda k: len(k[1]["agac"]))
     print(len(kareler), "kare;", dict(say), "; en çok ağaç:", enk[0], len(enk[1]["agac"]) // 3)
     print(f"binalar.geojson {dosya.stat().st_size / 1e6:.1f} MB, kareler {sum(e.stat().st_size for e in KLASOR.glob('*')) / 1e6:.1f} MB")

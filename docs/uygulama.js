@@ -317,7 +317,7 @@ function binaKarti(p, { lng, lat }) {
       ? `Yükseklik: yaklaşık ${yukseklik}, ${Math.max(1, Math.round(p.h / 3.2))} kat (uydu ölçümü)`
       : `Yükseklik: yaklaşık ${yukseklik} (tahmin)`),
     oge('p', `Taban alanı: ${p.a.toLocaleString('tr')} m²`),
-    p.d && oge('p', p.d === 2 ? 'Çatı rengi uydu görüntüsünden alındı. Pencere, balkon ve cephe rengi temsilidir.' : 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
+    p.d && oge('p', p.d === 3 ? 'Kat sayısı, renkler ve balkon düzeni sokak görüntüsüne bakılarak modellendi. Ölçüler yaklaşıktır.' : p.d === 2 ? 'Çatı rengi uydu görüntüsünden alındı. Pencere, balkon ve cephe rengi temsilidir.' : 'Çatı, pencere ve renkler temsilidir.', { className: 'soluk' }),
     !p.k && oge('p', 'Bu binanın kat sayısı açık veride yok. Biliyorsan OpenStreetMap’e ekleyebilirsin; veri yenilendiğinde burada da görünür.', { className: 'soluk' }),
     googleSatiri({ lng, lat }),
     bag(p.k ? 'OpenStreetMap’te düzenle' : 'Kat sayısını ekle', osm),

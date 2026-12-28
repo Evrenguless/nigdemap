@@ -9,7 +9,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from shapely import STRtree
+from shapely import STRtree, union_all
+from shapely.affinity import affine_transform, translate
 from shapely.geometry import Point, Polygon, shape
 
 import egiklik
@@ -46,11 +47,30 @@ def main():
         alan = Polygon(a["halka"])
         sil |= {int(i) for i in agac.query(alan, predicate="intersects")
                 if alan.contains(sekil[i].representative_point()) and "ami" not in f[i]["properties"].get("ad", "")}
+    # Sokak görüntüsünden elle tanımlanan binalar (cepheler.json): altlarında kalan eski çizimler silinir
+    O, KX, KY = egiklik.O, egiklik.KX, egiklik.KY
+    cephe = json.loads((Path(__file__).parent / "cepheler.json").read_text(encoding="utf-8"))["bina"]
+    taban = union_all([Polygon(k["h"]) for b in cephe for k in b["kutle"]])
+    genis = affine_transform(taban.envelope.buffer(30), [1 / KX, 0, 0, 1 / KY, O[0], O[1]])
+    for i in agac.query(genis, predicate="intersects"):
+        if f[i]["properties"].get("m"):
+            continue
+        h, x = min(f[i]["properties"]["h"], egiklik.EN_COK), (sekil[i].centroid.x - O[0]) * KX
+        yer = translate(affine_transform(sekil[i], [KX, 0, 0, KY, -O[0] * KX, -O[1] * KY]), *(-k * h for k in egiklik.oran(x)))
+        if yer.intersection(taban).area > 0.35 * yer.area:
+            sil.add(int(i))
     veri["features"] = [k for i, k in enumerate(f) if i not in sil and not k["properties"].get("e")]
     for k in d["ekle"]:  # fotoğraftan ya da daha yeni uydu görüntüsünden elle eklenen binalar
         halka = k["halka"] + k["halka"][:1]
         oz = {"h": k["h"], "k": 0, "a": round(alan_m2(halka)), "e": 1} | {a: k[a] for a in ("ad", "s", "r", "u") if a in k}
         veri["features"].append({"type": "Feature", "properties": oz, "geometry": {"type": "Polygon", "coordinates": [halka]}})
+    for no, b in enumerate(cephe):
+        for j, k in enumerate(b["kutle"]):
+            (a, c), h = egiklik.oran(k["h"][0][0]), k["z"][1]
+            halka = [[round(O[0] + (x + a * h) / KX, 7), round(O[1] + (y + c * h) / KY, 7)] for x, y in k["h"] + k["h"][:1]]
+            renk = b["renk"][k.get("cati", {}).get("r", k["r"])]
+            oz = {"h": h, "k": 0, "a": round(Polygon(k["h"]).area), "e": 2, "ad": b["ad"], "r": "".join(f"{v:02x}" for v in renk), "u": 1}
+            veri["features"].append({"type": "Feature", "properties": oz | ({"ic": 1} if k["z"][0] else {}), "geometry": {"type": "Polygon", "coordinates": [halka]}})
     yaz("binalar.geojson", veri)
 
     bilgi = json.loads((CIKTI / "bilgi.json").read_text(encoding="utf-8"))
