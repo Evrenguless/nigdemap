@@ -1,6 +1,6 @@
 // Şehir katmanlarının ekran kartı programları (GLSL): bina, ağaç, zemin, yol çizgisi ve gölge.
 export const KAT = 3.2;
-export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11, kamu: 12, sanayi: 13, kamuGiris: 14, isik: 15 };
+export const TUR = { duvar: 0, dukkan: 1, kiremit: 2, sac: 3, dam: 4, duz: 5, giris: 6, panel: 7, bahce: 8, tas: 9, kursun: 10, cam: 11, kamu: 12, sanayi: 13, kamuGiris: 14, isik: 15, cali: 16 };
 
 const BASLIK = `#version 300 es
 precision highp float;
@@ -232,6 +232,11 @@ void main() {
     c *= 1.0 - 0.14 * smoothstep(0.50, 0.70, leke.b);
     c *= 0.90 + 0.2 * ince.g;
     c *= 1.0 - 0.16 * yakin * step(0.97, fract(vYer.x + vYer.y * 0.2));
+  } else if (vTur > 15.5) { // budanmış çalı
+    vec3 q = vYer * 2.3;
+    float y = texture(gurultu, q.xy + q.z * 0.37).g * 0.5 + texture(gurultu, q.yx * 0.31 + q.z * 0.61).r * 0.5;
+    c *= 0.55 + 0.95 * y;
+    n = normalize(mix(n, kabart(n, vYer, y * 0.12), yakin));
   } else if (vTur > 14.5) { // lamba ve yeşil ışık: gece yanar
     parlak += c * 1.1;
   } else if (vTur > 10.5) { // cam: gündüz gökyüzünü yansıtır, gece içeriden aydınlık
@@ -464,20 +469,21 @@ void main() {
   // Dokuz komşudan ağırlığı en çok olan türü seç: kenar basamak değil düzgün eğri olur
   vec3 wx = vec3(0.5 * (0.5 - w.x) * (0.5 - w.x), 0.75 - w.x * w.x, 0.5 * (0.5 + w.x) * (0.5 + w.x));
   vec3 wy = vec3(0.5 * (0.5 - w.y) * (0.5 - w.y), 0.75 - w.y * w.y, 0.5 * (0.5 + w.y) * (0.5 + w.y));
-  float oy[7] = float[7](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-  float tonu[7] = float[7](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-  float agir[7] = float[7](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  float oy[11] = float[11](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  float tonu[11] = float[11](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  float agir[11] = float[11](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
   int no = 0;
   for (int k = 0; k < 9; k++) {
     int i = k % 3, j = k / 3;
     vec2 r = texelFetch(yuzey3, ik + ivec2(i - 1, j - 1), 0).rg;
-    int m = clamp(int(r.r * 255.0 / 30.0 + 0.5), 0, 6);
+    int m = clamp(int(r.r * 255.0 / 25.0 + 0.5), 0, 9);
+    if (m == 7 && r.g > 0.5) m = 10; // iki meydan taşının sınırı da düzgün çıksın
     float ag = wx[i] * wy[j];
     oy[m] += ag;
     if (ag > agir[m]) { agir[m] = ag; tonu[m] = r.g; }
     if (oy[m] > oy[no]) no = m;
   }
-  float tur = float(no), ton = tonu[no];
+  float tur = no == 10 ? 7.0 : float(no), ton = tonu[no];
   float cimli = 0.0;
   if (tur > 0.5) {
     float acik = 0.84 + 0.30 * ton;
@@ -492,6 +498,22 @@ void main() {
     } else if (tur < 4.5) { // kilit parke
       t = doku(D_PARKE, p, dx, dy, 1.9);
       c = mix(vec3(0.60, 0.57, 0.53), vec3(0.62, 0.45, 0.38), step(0.62, fract(ton * 7.7))) * t.rgb * 2.0 * acik * (0.86 + 0.26 * iri.r); h = t.a * 0.03;
+    } else if (tur > 8.5) { // çiçeklik: renk öbekleri
+      vec2 q = p / 0.34, g0 = floor(q), f0 = fract(q) - 0.5;
+      vec2 rs = fract(sin(vec2(dot(g0, vec2(12.9898, 78.233)), dot(g0, vec2(39.35, 11.13)))) * 43758.5);
+      float cc = 1.0 - smoothstep(0.24, 0.34 + piksel, length(f0 + (rs - 0.5) * 0.35));
+      vec3 cr = iri.g < 0.42 ? vec3(0.80, 0.16, 0.18) : iri.g < 0.52 ? vec3(0.90, 0.70, 0.16) : iri.g < 0.62 ? vec3(0.86, 0.82, 0.86) : vec3(0.50, 0.24, 0.62);
+      vec3 yaprak = vec3(0.17, 0.30, 0.10) * (0.7 + 0.7 * ince.g);
+      c = mix(yaprak, cr * (0.8 + 0.4 * rs.x), mix(0.42, cc * step(0.22, rs.y), yakin)); h = cc * 0.05;
+    } else if (tur > 7.5) { // bakımlı çim
+      t = dokuSerbest(D_CIM, p, dx, dy, 2.6, karis);
+      c = vec3(0.24, 0.37, 0.12) * t.rgb * 2.0 * (0.86 + 0.22 * iri.r) * (0.97 + 0.06 * step(0.5, fract((p.x * 0.88 + p.y * 0.47) / 2.4))); h = t.a * 0.05;
+    } else if (tur > 6.5) { // meydan taşı: açık traverten ya da gri granit, koyu kuşaklı
+      vec2 q = mat2(0.883, -0.469, 0.469, 0.883) * p;
+      bool gri = ton > 0.5;
+      t = doku(D_PLAKA, q, dx, dy, gri ? 1.8 : 1.4);
+      float kusak = 1.0 - min(karo(q / vec2(gri ? 9.0 : 6.0, gri ? 4.5 : 6.0), gri ? 0.035 : 0.028, piksel / 6.0), 1.0);
+      c = mix(gri ? vec3(0.62, 0.62, 0.60) : vec3(0.76, 0.70, 0.61), gri ? vec3(0.78, 0.75, 0.69) : vec3(0.44, 0.41, 0.38), kusak) * t.rgb * 2.0 * (0.92 + 0.14 * iri.r); h = t.a * 0.012;
     } else if (tur > 5.5) { // koşu pisti
       t = dokuSerbest(D_ASFALT, p, dx, dy, 2.0, karis);
       c = vec3(0.60, 0.25, 0.17) * mix(vec3(1.0), t.rgb * 2.0, 0.5) * (0.90 + 0.18 * iri.r); h = t.a * 0.004;
@@ -499,7 +521,7 @@ void main() {
       t = dokuSerbest(D_ASFALT, p, dx, dy, 4.0, karis);
       c = vec3(0.45, 0.445, 0.44) * t.rgb * 2.0 * acik * (0.86 + 0.28 * iri.r); h = t.a * 0.01;
     }
-    yesil *= tur < 1.5 ? 0.45 : tur < 2.5 ? 1.0 : 0.1;
+    yesil *= tur < 1.5 ? 0.45 : tur < 2.5 ? 1.0 : tur < 6.5 ? 0.1 : 0.0;
     park *= tur < 1.5 ? 0.35 : tur < 2.5 ? 1.0 : 0.0;
   }
   cimli = max(max(yesil, cimli), 0.80 * park * smoothstep(0.24, 0.40, iri.b * 0.5 + orta.r * 0.5));
@@ -599,7 +621,18 @@ void main() {
   vec4 orta = texture(gurultu, vYer.xy / 2.7), ince = texture(gurultu, vYer.xy / 0.6);
   vec3 c = vec3(0.86, 0.85, 0.80);
   float a = 0.88 - 0.7 * smoothstep(0.45, 0.75, orta.r * 0.6 + ince.g * 0.4); // aşınmış boya
-  if (vTur > 4.5) { // mezar: mermer çerçeve, ortası toprak, başta taş
+  if (vTur > 5.5) { // şerit oku: 6 düz, 7 düz ve sağ, 8 düz ve sol
+    vec2 k = vKose; if (vTur > 7.5) k.y = -k.y;
+    float e = max(fwidth(k.x), 0.01), f = max(fwidth(k.y), 0.02);
+    float govde = (1.0 - smoothstep(0.09, 0.09 + f, abs(k.y))) * step(k.x, 0.5);
+    float bas = step(0.45, k.x) * (1.0 - smoothstep(-f, f, abs(k.y) - (1.0 - k.x) * 0.62));
+    float ok = max(govde, bas);
+    if (vTur > 6.5) { // yana dönen kol
+      ok = max(ok, step(k.y, 0.0) * step(-0.62, k.y) * (1.0 - smoothstep(0.05, 0.05 + e, abs(k.x + 0.15 + k.y * 0.25))));
+      ok = max(ok, step(k.y, -0.55) * (1.0 - smoothstep(-e, e, abs(k.x + 0.0) - (k.y + 1.0) * 0.45)));
+    }
+    a *= ok;
+  } else if (vTur > 4.5) { // mezar: mermer çerçeve, ortası toprak, başta taş
     vec2 k = 1.0 - abs(vKose);
     float ic = smoothstep(0.10, 0.16, k.x) * smoothstep(0.24, 0.34, k.y);
     c = mix(vec3(0.82, 0.81, 0.78), vec3(0.42, 0.38, 0.27) * (0.7 + 0.6 * ince.g), ic * step(vKose.x, 0.72));

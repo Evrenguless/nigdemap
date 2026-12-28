@@ -28,7 +28,9 @@ from anit_modelle import VERI, metre, rakim
 from sehir_detay import KARE
 from veri_indir import sorgu
 
-LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR = range(11)  # KAPI'ları sehir_zemin.py yazar
+LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT = range(16)  # KAPI'ları sehir_zemin.py yazar
+REFUJ_AGACI = 99
+MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT}
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
 MAHALLE = ("residential", "living_street", "unclassified")
 KAT = 3.2
@@ -137,6 +139,34 @@ def main():
 
     yan = lambda x, y, a, e: (x - math.sin(a) * e, y + math.cos(a) * e)
 
+    # Elle çizilmiş meydanlar (meydanlar.json)
+    meydanlar = [k for k in json.loads((m.Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))["meydan"]]
+    meydan_alan = STRtree([Polygon(k["sinir"]) for k in meydanlar if k["sinir"]])
+    meydanda = lambda x, y: len(meydan_alan.query(Point(x, y), predicate="within")) > 0
+    for k in meydanlar:
+        for x, y, a, tur in k["esya"]:
+            tur = MEYDAN[tur]
+            dolu[int(x // 40), int(y // 40)].append((x, y, LAMBA if tur == KISA_LAMBA else tur))
+            kare(x, y)["e"].extend((round(x * 10), round(y * 10), round(a * 10) % 3600, tur))
+            say[tur] += 1
+        for x, y, h in k["agac"]:
+            sira[f"{math.floor(x / KARE)}_{math.floor(y / KARE)}"] += [round(x * 10), round(y * 10), round(h * 10)]
+
+    # Çimli orta refüjler ve göbekler
+    refuj = [Polygon(np.array(h).reshape(-1, 2) / 10) for v in kareler_eski.values() for h in v.get("refuj", ()) if len(h) > 5]
+    refuj = [p for p in refuj if p.is_valid]
+    refuj_agaci = STRtree(refuj)
+
+    def refuj_ortasi(x, y, a, w, t):
+        """Yolun t yanındaki refüjün ortası ve eni; refüj yoksa None."""
+        kesit = LineString([yan(x, y, a, t * (w + 0.2)), yan(x, y, a, t * (w + 15))])
+        for i in refuj_agaci.query(kesit, predicate="intersects"):
+            h = refuj[i].intersection(kesit)
+            if h.geom_type == "LineString" and h.length > 1.1 and h.distance(Point(kesit.coords[0])) < 1.6:
+                return (*h.interpolate(0.5, normalized=True).coords[0], h.length)
+        return None
+
+
     # Trafik ışıkları: yolun iki yanında, gelen araca dönük
     altyapi = sorgu(surum, "base", "infrastructure", "class as tur, subtype")
     for s in altyapi:
@@ -160,6 +190,12 @@ def main():
             if not ana and not yaya and not len(bina_agaci.query(Point(x, z).buffer(35))):
                 continue
             t = s * (-1) ** i if ana and w > 4.5 else s
+            orta = next((o for o in (refuj_ortasi(x, z, a, w, k) for k in (-1, 1)) if o), None) if ana else None
+            if orta:  # iki kollu direk refüjün ortasına
+                koy(orta[0], orta[1], a + math.pi / 2, CIFT_LAMBA, 21, y, 0.2, 0.3)
+                continue
+            if meydanda(x, z):
+                continue
             koy(*yan(x, z, a, t * (max(w + 0.55, k - 0.6) if not yaya else w - 0.4)), a - t * math.pi / 2, LAMBA if ana else KISA_LAMBA, adim * 0.6, y)
         if yaya:
             for i, d in enumerate(np.arange(9, L - 5, 21)):
@@ -180,6 +216,8 @@ def main():
                     if r * 14 > yakin * (0.42 if t == s else 0.10) * 2:  # seyrek yerleşimde az araba
                         continue
                     x, z = yan(x, z, a, t * (w - 1.0))
+                    if meydanda(x, z) or refuj_ortasi(*y.yer(d)[:4], t):
+                        continue
                     koy(x, z, a + (math.pi if t > 0 else 0), rnd.choice((SEDAN, SEDAN, KASA, KASA, MINIBUS)), 4.9, y, 1.2, 1.1)
 
             if y.tur == "tertiary" and L > 40:  # park yerlerinin çizgisi
@@ -193,6 +231,26 @@ def main():
                         kare(u, v)["c"].extend((round(u * 10), round(v * 10), round(math.degrees(aci) * 10), l, 1, 0))
                     say["park yeri"] += 1
 
+    # Refüj ağaçları tek sıra; dar refüjde alçak
+    for y in yollar:
+        if y.tur not in ANA:
+            continue
+        rnd = random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), "refüj")))
+        boy = rnd.uniform(38, 58)
+        for d in np.arange(4, y.hat.length - 3, 4):
+            x, z, a, w, _ = y.yer(d)
+            for t in (-1, 1):
+                o = refuj_ortasi(x, z, a, w, t)
+                if not o or o[2] < 1.3 or len(engel_agaci.query(Point(o[:2]).buffer(3), predicate="intersects")):
+                    continue
+                h = int(o[0] // 40), int(o[1] // 40)
+                yakin = [(math.hypot(o[0] - u, o[1] - v), s) for i in (-1, 0, 1) for j in (-1, 0, 1) for u, v, s in dolu[h[0] + i, h[1] + j]]
+                if any(e < (9 if s == REFUJ_AGACI else 3 if s in (CIFT_LAMBA, LAMBA, ISIK) else 6 if s == ANIT else 0) for e, s in yakin) or yolda(Point(o[:2]), 0.3, y):
+                    continue
+                dolu[h].append((o[0], o[1], REFUJ_AGACI))
+                sira[f"{math.floor(o[0] / KARE)}_{math.floor(o[1] / KARE)}"] += [round(o[0] * 10), round(o[1] * 10), round(min(boy, 30 + 12 * o[2]) * rnd.uniform(0.85, 1.15))]
+                say["refüj ağacı"] += 1
+
     # Kaldırım yeterince genişse sıra ağaçlar; uydu haritasındaki gerçek ağaçların, kapıların ve lambaların önüne konmaz
     for y in yollar:
         L, rnd = y.hat.length, random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), "ağaç")))
@@ -204,7 +262,11 @@ def main():
                 x, z, a, w, k = y.yer(d)
                 if k - w < 1.7 or rnd.random() < 0.12 or len(bina_agaci.query(Point(x, z).buffer(30))) < 2:
                     continue
+                if refuj_ortasi(x, z, a, w, t):
+                    continue
                 x, z = yan(x, z, a, t * (w + 0.85))
+                if meydanda(x, z) or len(refuj_agaci.query(Point(x, z).buffer(0.8), predicate="intersects")):
+                    continue
                 if len(engel_agaci.query(Point(x, z).buffer(3.2), predicate="intersects")):
                     continue
                 if any(s in (LAMBA, ISIK) and math.hypot(x - u, z - v) < 2.5 for i in (-1, 0, 1) for j in (-1, 0, 1)
@@ -316,7 +378,7 @@ def main():
         f.write_text(json.dumps(v, separators=(",", ":")))
         k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç")
+    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt")
     print({adlar[k] if isinstance(k, int) else k: v for k, v in say.items()})
     print(f"sokak: {sum(f.stat().st_size for f in klasor.glob('*.json')) / 1e6:.1f} MB, en çok tabela", max((len(k["t"]), a) for a, k in kareler.items()))
 

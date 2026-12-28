@@ -286,6 +286,26 @@ function duvarEkle(g, zemin, duvar) {
   }
 }
 
+// Meydan bordürleri, oturma duvarları ve budanmış çalılar: [x0, y0, x1, y1, en, boy (dm)]...
+function seritEkle(g, zemin, liste, tur, renk) {
+  for (let e = 0; e < liste.length; e += 6) {
+    const [ax, ay, bx, by, en, boy] = liste.slice(e, e + 6).map((v) => v / 10);
+    const l = Math.hypot(bx - ax, by - ay);
+    if (l < 0.05) continue;
+    const u = [(bx - ax) / l, (by - ay) / l];
+    const [w, uc] = [en / 2, en < 0.4 ? 0 : 0.05];
+    const p = (s, y, z) => {
+      const [x, q] = s ? [bx + u[0] * uc, by + u[1] * uc] : [ax - u[0] * uc, ay - u[1] * uc];
+      return [x - u[1] * w * y, q + u[0] * w * y, zemin.yukseklik(x, q) + z];
+    };
+    const yuz = (k, n, uz, h) => g.dortgen(k.map((q, i) => [q, i % 3 ? uz : 0, i > 1 ? h : 0]), n, 0, 0, tur, renk);
+    for (const y of [-1, 1]) yuz(y < 0 ? [p(0, y, -0.4), p(1, y, -0.4), p(1, y, boy), p(0, y, boy)] : [p(1, y, -0.4), p(0, y, -0.4), p(0, y, boy), p(1, y, boy)], [-u[1] * y, u[0] * y, 0], l, boy);
+    yuz([p(0, -1, boy), p(1, -1, boy), p(1, 1, boy), p(0, 1, boy)], [0, 0, 1], l, en);
+    yuz([p(0, 1, -0.4), p(0, -1, -0.4), p(0, -1, boy), p(0, 1, boy)], [-u[0], -u[1], 0], en, boy);
+    yuz([p(1, -1, -0.4), p(1, 1, -0.4), p(1, 1, boy), p(1, -1, boy)], [u[0], u[1], 0], en, boy);
+  }
+}
+
 // Kale, cami ve türbeler: bu karede duranlar
 function anitEkle(g, { malzeme, model }, zemin) {
   for (const m of model) {
@@ -320,6 +340,8 @@ export function kareyiKur(i, j, veri, anit, istek) {
   }
   if (istek.ayrinti) {
     duvarEkle(ince, zemin, veri.duvar);
+    seritEkle(ince, zemin, veri.bordur ?? [], TUR.duz, [206, 200, 188]);
+    seritEkle(ince, zemin, veri.cali ?? [], TUR.cali, [62, 92, 40]);
     cikti.ince = paket(ince);
     const [kose, dizin] = zemin.cizgiler(veri.cizgi.concat(veri.sokak?.c ?? []));
     cikti.cizgi = { kose, dizin };

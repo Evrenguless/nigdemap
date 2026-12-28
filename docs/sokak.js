@@ -1,5 +1,5 @@
 // Sokak ayrıntıları (araclar/sokak.py): lamba, bank, çöp kutusu, trafik ışığı, park etmiş arabalar, bahçe kapıları,
-// kafe masaları, ağaç çukurları, dükkân tabelaları ve tenteler.
+// kafe masaları, ağaç çukurları, meydan eşyaları, dükkân tabelaları ve tenteler.
 import { TUR } from './golgelendirici.js';
 
 // Tabela zemini ve yazısı; sıra araclar/sokak.py ile aynı
@@ -129,6 +129,74 @@ export function esyaOrguleri() {
       for (const [a, b] of [[-0.58, -0.48], [0.48, 0.58]]) kutu([a, b, 0.58, -0.2], [a, b, 0.58, 0.1], [186, 182, 174]);
       for (const s of [-1, 1]) yuz([[-0.5, s * 0.53 - 0.05, 0.1], [0.5, s * 0.53 - 0.05, 0.1], [0.5, s * 0.53 + 0.05, 0.1], [-0.5, s * 0.53 + 0.05, 0.1]], [186, 182, 174], DUZ);
     }),
+    kur(({ kutu, direk }) => { // refüjde iki kollu lamba
+      direk(0.17, 0.14, -0.6, 0.9, GRI);
+      direk(0.09, 0.055, 0.9, 9, GRI);
+      kutu([-1.8, 1.8, 0.035, 8.88], [-1.8, 1.8, 0.035, 8.97], GRI);
+      for (const s of [-1, 1]) {
+        const [a, b] = s > 0 ? [1.65, 2.3] : [-2.3, -1.65];
+        kutu([a, b, 0.09, 8.83], [a, b, 0.12, 8.98], [96, 100, 104]);
+        kutu([a + 0.05, b - 0.05, 0.075, 8.79], [a + 0.05, b - 0.05, 0.075, 8.83], [250, 238, 206], ISIK);
+      }
+    }),
+    kur(({ yuz, direk }) => { // saksıda çalı
+      direk(0.5, 0.62, -0.15, 0.62, [198, 192, 180]);
+      const h = (r, z, k) => Array.from({ length: 8 }, (_, i) => [r * Math.cos((i * Math.PI) / 4 + k), r * Math.sin((i * Math.PI) / 4 + k), z]);
+      yuz(h(0.6, 0.56, 0), [84, 66, 48], DUZ);
+      const kat = [h(0.42, 0.56, 0), h(0.78, 1.05, 0.2), h(0.62, 1.55, 0.4), h(0.2, 1.85, 0.6)];
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) yuz([kat[j][i], kat[j][(i + 1) % 8], kat[j + 1][(i + 1) % 8], kat[j + 1][i]], (i + j) % 2 ? [66, 98, 44] : [78, 112, 50], TUR.cali);
+      yuz(kat[3], [84, 118, 54], TUR.cali);
+    }),
+    kur(({ yuz, kutu }) => { // koyu çatılı gölgelik, altında masa ve oturaklar
+      const [W, AHSAP] = [2.6, [120, 84, 56]];
+      for (const x of [-2.1, 2.1]) for (const y of [-1, 1]) {
+        const k = [[x - 0.07, y * 2.25 - 0.07], [x + 0.07, y * 2.25 - 0.07], [x + 0.07, y * 2.25 + 0.07], [x - 0.07, y * 2.25 + 0.07]];
+        k.forEach((p, i) => { const q = k[(i + 1) % 4]; yuz([[...p, -0.3], [...q, -0.3], [...q, 2.75], [...p, 2.75]], AHSAP, DUZ); });
+      }
+      kutu([-2.5, 2.5, W, 2.75], [-2.5, 2.5, W, 2.9], AHSAP);
+      kutu([-2.6, 2.6, W + 0.1, 2.9], [-0.3, 0.3, 0.4, 3.55], [52, 66, 70]);
+      kutu([-1, 1, 0.4, 0.7], [-1, 1, 0.4, 0.76], [168, 126, 84]);
+      kutu([-0.1, 0.1, 0.25, -0.1], [-0.1, 0.1, 0.25, 0.7], KOYU);
+      for (const s of [-1, 1]) {
+        const y = (u) => s * u;
+        const kose = [[-1, y(0.75)], [1, y(0.75)], [1, y(1.1)], [-1, y(1.1)]];
+        yuz((s > 0 ? kose : kose.reverse()).map((p) => [...p, 0.45]), [168, 126, 84], DUZ);
+        yuz([[-1, y(0.75), 0.35], [1, y(0.75), 0.35], [1, y(0.75), 0.45], [-1, y(0.75), 0.45]], AHSAP, DUZ);
+        for (const x of [-0.8, 0.8]) kutu([x - 0.04, x + 0.04, 1.05, 0], [x - 0.04, x + 0.04, 1.05, 0.05], KOYU);
+      }
+    }),
+    kur(({ yuz }) => { // oval çimlerin üstündeki beyaz yapı: gergi örtü olarak yorumlandı
+      const kose = [[-2.3, -2.3], [2.3, -2.3], [2.3, 2.3], [-2.3, 2.3]];
+      for (const [x, y] of kose) {
+        const k = [[x - 0.06, y - 0.06], [x + 0.06, y - 0.06], [x + 0.06, y + 0.06], [x - 0.06, y + 0.06]];
+        k.forEach((p, i) => { const q = k[(i + 1) % 4]; yuz([[...p, -0.3], [...q, -0.3], [...q, 2.4], [...p, 2.4]], [214, 216, 216], DUZ); });
+      }
+      const ara = kose.map(([x, y]) => [x * 0.42, y * 0.42, 3.05]);
+      kose.forEach((p, i) => {
+        const j = (i + 1) % 4;
+        yuz([[...p, 2.4], [...kose[j], 2.4], ara[j], ara[i]], [240, 240, 236], DUZ);
+        yuz([ara[i], ara[j], [0, 0, 4.1]], [246, 246, 242], DUZ);
+      });
+    }),
+    kur(({ kutu, direk, yuz }) => { // Atatürk Anıtı: mermer kaide ve ayakta tunç heykel; biçimi temsilî
+      const [MERMER, TUNC] = [[222, 218, 208], [86, 72, 50]];
+      for (const [r, z0, z1] of [[2.6, -0.5, 0.16], [2.15, 0.16, 0.34], [1.7, 0.34, 0.52]]) kutu([-r, r, r, z0], [-r, r, r, z1], [198, 193, 182]);
+      kutu([-0.85, 0.85, 0.85, 0.52], [-0.72, 0.72, 0.72, 2.7], MERMER);
+      kutu([-0.86, 0.86, 0.86, 2.7], [-0.86, 0.86, 0.86, 2.88], MERMER);
+      for (const s of [-1, 1]) { // bacaklar ve kollar: y iki yan
+        const p = (x0, x1, y0, y1, z0, z1, k = 0) => {
+          const h = (z, e) => [[x0 + e, y0, z], [x1 + e, y0, z], [x1 + e, y1, z], [x0 + e, y1, z]];
+          const [a, b] = [h(z0, 0), h(z1, k)];
+          for (let i = 0; i < 4; i++) yuz([a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]], TUNC, DUZ);
+          yuz(b, TUNC, DUZ);
+        };
+        p(-0.13, 0.15, Math.min(s * 0.03, s * 0.27), Math.max(s * 0.03, s * 0.27), 2.88, 3.95);
+        p(-0.11, 0.11, Math.min(s * 0.36, s * 0.53), Math.max(s * 0.36, s * 0.53), 3.75, 4.7);
+      }
+      kutu([-0.2, 0.2, 0.33, 3.6], [-0.19, 0.2, 0.42, 4.75], TUNC);
+      direk(0.1, 0.1, 4.7, 4.9, TUNC);
+      kutu([-0.15, 0.16, 0.12, 4.86], [-0.14, 0.15, 0.13, 5.22], TUNC);
+    }),
   ];
 }
 
@@ -136,7 +204,7 @@ const rast = (x, y, k = 0) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k 
 
 /** Karenin eşyaları türe göre sıralı: { yer: Float32Array, adet: [tür başına] } */
 export function esyaKur(e, kapi, zemin) {
-  const tur = Array.from({ length: 11 }, () => []);
+  const tur = Array.from({ length: 16 }, () => []);
   e = e.slice();
   for (let i = 0; i < kapi.length; i += 3) e.push(kapi[i], kapi[i + 1], kapi[i + 2], 8);
   for (let i = 0; i < e.length; i += 4) {

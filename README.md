@@ -96,6 +96,17 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
   kenar ölçümden bir metre kadar oynayabilir. Kaldırım döşemesinin türü mahalle mahalle seçilir ve temsilidir.
 - **Olmayan:** otobüs durakları. Açık bir durak listesi bulunamadığı için uydurulmadı.
 
+## Meydanlar ve bulvarlar
+
+- **Ömer Halisdemir Meydanı ve Cumhuriyet Meydanı:** plan `araclar/meydanlar.json` içinde. Meydanın sınırı, oval çimleri, ağaç yatakları,
+  gölgelikleri ve saksıları yaklaşık 2023 tarihli yakın fotoğraftan elle çizildi; Cumhuriyet Meydanı'nın çim dilimleri OpenStreetMap'ten.
+  Taş deseni, banklar, lambalar, çiçekler ve Atatürk Anıtı'nın biçimi temsilidir. Meydanda 2026'da yapılan yeni oturma alanlarının planı
+  bulunamadı. Koyu çatılı gölgelikler ile oval çimlerin üstündeki beyaz yapılar fotoğraftan yorumlandı, başka bir şey de olabilir.
+- **Refüj ve göbekler:** ana yolların arasında kalan boşluk kuralla bulunur (`refujler`); yeri ve eni ölçülen yollardan, çimi, ağaçları,
+  çiçekleri ve iki kollu lambaları temsilidir.
+- **Yol çizgileri:** tek yönlü yollar OpenStreetMap'ten. Şerit sayısı yol genişliğinden tahmin edilir; oklar, dur çizgileri ve kavşak
+  ağzındaki yaya geçitleri temsilidir (`kavsaklar`). Kayıtlı gerçek yaya geçitleri ayrıca çizilir.
+
 ## Uydu zemini
 
 Uydu açık başlar ve `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.

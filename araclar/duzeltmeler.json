@@ -8,6 +8,7 @@
     {"neden": "Eski nüfus (aynı haber)", "halka": [[34.675644, 37.970222], [34.675552, 37.970257], [34.675552, 37.970319], [34.675603, 37.970391], [34.67569, 37.970355], [34.675713, 37.970383], [34.67592, 37.970285], [34.675896, 37.970235], [34.675972, 37.970197], [34.675912, 37.970113], [34.675629, 37.9702], [34.675644, 37.970222]]}
   ],
   "yikik": [
+    [34.676489, 37.96983, "Cumhuriyet Meydanı göbeği: bina değil, Atatürk Anıtı (fotoğraf; anıt meydanlar.json'da)"],
     [34.676298, 37.970241, "Eski valilik (Kent Meydanı için yıkıldı, haber 29.09.2023)"],
     [34.676001, 37.969992, "Eski defterdarlık (aynı haber)"],
     [34.675713, 37.970462, "Eski tapu (aynı haber)"],
@@ -293,6 +294,7 @@
   ],
   "bina_adi": [],
   "kurumlar": [
+    ["Ömer Halisdemir Meydanı", 34.675392, 37.969429, "https://www.dmchaber.com/nigdede-yeni-oturma-alanlari-meydani-hareketlendirdi"],
     ["Niğde Valiliği", 34.673327, 37.970833, "https://www.nigde.gov.tr/iletisim"],
     ["Niğde Nüfus Müdürlüğü", 34.674002, 37.970576, "https://www.nigde.gov.tr/il-nufus-ve-vatandaslik-mudurlugu1"],
     ["Niğde Adliyesi", 34.68606, 37.9711, "https://nigde.adalet.gov.tr/iletisim"],
@@ -314,7 +316,7 @@
     ["İl Göç İdaresi Müdürlüğü", 34.673389, 37.968363, "https://nigde.goc.gov.tr/iletisim"]
   ],
   "gizle": [
-    "ADALET SARAYI",
+    "Ömer halisdemir Meydanı", "ADALET SARAYI",
     "Niğde Tapu İl Müdürlüğü",
     "Niğde Nüfus İl Müdürlüğü",
     "Niğde Valilik",
