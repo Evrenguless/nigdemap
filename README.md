@@ -83,13 +83,17 @@ Alanı genişletmek için `araclar/veri_indir.py` içindeki `BATI, GUNEY, DOGU, 
 
 ## Sokak ayrıntıları
 
-Yaklaşınca sokaklarda tabela, lamba, trafik ışığı, bank, çöp kutusu ve park etmiş arabalar görünür (`docs/sokak.js`);
-verisini `araclar/sokak.py` üretir.
+Yaklaşınca sokaklarda tabela, tente, lamba, trafik ışığı, bank, çöp kutusu, kafe masaları, sıra ağaçlar ve park etmiş arabalar
+görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapılarını duvarlarla birlikte `araclar/sehir_zemin.py` yazar.
 
 - **Kayıttan gelen:** dükkân ve kurum adları (Overture mekân kayıtları) ve trafik ışığı olan kavşaklar (OpenStreetMap).
   Tabela kaydın en yakınındaki binanın yola bakan cephesine asılır; cephedeki sırası, rengi ve yazı biçimi temsilidir.
   Kayıtlar eski olabilir: kapanan ya da taşınan işyerinin adı görünebilir.
-- **Temsili:** lambalar, banklar, çöp kutuları, arabalar ve ışık direklerinin kavşaktaki tam yeri. Bunların açık veride kaydı yok.
+- **Temsili:** lambalar, banklar, çöp kutuları, arabalar, tenteler, masalar, bahçe kapıları, apartman girişleri, park çizgileri ve
+  ışık direklerinin kavşaktaki tam yeri. Bunların açık veride kaydı yok. Kaldırıma dizilen sıra ağaçlar da (`sira`) temsilidir;
+  ağaç haritasından gelen gerçek ağaçlar (`agac`) ayrı tutulur.
+- **Düzeltilen:** yolların fotoğraftan ölçülen kenarı titrediği için düzleştirilir, kavşak köşeleri yuvarlanır (`duzgun_yol`, `yuvarla`);
+  kenar ölçümden bir metre kadar oynayabilir. Kaldırım döşemesinin türü mahalle mahalle seçilir ve temsilidir.
 - **Olmayan:** otobüs durakları. Açık bir durak listesi bulunamadığı için uydurulmadı.
 
 ## Uydu zemini

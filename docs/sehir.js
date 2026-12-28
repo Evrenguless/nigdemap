@@ -399,7 +399,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       k.agacUzak.tamponlar.push(agac);
       gl.bindVertexArray(null);
       gl.activeTexture(gl.TEXTURE0);
-      k.yuzey = c.yuzey.map((r, i) => yuzeyDokusu(gl, r, i % 2 ? 3 : 2));
+      k.yuzey = c.yuzey.map((r, i) => yuzeyDokusu(gl, r, i ? 3 : 2));
       bildir();
     }
     if (c.ince && !k.ince) {

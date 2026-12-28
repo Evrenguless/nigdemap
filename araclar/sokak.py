@@ -1,12 +1,15 @@
-"""Sokak ayrıntıları: dükkân tabelaları, lambalar, trafik ışıkları, banklar, çöp kutuları ve park etmiş arabalar.
+"""Sokak ayrıntıları: dükkân tabelaları, lambalar, trafik ışıkları, banklar, çöp kutuları, park etmiş arabalar,
+sıra ağaçlar, kafe masaları ve park çizgileri.
 
 Gerçek olanlar: tabelalardaki işletme adları ve yaklaşık yerleri (Overture Maps) ile trafik ışıklarının yeri (OpenStreetMap).
-Temsilî olanlar: lamba, bank, çöp kutusu ve arabalar. Açık veride Niğde için kayıtları yok; ölçülmüş yolların kenarına,
+Temsilî olanlar: lamba, bank, çöp kutusu, araba, sıra ağaç, tente, masa ve park çizgileri. Açık veride Niğde için kayıtları yok; ölçülmüş yolların kenarına,
 parklara ve meydanlara kuralla dizilir. Otobüs durağı kaydı da yok; uydurulmaz.
 
-sehir_detay.py'den sonra çalıştırılır (~1 dk). docs/veri/sokak/x_y.json yazar:
+sehir_zemin.py'den sonra çalıştırılır (~1 dk). docs/veri/sokak/x_y.json yazar:
   e: [x, y (dm), açı (0,1 derece), tür]...   tür: docs/sokak.js ile aynı sırada
-  t: [[x, y (dm), cephenin dışa bakan yönü (0,1 derece), en (dm), alt kenarın rakımı (dm), renk, ad]...]
+  t: [[x, y (dm), cephenin dışa bakan yönü (0,1 derece), en (dm), alt kenarın rakımı (dm), renk, ad, tente var mı]...]
+  c: park çizgileri, x_y.json'daki cizgi ile aynı düzende
+docs/veri/kare/x_y.json'a sira ekler: kaldırıma dizilen ağaçlar, agac ile aynı düzende [x, y, boy (dm)]...
 """
 import json
 import math
@@ -25,7 +28,7 @@ from anit_modelle import VERI, metre, rakim
 from sehir_detay import KARE
 from veri_indir import sorgu
 
-LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS = range(8)
+LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR = range(11)  # KAPI'ları sehir_zemin.py yazar
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
 MAHALLE = ("residential", "living_street", "unclassified")
 KAT = 3.2
@@ -44,6 +47,7 @@ YAZIM = dict(k.split(":") for k in """NİGDE:NİĞDE SUBESİ:ŞUBESİ SURUCU:SÜ
  FİRİNİ:FIRINI FİRİN:FIRIN MAMULLERI:MAMULLERİ LOKANTASİ:LOKANTASI BANKASİ:BANKASI GİDA:GIDA YAPİ:YAPI İNSAAT:İNŞAAT
  MAGAZASİ:MAĞAZASI MAĞAZASİ:MAĞAZASI PASTANESI:PASTANESİ GOZLUK:GÖZLÜK DİS:DİŞ KLİNİGİ:KLİNİĞİ KLİNİĞI:KLİNİĞİ SİGORTACİLİK:SİGORTACILIK CİCEK:ÇİÇEK CİCEKÇİLİK:ÇİÇEKÇİLİK
  CİCEKCİLİK:ÇİÇEKÇİLİK GAYRIMENKUL:GAYRİMENKUL HEDİYELIK:HEDİYELİK KASABİ:KASABI BALİKCİ:BALIKÇI URUNLERİ:ÜRÜNLERİ ÜRÜNLERI:ÜRÜNLERİ""".split())
+OTURMALI = {"restaurant", "casual_eatery", "cafe", "coffee_shop", "fast_food_restaurant", "non_alcoholic_beverage_venue"}
 DUKKAN, OFIS, YEMEK = (set(k.split()) for k in (DUKKAN, OFIS, YEMEK))
 
 
@@ -98,9 +102,13 @@ def main():
             if p.is_valid and p.area > 12:
                 binalar.append((f["properties"], orient(p)))
     bina_agaci = STRtree([p for _, p in binalar])
-    kareler = defaultdict(lambda: {"e": [], "t": []})
+    kareler = defaultdict(lambda: {"e": [], "t": [], "c": []})
     kare = lambda x, y: kareler[f"{math.floor(x / KARE)}_{math.floor(y / KARE)}"]
     say, dolu = Counter(), defaultdict(list)
+    kareler_eski = {f: json.loads(f.read_text()) for f in (VERI / "kare").glob("*.json")}
+    engel = [(v["agac"][i] / 10, v["agac"][i + 1] / 10) for v in kareler_eski.values() for i in range(0, len(v["agac"]), 3)]
+    engel += [(v["kapi"][i] / 10, v["kapi"][i + 1] / 10) for v in kareler_eski.values() for i in range(0, len(v.get("kapi", ())), 3)]
+    engel_agaci, sira = STRtree([Point(p) for p in engel]), defaultdict(list)
 
     def yolda(p, pay, haric=None):
         for i in agac.query(p.buffer(14)):
@@ -115,7 +123,7 @@ def main():
     def koy(x, y, a, tur, ara, haric=None, pay=0.25, r=0.4):
         """Yolun ya da binanın içine, aynı türden birinin ara metre yakınına koymaz."""
         p, h = Point(x, y), (int(x // 40), int(y // 40))
-        sinif = min(tur, SEDAN) if tur != KISA_LAMBA else LAMBA
+        sinif = SEDAN if SEDAN <= tur <= MINIBUS else LAMBA if tur == KISA_LAMBA else tur
         for i in (-1, 0, 1):
             for j in (-1, 0, 1):
                 if any(s == sinif and math.hypot(x - u, y - v) < ara for u, v, s in dolu[h[0] + i, h[1] + j]):
@@ -174,6 +182,37 @@ def main():
                     x, z = yan(x, z, a, t * (w - 1.0))
                     koy(x, z, a + (math.pi if t > 0 else 0), rnd.choice((SEDAN, SEDAN, KASA, KASA, MINIBUS)), 4.9, y, 1.2, 1.1)
 
+            if y.tur == "tertiary" and L > 40:  # park yerlerinin çizgisi
+                for d in np.arange(10, L - 12, 6.1):
+                    x, z, a, w, _ = y.yer(d)
+                    p = yan(x, z, a, s * (w - 1.1))
+                    if w < 3.9 or yolda(Point(p), 2.5, y):
+                        continue
+                    for (u, v), aci, l in ((yan(x - 3.05 * math.cos(a), z - 3.05 * math.sin(a), a, s * (w - 1.15)), a + math.pi / 2, 20),
+                                           (yan(x, z, a, s * (w - 2.15)), a, 61)):
+                        kare(u, v)["c"].extend((round(u * 10), round(v * 10), round(math.degrees(aci) * 10), l, 1, 0))
+                    say["park yeri"] += 1
+
+    # Kaldırım yeterince genişse sıra ağaçlar; uydu haritasındaki gerçek ağaçların, kapıların ve lambaların önüne konmaz
+    for y in yollar:
+        L, rnd = y.hat.length, random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), "ağaç")))
+        if y.tur not in ANA + MAHALLE or y.tur in ("motorway", "trunk") or L < 25 or rnd.random() > (0.55 if y.tur in ANA else 0.22):
+            continue
+        ara, boy = rnd.choice((7, 8, 9)), rnd.uniform(40, 62)
+        for t in (-1, 1):
+            for d in np.arange(9, L - 9, ara):
+                x, z, a, w, k = y.yer(d)
+                if k - w < 1.7 or rnd.random() < 0.12 or len(bina_agaci.query(Point(x, z).buffer(30))) < 2:
+                    continue
+                x, z = yan(x, z, a, t * (w + 0.85))
+                if len(engel_agaci.query(Point(x, z).buffer(3.2), predicate="intersects")):
+                    continue
+                if any(s in (LAMBA, ISIK) and math.hypot(x - u, z - v) < 2.5 for i in (-1, 0, 1) for j in (-1, 0, 1)
+                       for u, v, s in dolu[int(x // 40) + i, int(z // 40) + j]):
+                    continue
+                if koy(x, z, a, CUKUR, 6.5, y, 1.0, 2.1):
+                    sira[f"{math.floor(x / KARE)}_{math.floor(z / KARE)}"] += [round(x * 10), round(z * 10), round(boy * rnd.uniform(0.85, 1.15))]
+
     # Parklar ve meydanlar
     kullanim = sorgu(surum, "base", "land_use", "class as tur, subtype")
     patika = [m.yerel(shape(json.loads(s["geo"]))) for s in sorgu(surum, "transportation", "segment", "class as tur, subtype") if s["tur"] == "footway"]
@@ -211,7 +250,7 @@ def main():
             continue
         ad = temizle(s["ad"])
         x, z = metre(json.loads(s["geo"])["coordinates"])
-        if len(ad) < 3 or re.search(r"APARTMAN|SİTESİ|KONUTLARI|\bAPT\b", ad) or (ad, round(x / 150), round(z / 150)) in gorulen:
+        if len(ad) < 3 or ad in ("NİĞDE", "BOR") or re.search(r"APARTMAN|SİTESİ|KONUTLARI|\bAPT\b", ad) or (ad, round(x / 150), round(z / 150)) in gorulen:
             continue
         p, boy = Point(x, z), min(max(len(ad) * 0.27 + 0.9, 2.6), 6.2)
         adaylar = []
@@ -257,6 +296,14 @@ def main():
             rnd = random.Random(ad)
             kare(*q)["t"].append([round(q[0] * 10), round(q[1] * 10), round(math.degrees(math.atan2(n[1], n[0])) * 10) % 3600,
                                   round(w * 10), round(alt * 10), renk(ad, s["tur"], rnd), ad])
+            on = lambda e, k=0: (q[0] + n[0] * e + (v[0] - u[0]) / en * k, q[1] + n[1] * e + (v[1] - u[1]) / en * k)
+            tente = not ust and rnd.random() < (0.75 if s["tur"] in YEMEK else 0.4) and not yolda(Point(on(1.4)), 0.1)
+            kare(*q)["t"][-1].append(int(tente))
+            say["tente"] += tente
+            if s["tur"] in OTURMALI and not ust:
+                for k in (0, -2.3, 2.3):
+                    if 0.8 < yer + k < en - 0.8 and not yolda(Point(on(2.2, k)), 0.4):
+                        koy(*on(1.35, k), math.atan2(n[1], n[0]), MASA, 2.2, None, 0.8, 0.9)
             say["tabela"] += 1
             break
         else:
@@ -264,10 +311,12 @@ def main():
 
     klasor = VERI / "sokak"
     klasor.mkdir(exist_ok=True)
-    for f in (VERI / "kare").glob("*.json"):
-        k = kareler.get(f.stem, {"e": [], "t": []})
+    for f, v in kareler_eski.items():
+        v["sira"] = sira.get(f.stem, [])
+        f.write_text(json.dumps(v, separators=(",", ":")))
+        k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs")
+    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç")
     print({adlar[k] if isinstance(k, int) else k: v for k, v in say.items()})
     print(f"sokak: {sum(f.stat().st_size for f in klasor.glob('*.json')) / 1e6:.1f} MB, en çok tabela", max((len(k["t"]), a) for a, k in kareler.items()))
 

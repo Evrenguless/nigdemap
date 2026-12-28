@@ -128,8 +128,24 @@ function catiDonat(g, h, dikler, z, cati, tohum) {
   if (r(2) < 0.6) for (const i of enk > 5 ? [-1, 1] : [1]) gunesEnerjisi(g, [m[0] + 3.4 * i * (enk > 5 ? 1 : 0.65), m[1] - 1.2], z);
 }
 
+// Kapının üstüne saçak, önüne basamak; kapının yeri cephe çizimiyle aynı (docs/golgelendirici.js)
+function binaGirisi(g, a, u, n, en, z, kat, zemin) {
+  const adet = Math.max(1, Math.floor(en / KAT));
+  const s = ((Math.floor(adet / 2) + 0.5) * en) / adet;
+  const yer = (d) => [a[0] + u[0] * s + n[0] * d, a[1] + u[1] * s + n[1] * d];
+  const on = zemin.yukseklik(...yer(0.8));
+  const TAS = [196, 190, 178];
+  if (kat > 2) {
+    kutuEkle(g, yer(0.75), u, [1.35, 0.75], z + 2.62, z + 2.8, [206, 202, 194]);
+    for (const k of [-1, 1]) kutuEkle(g, [yer(0.12)[0] + u[0] * k * 1.02, yer(0.12)[1] + u[1] * k * 1.02], u, [0.14, 0.12], on - 0.5, z + 2.62, TAS);
+  } else kutuEkle(g, yer(0.42), u, [1.0, 0.42], z + 2.5, z + 2.58, [150, 84, 62]);
+  const h = Math.min(z + 0.05 - on, 1.2); // kapı eşiği yerden ne kadar yukarıda
+  const n1 = Math.max(1, Math.min(5, Math.round(h / 0.17)));
+  for (let k = 0; k < n1; k++) kutuEkle(g, yer(0.45 + 0.15 * k), u, [1.05 + 0.04 * k, 0.45 + 0.15 * k], on - 0.5, on + Math.max(h, 0.12) * (1 - k / n1), TAS);
+}
+
 // g: duvar ve çatı; ince: yalnızca yakında çizilen balkon ve çatı donanımı
-function binaEkle(g, ince, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduRengi, tip]) {
+function binaEkle(g, ince, zemin, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uyduRengi, tip]) {
   const h = [];
   for (let i = 0; i < duz.length; i += 2) h.push([duz[i] / 10, duz[i + 1] / 10]);
   const z = rakim / 10;
@@ -153,6 +169,7 @@ function binaEkle(g, ince, [rakim, yuk, cati, on, dukkan, tohum, duz, dikler, uy
       kutuEkle(ince, [x, y], u, [Math.min(en * 0.2, 4), 1.4], z + 2.95, z + 3.25, [214, 210, 202]);
       for (const k of [-1, 1]) kutuEkle(ince, [x + u[0] * k * Math.min(en * 0.18, 3.6) + n[0], y + u[1] * k * Math.min(en * 0.18, 3.6) + n[1]], u, [0.16, 0.16], z - 1, z + 2.95, [214, 210, 202]);
     }
+    if (ince && !tip && i === on && !dukkan && en > 4.2) binaGirisi(ince, a, u, n, en, z, kat, zemin);
     if (!ince || tip || i !== on || kat < 3 || en < 6.4) return;
     // Balkonlar pencere aralığına hizalı
     const adet = Math.floor(en / KAT);
@@ -285,7 +302,7 @@ export function kareyiKur(i, j, veri, anit, istek) {
   const cikti = {};
   const ana = new Orgu();
   const ince = new Orgu();
-  for (const b of veri.bina) binaEkle(ana, istek.ayrinti ? ince : null, b);
+  for (const b of veri.bina) binaEkle(ana, istek.ayrinti ? ince : null, zemin, b);
   if (istek.ana) {
     anitEkle(ana, anit, zemin);
     cikti.ana = paket(ana);
@@ -293,6 +310,7 @@ export function kareyiKur(i, j, veri, anit, istek) {
     let [alt, ust] = [Infinity, -Infinity];
     for (const h of zemin.h) { alt = Math.min(alt, h / 10); ust = Math.max(ust, h / 10); }
     Object.assign(cikti, { alt, ust });
+    veri.agac = veri.agac.concat(veri.sira ?? []);
     const agac = new Float32Array((veri.agac.length / 3) * 4);
     for (let k = 0, e = 0; k < veri.agac.length; k += 3, e += 4) {
       const [x, y] = [veri.agac[k] / 10, veri.agac[k + 1] / 10];
@@ -303,9 +321,9 @@ export function kareyiKur(i, j, veri, anit, istek) {
   if (istek.ayrinti) {
     duvarEkle(ince, zemin, veri.duvar);
     cikti.ince = paket(ince);
-    const [kose, dizin] = zemin.cizgiler(veri.cizgi);
+    const [kose, dizin] = zemin.cizgiler(veri.cizgi.concat(veri.sokak?.c ?? []));
     cikti.cizgi = { kose, dizin };
-    if (veri.sokak) Object.assign(cikti, { esya: esyaKur(veri.sokak.e, zemin), tabela: tabelaKur(veri.sokak.t, istek.yaziBoyu) });
+    if (veri.sokak) Object.assign(cikti, { esya: esyaKur(veri.sokak.e, veri.kapi ?? [], zemin), tabela: tabelaKur(veri.sokak.t, istek.yaziBoyu) });
   }
   return cikti;
 }

@@ -1,13 +1,17 @@
-// Sokak ayrıntıları (araclar/sokak.py): lamba, bank, çöp kutusu, trafik ışığı, park etmiş arabalar ve dükkân tabelaları.
+// Sokak ayrıntıları (araclar/sokak.py): lamba, bank, çöp kutusu, trafik ışığı, park etmiş arabalar, bahçe kapıları,
+// kafe masaları, ağaç çukurları, dükkân tabelaları ve tenteler.
 import { TUR } from './golgelendirici.js';
 
 // Tabela zemini ve yazısı; sıra araclar/sokak.py ile aynı
 const RENK = [[[28, 78, 156], [255, 255, 255]], [[186, 28, 30], [255, 255, 255]], [[24, 112, 62], [255, 255, 255]], [[30, 30, 34], [244, 214, 130]],
   [[226, 116, 24], [255, 255, 255]], [[238, 236, 230], [150, 26, 28]], [[104, 22, 40], [246, 226, 190]], [[22, 36, 82], [255, 255, 255]], [[244, 244, 242], [206, 20, 28]]];
 const BOYA = [[236, 236, 234], [236, 236, 234], [226, 227, 228], [168, 172, 176], [150, 154, 158], [92, 96, 102], [40, 42, 46], [34, 36, 40], [142, 28, 30], [34, 62, 116], [120, 104, 84]];
+const DEMIR = [[38, 40, 44], [38, 40, 44], [70, 48, 36], [44, 62, 50], [150, 152, 154], [92, 34, 32]]; // bahçe kapıları
+const SEMSIYE = [[168, 36, 34], [236, 226, 204], [34, 92, 62], [36, 58, 108], [206, 120, 40]];
+const TENTE = [[168, 36, 34], [34, 92, 62], [36, 58, 108], [196, 104, 34], [112, 32, 44]];
 export const ESYA_ALAN = 8; // yer (3), açı, eğim, boya (3)
 
-/** Eşya modelleri: [{kose, dizin}]; köşe başına yer (3), yön (3), renk (3), tür. Türü 100'den büyük olan yüz arabanın boyasını alır. +x ileri. */
+/** Eşya modelleri: [{kose, dizin}]; köşe başına yer (3), yön (3), renk (3), tür. Türü 100'den büyük olan yüz eşyanın kendi boyasını alır. +x ileri. */
 export function esyaOrguleri() {
   const [DUZ, CAM, ISIK, METAL] = [TUR.duz, TUR.panel, TUR.isik, TUR.duz];
   const kur = (f) => {
@@ -95,25 +99,58 @@ export function esyaOrguleri() {
     araba({ boy: 4.45, en: 1.78, bel: 0.9, tavan: 1.44, on: 1.0, arka: -1.72, cam: 0.62, ust: 0.72 }),
     araba({ boy: 4.02, en: 1.75, bel: 0.92, tavan: 1.48, on: 1.0, arka: -1.9, cam: 0.28, ust: 0.7 }),
     araba({ boy: 4.4, en: 1.83, bel: 1.02, tavan: 1.84, on: 1.25, arka: -2.12, cam: 0.12, ust: 0.62 }),
+    kur(({ kutu }) => { // iki kanatlı demir bahçe kapısı; x duvar boyunca
+      const B = 100 + DUZ;
+      for (const s of [-1, 1]) {
+        const [a, b] = [Math.min(s * 1.2, s * 1.52), Math.max(s * 1.2, s * 1.52)];
+        kutu([a, b, 0.16, -0.5], [a, b, 0.16, 1.78], [196, 186, 166]);
+        kutu([a - 0.05, b + 0.05, 0.21, 1.78], [a - 0.05, b + 0.05, 0.21, 1.86], [214, 208, 196]);
+        const [k0, k1] = [Math.min(s * 0.03, s * 1.18), Math.max(s * 0.03, s * 1.18)];
+        kutu([k0, k1, 0.02, 0.1], [k0, k1, 0.02, 0.72], [0, 0, 0], B);
+        kutu([k0, k1, 0.03, 1.48], [k0, k1, 0.03, 1.54], [0, 0, 0], B);
+        for (let i = 0; i < 7; i++) { const x = k0 + 0.02 + (i * (k1 - k0 - 0.05)) / 6; kutu([x, x + 0.025, 0.012, 0.72], [x, x + 0.025, 0.012, 1.64], [0, 0, 0], B); }
+      }
+    }),
+    kur(({ yuz, kutu, direk }) => { // şemsiyeli kafe masası
+      const cember = (r, z, n = 8) => Array.from({ length: n }, (_, i) => [r * Math.cos((i * 2 * Math.PI) / n), r * Math.sin((i * 2 * Math.PI) / n), z]);
+      direk(0.03, 0.03, 0, 2.5, [220, 218, 212]);
+      yuz(cember(0.4, 0.74), [226, 220, 208], DUZ);
+      const [alt, B] = [cember(1.15, 2.05), 100 + DUZ];
+      alt.forEach((p, i) => yuz([p, alt[(i + 1) % 8], [0, 0, 2.55]], i % 2 ? [238, 232, 218] : [0, 0, 0], i % 2 ? DUZ : B));
+      for (const x of [-0.72, 0.72]) {
+        const k = Math.sign(x);
+        kutu([x - 0.2, x + 0.2, 0.2, 0.42], [x - 0.2, x + 0.2, 0.2, 0.46], [96, 70, 50]);
+        kutu([x + k * 0.18 - 0.02, x + k * 0.18 + 0.02, 0.2, 0.46], [x + k * 0.23 - 0.02, x + k * 0.23 + 0.02, 0.2, 0.86], [96, 70, 50]);
+        for (const q of [-0.17, 0.17]) kutu([x + q - 0.02, x + q + 0.02, 0.18, 0], [x + q - 0.02, x + q + 0.02, 0.18, 0.42], [70, 52, 40]);
+      }
+    }),
+    kur(({ yuz, kutu }) => { // kaldırımda ağacın çevresi: taş çerçeve, ortası toprak
+      yuz([[-0.5, -0.5, 0.05], [0.5, -0.5, 0.05], [0.5, 0.5, 0.05], [-0.5, 0.5, 0.05]], [104, 84, 62], DUZ);
+      for (const [a, b] of [[-0.58, -0.48], [0.48, 0.58]]) kutu([a, b, 0.58, -0.2], [a, b, 0.58, 0.1], [186, 182, 174]);
+      for (const s of [-1, 1]) yuz([[-0.5, s * 0.53 - 0.05, 0.1], [0.5, s * 0.53 - 0.05, 0.1], [0.5, s * 0.53 + 0.05, 0.1], [-0.5, s * 0.53 + 0.05, 0.1]], [186, 182, 174], DUZ);
+    }),
   ];
 }
 
 const rast = (x, y, k = 0) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k * 37.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Karenin eşyaları türe göre sıralı: { yer: Float32Array, adet: [tür başına] } */
-export function esyaKur(e, zemin) {
-  const tur = Array.from({ length: 8 }, () => []);
+export function esyaKur(e, kapi, zemin) {
+  const tur = Array.from({ length: 11 }, () => []);
+  e = e.slice();
+  for (let i = 0; i < kapi.length; i += 3) e.push(kapi[i], kapi[i + 1], kapi[i + 2], 8);
   for (let i = 0; i < e.length; i += 4) {
     const [x, y, a, t] = [e[i] / 10, e[i + 1] / 10, (e[i + 2] * Math.PI) / 1800, e[i + 3]];
     let z = zemin.yukseklik(x, y);
     let egim = 0;
-    if (t > 4) { // araba yolun eğimine yatar
+    const boyalar = t === 8 ? DEMIR : t === 9 ? SEMSIYE : BOYA;
+    if (t > 4 && t < 8) { // araba yolun eğimine yatar
       const [c, s] = [Math.cos(a) * 1.4, Math.sin(a) * 1.4];
       const [on, arka] = [zemin.yukseklik(x + c, y + s), zemin.yukseklik(x - c, y - s)];
       egim = (on - arka) / 2.8;
       z = (on + arka) / 2 + 0.02;
     }
-    tur[t].push(x, y, z, a, egim, ...BOYA[Math.floor(rast(x, y) * BOYA.length)].map((v) => (v * (0.92 + 0.1 * rast(x, y, 1))) / 255));
+    tur[t].push(x, y, z, a, egim, ...boyalar[Math.floor(rast(x, y) * boyalar.length)].map((v) => (v * (0.92 + 0.1 * rast(x, y, 1))) / 255));
   }
   return { yer: new Float32Array(tur.flat()), adet: tur.map((k) => k.length / ESYA_ALAN) };
 }
@@ -135,7 +172,7 @@ export function tabelaKur(t, enCok) {
   c.font = `bold ${Math.round(b * 0.66)}px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif`;
   const k = [];
   const d = [];
-  t.slice(0, sira * Math.floor(boy / b)).forEach(([x, y, a, en, z, renk, ad], i) => {
+  t.slice(0, sira * Math.floor(boy / b)).forEach(([x, y, a, en, z, renk, ad, tente], i) => {
     const [px, py] = [(i % sira) * g, Math.floor(i / sira) * b];
     const oran = (g / b) / (en / 6.6); // hücre tabeladan uzunsa yazı aynı oranda geniş çizilir
     const w = c.measureText(ad).width;
@@ -148,9 +185,9 @@ export function tabelaKur(t, enCok) {
     const [ca, sa] = [Math.cos((a * Math.PI) / 1800), Math.sin((a * Math.PI) / 1800)];
     const [w2, z0, z1] = [en / 20, z / 10, z / 10 + 0.66];
     const p = (yan, dis, h) => [x / 10 + ca * dis - sa * yan, y / 10 + sa * dis + ca * yan, h];
-    const yuz = (q, n, uv) => {
+    const yuz = (q, n, uv, r = zem) => {
       const o = k.length / 14;
-      q.forEach((v, j) => k.push(...v, ...(uv?.[j] ?? [-1, -1]), ...n, ...zem, ...yaz));
+      q.forEach((v, j) => k.push(...v, ...(uv?.[j] ?? [-1, -1]), ...n, ...r, ...yaz));
       d.push(o, o + 1, o + 2, o, o + 2, o + 3);
     };
     const [u0, u1, v0, v1] = [(px + 1) / EN, (px + g - 1) / EN, (py + b - 0.5) / boy, (py + 0.5) / boy];
@@ -158,6 +195,17 @@ export function tabelaKur(t, enCok) {
     yuz([p(-w2, D, z0), p(w2, D, z0), p(w2, D, z1), p(-w2, D, z1)], [ca, sa, 0], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
     yuz([p(-w2, 0, z1), p(-w2, D, z1), p(w2, D, z1), p(w2, 0, z1)], [0, 0, 1]);
     yuz([p(-w2, 0, z0), p(w2, 0, z0), p(w2, D, z0), p(-w2, D, z0)], [0, 0, -1]);
+    if (tente) { // çizgili tente: tabelanın altından dışarı iner
+      const boya = TENTE[Math.floor(rast(x, y, 3) * TENTE.length)].map((v) => v / 255);
+      const n = Math.max(4, Math.round((w2 * 2) / 0.45));
+      const [ic, dis, e] = [z0 - 0.02, z0 - 0.32, 0.24];
+      for (let j = 0; j < n; j++) {
+        const [s0, s1] = [-w2 + (2 * w2 * j) / n, -w2 + (2 * w2 * (j + 1)) / n];
+        const r = j % 2 ? [0.92, 0.9, 0.84] : boya;
+        yuz([p(s0, 1.3, dis), p(s1, 1.3, dis), p(s1, 0, ic), p(s0, 0, ic)], [ca * e, sa * e, 0.97], null, r);
+        yuz([p(s0, 1.3, dis - 0.17), p(s1, 1.3, dis - 0.17), p(s1, 1.3, dis), p(s0, 1.3, dis)], [ca, sa, 0], null, r);
+      }
+    }
     for (const s of [-1, 1]) yuz([p(s * w2, 0, z0), p(s * w2, D, z0), p(s * w2, D, z1), p(s * w2, 0, z1)], [-sa * s, ca * s, 0]);
   });
   const ham = c.getImageData(0, 0, EN, boy).data;

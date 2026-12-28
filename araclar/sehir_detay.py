@@ -22,7 +22,7 @@ import rasterio
 from rasterio.warp import transform_bounds
 from rasterio.warp import transform as izdusum
 from rasterio.windows import from_bounds
-from scipy.ndimage import maximum_filter
+from scipy.ndimage import gaussian_filter1d, maximum_filter, median_filter
 from shapely import STRtree, force_2d, points, transform
 from shapely.geometry import LineString, Point, Polygon, box, shape
 
@@ -117,11 +117,36 @@ def yerel(g):
     return transform(force_2d(g), lambda k: [metre(p) for p in k])
 
 
+def duzgun_yol(k):
+    """Fotoğraftan nokta nokta ölçülen yolun titremesini giderir: düz sokak düz, dönemeç yumuşak, genişlik ağır değişir. Uçlar yerinde kalır."""
+    g = LineString(k[:, :2])
+    if len(k) < 3 or g.length < 6:
+        return k
+    h = np.array(g.simplify(1.2).coords)
+    for _ in range(2):  # köşeleri en çok 5 m gerisinden kırp
+        yeni = [h[0]]
+        for a, b, c in zip(h, h[1:], h[2:]):
+            u, v = math.dist(a, b), math.dist(b, c)
+            yeni += [b + (a - b) * min(0.25, 5 / max(u, 0.1)), b + (c - b) * min(0.25, 5 / max(v, 0.1))]
+        h = np.array(yeni + [h[-1]])
+    yeni = LineString(h)
+    d0 = np.r_[0, np.cumsum(np.hypot(*np.diff(k[:, :2], axis=0).T))]
+    ara = np.arange(0, d0[-1] + 2, 2.0)
+    en = []
+    for v in (k[:, 2], k[:, 3] - k[:, 2]):
+        v = median_filter(np.interp(ara, d0, v), 31, mode="nearest")  # 60 m
+        en.append(gaussian_filter1d(v, 15, mode="nearest"))
+    d = np.array(sorted({0.0, yeni.length, *np.arange(0, yeni.length, 24), *(yeni.project(Point(p)) for p in h)}))
+    p = np.array([yeni.interpolate(e).coords[0] for e in d])
+    w, y = (np.interp(d / max(yeni.length, 0.1) * d0[-1], ara, v) for v in en)
+    return np.column_stack([p, w, w + y])
+
+
 def yollar(surum):
     """[(tür, ölçüldü mü, [[x, y, asfaltın yarı eni, kaldırımla yarı en]...])]: fotoğraftan ölçülmüş yollar (araclar/cati/NOT.md)."""
     yol = Path(__file__).resolve().parent / "yollar.json.gz"
     if yol.exists():
-        return [(t, bool(o), np.array(k).reshape(-1, 4) / 10) for t, o, k in json.loads(gzip.decompress(yol.read_bytes()))]
+        return [(t, bool(o), duzgun_yol(np.array(k).reshape(-1, 4) / 10)) for t, o, k in json.loads(gzip.decompress(yol.read_bytes()))]
     cikti = []
     for s in sorgu(surum, "transportation", "segment", "class as tur, subtype"):
         if s["subtype"] == "road" and s["tur"] in GENISLIK:

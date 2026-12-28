@@ -396,7 +396,7 @@ out vec3 vYer; out vec4 vRenk; out vec3 vYon; out float vW;
 void main() { vYer = yer; vRenk = renk; vYon = yon; gl_Position = matris * vec4(yer, 1.0); vW = gl_Position.w; }`;
 export const ZEMIN_FS = `${BASLIK}
 in vec3 vYer; in vec4 vRenk; in vec3 vYon; in float vW;
-// yuzey1: asfalt, kaldırım; yuzey2: yeşil, taş, saha; yuzey3: yerin türü ve tonu; yuzey4: bina, toprak yol, su (araclar/sehir_zemin.py)
+// yuzey1: asfalt, kaldırım; yuzey2: yeşil, taş, saha; yuzey3: yerin türü ve tonu, kaldırım döşemesi; yuzey4: bina, toprak yol, su (araclar/sehir_zemin.py)
 uniform sampler2D yuzey1; uniform sampler2D yuzey2; uniform sampler2D yuzey3; uniform sampler2D yuzey4;
 uniform vec4 alan; uniform vec4 sinir; uniform vec3 odak; uniform float yalnizGolge;
 out vec4 cikti;
@@ -457,20 +457,27 @@ void main() {
   float yesil = smoothstep(0.27, 0.45, vRenk.a + dal * 0.12 + 0.12 * park);
 
   // Yerin türü ve tonu 1 m'lik haritadan (fotoğraftan ya da avlu tahmininden); sınırı hafifçe dalgalanır
-  vec2 pk = p + (vec2(iri.b, iri.g) - 0.5) * 0.8;
-  pk = clamp(vec2(pk.x - alan.x, alan.y + alan.w - pk.y) - 0.5, vec2(0.0), alan.zw - 2.0);
+  vec2 pk = p + (vec2(iri.b, iri.g) - 0.5) * 0.25;
+  pk = clamp(vec2(pk.x - alan.x, alan.y + alan.w - pk.y), vec2(1.5), alan.zw - 1.5);
   ivec2 ik = ivec2(pk);
-  vec2 w = fract(pk);
-  // Dört komşudan en çok yer kaplayanı seç: kenar basamak değil düz çizgi olur
-  vec3 k0 = texelFetch(yuzey3, ik, 0).rgb, k1 = texelFetch(yuzey3, ik + ivec2(1, 0), 0).rgb;
-  vec3 k2 = texelFetch(yuzey3, ik + ivec2(0, 1), 0).rgb, k3 = texelFetch(yuzey3, ik + ivec2(1, 1), 0).rgb;
-  vec4 ag = vec4((1.0 - w.x) * (1.0 - w.y), w.x * (1.0 - w.y), (1.0 - w.x) * w.y, w.x * w.y);
-  vec4 tn = vec4(k0.g, k1.g, k2.g, k3.g);
-  vec4 oy = vec4(dot(ag, step(abs(tn - tn.x), vec4(0.002))), dot(ag, step(abs(tn - tn.y), vec4(0.002))),
-                 dot(ag, step(abs(tn - tn.z), vec4(0.002))), dot(ag, step(abs(tn - tn.w), vec4(0.002))));
-  float enOy = max(max(oy.x, oy.y), max(oy.z, oy.w));
-  vec3 par = oy.x >= enOy ? k0 : oy.y >= enOy ? k1 : oy.z >= enOy ? k2 : k3;
-  float tur = floor(par.r * 255.0 / 30.0 + 0.5), ton = par.g;
+  vec2 w = fract(pk) - 0.5;
+  // Dokuz komşudan ağırlığı en çok olan türü seç: kenar basamak değil düzgün eğri olur
+  vec3 wx = vec3(0.5 * (0.5 - w.x) * (0.5 - w.x), 0.75 - w.x * w.x, 0.5 * (0.5 + w.x) * (0.5 + w.x));
+  vec3 wy = vec3(0.5 * (0.5 - w.y) * (0.5 - w.y), 0.75 - w.y * w.y, 0.5 * (0.5 + w.y) * (0.5 + w.y));
+  float oy[7] = float[7](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  float tonu[7] = float[7](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  float agir[7] = float[7](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+  int no = 0;
+  for (int k = 0; k < 9; k++) {
+    int i = k % 3, j = k / 3;
+    vec2 r = texelFetch(yuzey3, ik + ivec2(i - 1, j - 1), 0).rg;
+    int m = clamp(int(r.r * 255.0 / 30.0 + 0.5), 0, 6);
+    float ag = wx[i] * wy[j];
+    oy[m] += ag;
+    if (ag > agir[m]) { agir[m] = ag; tonu[m] = r.g; }
+    if (oy[m] > oy[no]) no = m;
+  }
+  float tur = float(no), ton = tonu[no];
   float cimli = 0.0;
   if (tur > 0.5) {
     float acik = 0.84 + 0.30 * ton;
@@ -527,10 +534,17 @@ void main() {
 
   }
 
-  // Kaldırım: kilit parke ve bordür taşı; bordürün yola bakan yüzü koyu
+  // Kaldırım: her sokakta tek tip döşeme (1 gri kilit parke, 2 plaka, 3 kırmızı parke, 4 kılavuz çizgili plaka) ve bordür taşı
   if (kal > 0.0 && asf < 1.0) {
-    t = doku(D_PARKE, p, dx, dy, 1.9);
-    vec3 kalC = mix(vec3(0.62, 0.60, 0.56), vec3(0.62, 0.45, 0.38), 0.85 * smoothstep(0.55, 0.57, genis.b)) * t.rgb * 2.0 * (0.86 + 0.26 * iri.r);
+    float ds = floor(texelFetch(yuzey3, ivec2(clamp(vec2(uv.x, uv.y) * alan.zw, vec2(0.0), alan.zw - 1.0)), 0).b * 5.1 + 0.5);
+    bool plaka = abs(ds - 2.0) < 0.5 || ds > 3.5;
+    t = plaka ? doku(D_PLAKA, p, dx, dy, 1.5) : doku(D_PARKE, p, dx, dy, 1.9);
+    vec3 kalC = plaka ? vec3(0.66, 0.65, 0.62) : vec3(0.61, 0.60, 0.57);
+    float serit1 = kenar(y1.r + 0.62, piksel); // bordüre bitişik koyu sıra
+    if (abs(ds - 3.0) < 0.5) kalC = mix(vec3(0.60, 0.43, 0.36), kalC, serit1);
+    else if (plaka) kalC *= 1.0 - 0.22 * serit1;
+    if (ds > 3.5) kalC = mix(kalC, vec3(0.74, 0.60, 0.24), (1.0 - smoothstep(0.16, 0.16 + piksel, abs(y1.r + 1.25))) * 0.85);
+    kalC *= t.rgb * 2.0 * (0.90 + 0.18 * iri.r);
     float bordur = kenar(y1.r + 0.24, piksel);
     float ek = 1.0 - smoothstep(0.0, 0.02 + piksel, abs(fract((p.x + p.y) / 0.9) - 0.5) * 0.9);
     vec3 borC = vec3(0.70, 0.69, 0.66) * (0.88 + 0.24 * ince.g) * (1.0 - 0.3 * ek * yakin);
