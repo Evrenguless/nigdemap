@@ -68,6 +68,8 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 - **Atatürk Bulvarı, göbekten Sofram köşesine:** Kemal Aydoğan okulu, renkli yaya üst geçidi ve kamera köprüsü, İkiz Kuleler, siyah kule, panjurlu cam kuleler,
   Aybarlar, Asklin/Beykoz, Bizim A.V.M. ve Sofram. Temmuz 2025 sokak görüntüsü videosuna gözle bakılarak yazıldı; taban ölçüleri uydu fotoğrafından, kat sayıları görüntüden.
   İskelet hâlindeki inşaat ve siyah kuleler uydu fotoğrafından sonra yapıldığı için yerleri birkaç metre oynayabilir; arka cepheler tahmindir.
+- **Atatürk Bulvarı, Sofram köşesinden Shell'e:** Bellona ve Olympos Gym binaları, Özdemirler kuleleri, Enerya Kapadokyagaz, mavi-bej bina, İstikbal, Yiğit Mobilya, Bora Home,
+  Shell, Vatan/Ramada, Çelikhan'ın yarış arabası; karşıda Rüya/Aris kulesi, Eren Park, Life, Kilim, Ergal, Armada ve Modern City. Aynı yöntemle; arka cepheler tahmindir.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):
