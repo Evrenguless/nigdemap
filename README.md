@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik on yer var:
+Şimdilik on bir yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -81,6 +81,8 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
   Haber fotoğraflarına gözle bakılarak yazıldı, fotoğraflar projede yoktur: [kaldırım](https://www.dmchaber.com/nigdede-dr-sami-yagiz-caddesinde-kaldirim-duzenlemesi) (Edeler, camlı iş hanı, Madame Coco), [yangın](https://www.marmarisyenisayfa.com/haber/nigde-de-apartman-dairesindeki-ofiste-yangin-cikti-612992.html) (Pardole sırası),
   [kanalizasyon](https://www.dmchaber.com/nigdede-kanalizasyon-arizasi-nedeniyle-park-yerine-giris-kapatildi) (Yeni Parti ve Beykoza sırası), [otobüs durağı](https://www.dmchaber.com/nigdede-otobus-duragi-calismalari-suruyor) (çit ve duraklar), [Haziran 2026 cadde fotoğrafı](https://www.dmchaber.com/nigdede-zincirleme-trafik-kazasi-1) (mavi ve D'Bella). Yer ve boylar uydudan.
   FLO'dan Prenses'e üst katlar, mavi'nin ve on katlı komşusunun cephesi, tabelaların tam yeri ve bütün arka cepheler tahmindir. Kültür Merkezi, İŞKUR ve arada elle yazılmamış birkaç bina temsilî kalır.
+- **Postane ve Postane Sokak:** PTT ve sokağın karşı yakasındaki altı bina. Boylar ve cepheler Wikimedia Commons'taki Nisan 2026 meydan fotoğraflarından ([1](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_1.jpg), [2](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_2.jpg); Codas, CC BY-SA 4.0) ölçüldü, taban uydudan.
+  Sokağın yeri [Overture](https://overturemaps.org) dükkân adreslerinden bulundu. Ağaç ve bina arkasında kalan cepheler, zemin katlar, PTT tabelası ile dükkân tabelalarının yeri tahmindir.
 - **Dışarı Camii otoparkı:** temel inşaatı, [2 Kasım 2026 haberindeki](https://nigdeanadoluhaber.com.tr/nigdede-disari-cami-otoparki-insaati-hiz-kesmeden-yukseliyor) hâliyle; arazi düz çizildiği için çukur yerine yarım beton perdeler var.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
