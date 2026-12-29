@@ -1,0 +1,247 @@
+// Kaldırımlarda ve meydanda yürüyen insanlar. Hatlar docs/veri/trafik.json'daki yolların iki kenarı ve yaya yollarıdır; kişiler temsilîdir.
+import { AKS, gorunus } from './insan.js';
+
+const KALDIRIM = [2.6, 2.4, 2, 1.4, 1.2, 0]; // m; araclar/sehir_detay.py ile aynı
+const YOGUN = [3, 4, 4, 2, 1, 9]; // yol sınıfına göre kalabalık
+const YAYA = 5;
+const ARALIK = 0.3; // iki kişi arasında kalacak boşluk (m)
+export const aci = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Yürüyüşün evresini hıza göre ilerletir: ayak yerde kaymasın. a: genlik (rad) */
+export function yuruyusAdimi(p, dt) {
+  const h = Math.abs(p.hiz);
+  const hedef = h < 0.1 ? 0 : Math.min(0.2 + h * 0.16, 0.78) * (p.aks & AKS.etek ? 0.75 : 1);
+  p.genlik += (hedef - p.genlik) * (1 - Math.exp(-dt * 9));
+  if (h > 0.1) p.evre = (p.evre + (dt * h * Math.PI) / (1.8 * p.boy * Math.sin(Math.max(p.genlik, 0.15)))) % (2 * Math.PI);
+  p.kosu += ((h > 3 ? 1 : 0) - p.kosu) * (1 - Math.exp(-dt * 6));
+}
+
+export class Yayalar {
+  /** ag: docs/trafik.js Trafik (yol ağı); engel: docs/engel.js; adet: en çok kişi; R: göründükleri uzaklık (m) */
+  constructor(ag, engel, yukseklik, adet, R) {
+    Object.assign(this, { ag, engel, yukseklik, adet, R, liste: [], hatlar: new Map(), dolu: false });
+  }
+
+  // Yolun bir yanındaki yürüme hattı (yan: 1 sol, -1 sağ). Geçilemeyen yerden kesilir; kalan en uzun parça kullanılır, yoksa null
+  hat(k, yan) {
+    const ad = k.no * 2 + (yan > 0 ? 1 : 0);
+    if (this.hatlar.has(ad)) return this.hatlar.get(ad);
+    if (k.p.some(([x, y]) => !this.engel.hazir(x, y))) return null;
+    const w = KALDIRIM[k.sinif];
+    let en = null;
+    for (const uzak of w ? [k.en / 2 + w * 0.55, k.en / 2 + w * 0.3, k.en / 2 + w * 0.85] : [Math.min(k.en * 0.22, 2)]) {
+      // Kavşakta öbür yolun ortasına çıkma: uçları onun kenarında bitir
+      const kes = k.uc.map((u) => (w ? Math.max(0, ...this.ag.dugum.get(u).filter((q) => q !== k && q.sinif !== YAYA).map((q) => q.en / 2 + KALDIRIM[q.sinif] * 0.5)) : 0));
+      let toplam = 0;
+      for (let i = 1; i < k.p.length; i++) toplam += Math.hypot(k.p[i][0] - k.p[i - 1][0], k.p[i][1] - k.p[i - 1][1]);
+      if (toplam - kes[0] - kes[1] < 5) continue;
+      let parca = [];
+      const bitir = () => {
+        if (parca.length > 3 && (!en || parca.length > en.length)) en = parca;
+        parca = [];
+      };
+      let gidilen = 0;
+      for (let i = 1; i < k.p.length; i++) {
+        const [[ax, ay], [bx, by]] = [k.p[i - 1], k.p[i]];
+        const l = Math.hypot(bx - ax, by - ay) || 1;
+        const [c, s] = [(bx - ax) / l, (by - ay) / l];
+        for (let u = 0; u < l; u += 1.5) {
+          const yol = gidilen + u;
+          const [x, y] = [ax + c * u - s * uzak * yan, ay + s * u + c * uzak * yan];
+          if (yol < kes[0] || yol > toplam - kes[1] || this.engel.kisi(x, y, 0.32) || (w && this.yolda(x, y, k))) bitir();
+          else parca.push([x, y]);
+        }
+        gidilen += l;
+      }
+      bitir();
+      if (en && en.length * 1.5 > toplam * 0.6) break;
+    }
+    const sonuc = en && { h: en, k, yan };
+    this.hatlar.set(ad, sonuc);
+    return sonuc;
+  }
+
+  // Nokta başka bir yolun asfaltında ya da iki yol arasındaki dar refüjde mi
+  yolda(x, y, k) {
+    for (const q of this.ag.goz.get(`${Math.floor(x / 100)},${Math.floor(y / 100)}`) ?? []) {
+      if (q === k || q.sinif === YAYA) continue;
+      for (let i = 1; i < q.p.length; i++) {
+        const [ax, ay, dx, dy] = [q.p[i - 1][0] - x, q.p[i - 1][1] - y, q.p[i][0] - q.p[i - 1][0], q.p[i][1] - q.p[i - 1][1]];
+        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        if (Math.hypot(ax + t * dx, ay + t * dy) < q.en / 2 + Math.min(1, KALDIRIM[q.sinif] * 0.4)) return true;
+      }
+    }
+    return false;
+  }
+
+  bosMu(ax, ay, bx, by) {
+    const l = Math.hypot(bx - ax, by - ay);
+    for (let u = 0; u <= l; u += 0.7) if (this.engel.kisi(ax + ((bx - ax) * u) / (l || 1), ay + ((by - ay) * u) / (l || 1), 0.3)) return false;
+    return true;
+  }
+
+  yeni(x, y, yon, ek = {}) {
+    const p = { ...gorunus(), x, y, z: this.yukseklik(x, y) ?? 0, yon, hiz: 0, genlik: 0, evre: Math.random() * 6, kosu: 0, poz: 0, dur: 0, kacis: 0, tohum: Math.random() };
+    p.tempo = (p.yasli ? 0.85 : 1.25) * (0.88 + Math.random() * 0.3);
+    return Object.assign(p, ek);
+  }
+
+  // m: oyuncunun yeri ve baktığı yön
+  ekle(m) {
+    const [a, r] = [Math.random() * 2 * Math.PI, Math.sqrt(Math.random()) * this.R];
+    const goz = this.ag.goz.get(`${Math.floor((m.x + Math.cos(a) * r) / 100)},${Math.floor((m.y + Math.sin(a) * r) / 100)}`);
+    if (!goz) return;
+    const kalabalik = goz.reduce((t, k) => t + YOGUN[k.sinif], 0);
+    if (Math.random() * 120 > kalabalik + 15) return; // meydan ve cadde boyu kalabalık, arka sokak tenha
+    let s = Math.random() * kalabalik;
+    const k = goz.find((q) => (s -= YOGUN[q.sinif]) <= 0);
+    const hat = k && this.hat(k, Math.random() < 0.5 ? 1 : -1);
+    if (!hat) return;
+    const i = Math.floor(Math.random() * (hat.h.length - 1));
+    const [x, y] = hat.h[i];
+    const uzak = Math.hypot(x - m.x, y - m.y);
+    const onde = Math.cos(m.yon) * (x - m.x) + Math.sin(m.yon) * (y - m.y) > 0;
+    if (uzak > this.R || uzak < 4 || (this.dolu && uzak < (onde ? this.R * 0.7 : 18)) || this.yukseklik(x, y) === undefined) return;
+    if (this.liste.some((p) => Math.hypot(p.x - x, p.y - y) < 1.6)) return;
+    const ileri = Math.random() < 0.5 ? 1 : -1;
+    const yon = Math.atan2(hat.h[i + 1][1] - y, hat.h[i + 1][0] - x) + (ileri < 0 ? Math.PI : 0);
+    const p = this.yeni(x, y, yon, { hat, i, ileri });
+    this.liste.push(p);
+    const z = Math.random();
+    if (z < 0.14) { // yol kenarında sohbet eden iki kişi
+      const es = this.yeni(x + Math.cos(yon) * 0.85, y + Math.sin(yon) * 0.85, yon + Math.PI, { hat, i, ileri, sohbet: true, dur: 1e9 });
+      if (!this.engel.kisi(es.x, es.y)) { Object.assign(p, { sohbet: true, dur: 1e9 }); this.liste.push(es); }
+    } else if (z < 0.36) { // yan yana yürüyen iki kişi
+      this.liste.push(this.yeni(x - Math.sin(yon) * 0.62, y + Math.cos(yon) * 0.62, yon, { onder: p }));
+    } else if (z < 0.42) Object.assign(p, { dur: 20 + Math.random() * 60, telefon: true });
+  }
+
+  // Hattın sonunda: aynı kavşaktan çıkan, arası boş olan bir hat seç; yoksa geri dön
+  sonraki(p) {
+    const son = p.hat.h[p.i];
+    const adaylar = [];
+    for (const u of p.hat.k.uc) for (const k of this.ag.dugum.get(u)) for (const yan of [1, -1]) {
+      if (k === p.hat.k && yan === p.hat.yan) continue;
+      const hat = this.hat(k, yan);
+      if (!hat) continue;
+      for (const [i, ileri] of [[0, 1], [hat.h.length - 1, -1]]) {
+        const d = Math.hypot(hat.h[i][0] - son[0], hat.h[i][1] - son[1]);
+        if (d < 16) adaylar.push([hat, i, ileri, d]);
+      }
+    }
+    while (adaylar.length) {
+      // Yakındaki uç yeğlenir: herkes karşıya geçmesin
+      let s = Math.random() * adaylar.reduce((t, a) => t + 1 / (2 + a[3]), 0);
+      const n = Math.max(0, adaylar.findIndex((a) => (s -= 1 / (2 + a[3])) <= 0));
+      const [[hat, i, ileri, d]] = adaylar.splice(n, 1);
+      if (this.bosMu(...son, ...hat.h[i])) return Object.assign(p, { hat, i, ileri, gec: d > 4 ? 6 : 0 });
+    }
+    p.ileri *= -1;
+  }
+
+  // Karşıya geçmeden önce: yaklaşan araç var mı
+  aracGeliyor(p, araclar) {
+    return araclar.some((v) => {
+      const [dx, dy] = [p.x - v.x, p.y - v.y];
+      const on = dx * Math.cos(v.yon) + dy * Math.sin(v.yon);
+      return v.hiz > 1.2 && on > 0 && on < 7 + v.hiz * 2.2 && Math.abs(dy * Math.cos(v.yon) - dx * Math.sin(v.yon)) < 7;
+    });
+  }
+
+  /** m: oyuncunun yeri { x, y, yon }; ana: oyuncunun arabası; araclar: trafik; kisi: oyuncu yürüyorsa kendisi. Döner: arabadan kaçanların sayısı */
+  adim(sure, m, ana, araclar, kisi) {
+    let kacan = 0;
+    if (!this.ag.kenar) return kacan;
+    const kalan = (p) => p.sabit || Math.hypot(p.x - m.x, p.y - m.y) < this.R * 1.25;
+    this.liste = this.liste.filter((p) => kalan(p) && (!p.onder || kalan(p.onder)));
+    for (let i = 0; i < (this.dolu ? 4 : 60) && this.liste.length < this.adet; i++) this.ekle(m);
+    if (this.liste.length > this.adet * 0.6) this.dolu = true;
+    const hepsi = [ana, ...araclar];
+    for (let dt = Math.min(sure, 0.25); dt > 1e-4; dt -= 0.05) {
+      const d = Math.min(dt, 0.05);
+      for (const p of this.liste) kacan += this.yurut(p, d, ana, hepsi, kisi);
+    }
+    return kacan;
+  }
+
+  yurut(p, dt, ana, araclar, kisi) {
+    let kacti = 0;
+    // Üstüne gelen arabadan yana sıçra
+    const [c, s] = [Math.cos(ana.yon), Math.sin(ana.yon)];
+    const [dx, dy] = [p.x - ana.x, p.y - ana.y];
+    const [on, yan] = [(dx * c + dy * s) * (Math.sign(ana.hiz) || 1), dy * c - dx * s];
+    if (Math.abs(ana.hiz) > 1.5 && on > 0 && on < 3.5 + Math.abs(ana.hiz) * 0.95 && Math.abs(yan) < 1.75 && p.kacis <= 0) {
+      let taraf = Math.sign(yan) || 1;
+      if (this.engel.kisi(p.x - s * taraf * 1.6, p.y + c * taraf * 1.6)) taraf *= -1;
+      Object.assign(p, { kacis: 0.95, kx: -s * taraf, ky: c * taraf });
+      kacti = 1;
+    }
+    let [vx, vy] = [0, 0];
+    let hedefYon = p.yon;
+    let hiz = 0;
+    p.poz = 0;
+    if (p.kacis > 0) {
+      p.kacis -= dt;
+      hiz = 4.6;
+      hedefYon = Math.atan2(p.ky, p.kx);
+      [vx, vy] = [p.kx * hiz, p.ky * hiz];
+      if (p.kacis <= 0) { p.dur = Math.max(p.dur, p.sabit || p.sohbet ? p.dur : 1.5); p.saskin = 1.5; }
+    } else if (p.saskin > 0) { // arabanın arkasından baka kalır
+      p.saskin -= dt;
+      hedefYon = Math.atan2(-dy, -dx);
+      p.poz = 3;
+    } else if (p.sabit) {
+      p.poz = 1;
+      hedefYon = Math.atan2(-dy, -dx);
+      if (Math.hypot(p.x - p.sabit[0], p.y - p.sabit[1]) > 0.4) { [vx, vy, hiz] = [p.sabit[0] - p.x, p.sabit[1] - p.y, 1.4]; const l = Math.hypot(vx, vy); vx *= hiz / l; vy *= hiz / l; hedefYon = Math.atan2(vy, vx); p.poz = 0; }
+    } else if (p.dur > 0) {
+      p.dur -= dt;
+      p.poz = p.sohbet ? 3 : p.telefon ? 2 : 0;
+    } else if (p.onder) {
+      const o = p.onder;
+      const [hx, hy] = [o.x - Math.sin(o.yon) * 0.62, o.y + Math.cos(o.yon) * 0.62];
+      const l = Math.hypot(hx - p.x, hy - p.y);
+      hiz = Math.min(l > 0.1 ? o.hiz + (l - 0.1) * 1.2 : o.hiz * 0.9, 3);
+      hedefYon = l > 0.5 ? Math.atan2(hy - p.y, hx - p.x) : o.yon;
+      if (l > 0.02) [vx, vy] = [((hx - p.x) / l) * hiz, ((hy - p.y) / l) * hiz];
+    } else {
+      const h = p.hat.h[p.i];
+      const l = Math.hypot(h[0] - p.x, h[1] - p.y);
+      if (l < 0.6) {
+        p.gec = 0;
+        p.i += p.ileri;
+        if (p.i < 0 || p.i >= p.hat.h.length) { p.i = Math.max(0, Math.min(p.hat.h.length - 1, p.i)); this.sonraki(p); }
+      } else {
+        hiz = p.tempo;
+        hedefYon = Math.atan2(h[1] - p.y, h[0] - p.x);
+        if (p.gec > 0 && l > 3) { if (p.gec < 6 || this.aracGeliyor(p, araclar)) p.gec -= dt; if (p.gec > 0 && this.aracGeliyor(p, araclar)) hiz = 0; else if (p.gec > 0) p.gec = 0; }
+        // Karşıdan gelene sağdan yol ver
+        for (const q of this.liste) {
+          if (q === p || q === p.onder || q.onder === p) continue;
+          const [qx, qy] = [q.x - p.x, q.y - p.y];
+          if (Math.abs(qx) > 1.8 || Math.abs(qy) > 1.8) continue;
+          const [oy, yy] = [qx * Math.cos(hedefYon) + qy * Math.sin(hedefYon), qy * Math.cos(hedefYon) - qx * Math.sin(hedefYon)];
+          if (oy > 0 && oy < 1.8 && Math.abs(yy) < 0.55) { hedefYon -= 0.75 * (yy >= -0.1 ? 1 : -1); break; }
+        }
+        [vx, vy] = [Math.cos(p.yon) * hiz, Math.sin(p.yon) * hiz];
+      }
+    }
+    p.yon += aci(hedefYon - p.yon) * (1 - Math.exp(-dt * (p.kacis > 0 ? 14 : 6)));
+    let [x, y] = [p.x + vx * dt, p.y + vy * dt];
+    // Oyuncuyla ve araçlarla iç içe geçme
+    if (kisi) { const [kx, ky] = [x - kisi.x, y - kisi.y]; const l = Math.hypot(kx, ky); if (l < 0.5 + ARALIK / 2 && l > 0.01) { x += (kx / l) * (0.65 - l); y += (ky / l) * (0.65 - l); } }
+    for (const v of araclar) {
+      const [ax, ay] = [x - v.x, y - v.y];
+      if (Math.abs(ax) > 4 || Math.abs(ay) > 4) continue;
+      const [vc, vs] = [Math.cos(v.yon), Math.sin(v.yon)];
+      const [q, r] = [ax * vc + ay * vs, ay * vc - ax * vs];
+      if (Math.abs(q) < 2.5 && Math.abs(r) < 1.2) { const it = (Math.sign(r) || 1) * 1.2 - r; x -= vs * it; y += vc * it; }
+    }
+    const bosta = !this.engel.kisi(x, y, 0.22);
+    if (bosta || this.engel.kisi(p.x, p.y, 0.22)) { p.x = x; p.y = y; } else if (!p.kacis && !p.sabit && !p.onder) { p.ileri *= -1; p.i = Math.max(0, Math.min(p.hat.h.length - 1, p.i + p.ileri)); hiz = 0; }
+    p.hiz += ((bosta ? hiz : 0) - p.hiz) * (1 - Math.exp(-dt * 10));
+    p.z = this.yukseklik(p.x, p.y) ?? p.z;
+    yuruyusAdimi(p, dt);
+    return kacti;
+  }
+}

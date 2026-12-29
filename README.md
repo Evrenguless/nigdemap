@@ -154,16 +154,19 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
   kenar ölçümden bir metre kadar oynayabilir. Kaldırım döşemesinin türü mahalle mahalle seçilir ve temsilidir.
 - **Olmayan:** otobüs durakları. Açık bir durak listesi bulunamadığı için uydurulmadı.
 
-## Araba sürme
+## Oyun: araba, yürüyüş ve taksi
 
-"Araba sür" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. Ok tuşları ya da W A S D ile sürülür,
-boşluk el freni, C bakışı değiştirir (arkadan, içeriden, yukarıdan), Esc indirir; telefonda ekranda gaz, fren ve direksiyon düğmeleri çıkar.
-H korna çalar. Sürüşü, kamerayı ve çarpışmayı `docs/araba.js` yapar; çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır.
+"Oyna" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. E ile arabadan inilir, yürünür ve yeniden binilir; Esc oyundan çıkar.
+Ok tuşları ya da W A S D sürer ve yürütür, C bakışı değiştirir, sürüklemek etrafa baktırır. Arabada boşluk el freni, H korna; yürürken Shift koşu, boşluk zıplama. Telefonda düğmeler ekrandadır.
+Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır, `docs/engel.js` yoklar.
 
 - **Araçlar:** ağları `docs/arabamodel.js` üretir, boya, cam ve ışıkları `docs/golgelendirici.js` çizer. Belli bir marka değildir, plakalar uydurmadır; boyaya vuran bina ve gökyüzü temsilîdir.
   Yakındaki park etmiş arabalar da aynı modelle, uzaktakiler sade çizilir.
 - **Trafik:** `docs/trafik.js`. Yolların yeri ve eni ölçülmüş yollardan, tek yönler Overture'dan (`araclar/trafik.py`, `docs/veri/trafik.json`); Dr. Sami Yağız Caddesi'nin tek yönü elle verildi.
-  Araçların sayısı, yeri ve hızı temsilîdir, canlı trafik verisi değildir. Trafik ışığına uymazlar, kavşakta sırayla yol verirler.
+  Araçların sayısı, yeri ve hızı temsilîdir, canlı trafik verisi değildir. Trafik ışığına uymazlar, kavşakta sırayla, yola çıkan yayaya her zaman yol verirler.
+- **Yayalar:** `docs/yaya.js` yürütür, ağı ve kıyafetleri `docs/insan.js` üretir. Kaldırımlarda, yaya yollarında ve meydanda dolaşırlar; arabadan kaçarlar, ezilmezler. Hepsi temsilîdir.
+- **Taksi, elma ve küçük harita:** `docs/oyun.js`. Yolcuların gideceği yerler gerçek kurumlardır; ücretler ve 51 elma oyun içindir (`araclar/oyun.py`, `docs/veri/oyun.json`).
+  Para ve bulunan elmalar yalnızca o tarayıcıda saklanır. `trafik.json` yenilenince `oyun.py` de yeniden çalıştırılır.
 - **Ses:** `docs/ses.js` hepsini tarayıcıda üretir, kayıt kullanılmaz.
 
 Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.

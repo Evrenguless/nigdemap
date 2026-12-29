@@ -59,5 +59,13 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 #cadde{display:block;color:var(--yazi);font-size:13px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .suruyor :is(#ust,#menu,#kart,#maptiler,.maplibregl-ctrl-scale,.maplibregl-ctrl-top-right){display:none}
 .suruyor #durum{top:14px;bottom:auto}
+#oyun{display:none;position:absolute;top:12px;left:12px;z-index:3;width:190px;background:var(--zemin);border:1px solid var(--cizgi);border-radius:10px;padding:8px}
+.suruyor #oyun{display:block}
+.suruyor #harita canvas{touch-action:none}
+#mini{display:block;width:100%;border-radius:6px}
+#oyun p{display:flex;justify-content:space-between;gap:8px;margin:7px 2px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#oyun p:empty{display:none}
+#elma{color:var(--soluk)}
 @media (hover:hover) and (pointer:fine){#surus{bottom:14px}#surus :is(.direksiyon,.pedal){display:none}}
 @media (max-width:620px){#surus .gosterge{position:fixed;top:12px;left:12px;right:12px}#surus .gosterge p{margin-right:auto}#surus .gosterge{gap:5px}#surus .gosterge button{font-size:13px;line-height:1.2;padding:4px 7px}.suruyor #durum{top:84px;width:max-content}}
+@media (max-width:620px){#oyun{top:92px;width:124px;padding:5px}#oyun p{font-size:12px;margin:4px 2px 0;flex-wrap:wrap;gap:0 6px}.suruyor #durum{top:auto;bottom:238px}#surus .gosterge p{min-width:92px}#cadde{max-width:104px}#cik span{display:none}#cik::first-letter{text-transform:uppercase}#cik{display:block}}

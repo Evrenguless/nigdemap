@@ -26,7 +26,7 @@
   <div class="dugmeler">
     <select id="yerler" aria-label="Bir yere git"><option value="">Şuraya git…</option></select>
     <button id="yuru" aria-pressed="false">Sokakta gez</button>
-    <button id="araba" aria-pressed="false">Araba sür</button>
+    <button id="araba" aria-pressed="false">Oyna: araba ve yürüyüş</button>
     <button id="uydu" aria-pressed="false">Uydu</button>
     <button id="net" hidden>MapTiler fotoğrafı</button>
     <button id="google" title="Bulunduğun yeri Google Haritalar’da yeni sekmede açar">Google’da aç</button>
@@ -35,9 +35,13 @@
   </div>
 </div>
 
+<div id="oyun">
+  <canvas id="mini" width="336" height="336" role="img" aria-label="Küçük harita: yukarı, gittiğin yön"></canvas>
+  <div><p><b id="para">0 ₺</b><span id="elma"></span></p><p id="gorev" role="status"></p></div>
+</div>
 <div id="surus" hidden>
   <div class="direksiyon"><button data-tus="sol" aria-label="Sola dön">◀</button><button data-tus="sag" aria-label="Sağa dön">▶</button><button data-tus="korna" aria-label="Korna">Korna</button></div>
-  <div class="gosterge"><p><b id="hiz">0</b> km/sa<span id="cadde"></span></p><button id="bakis">Bakış: Arkadan</button><button id="sesli">Ses açık</button><button id="in">Arabadan in</button></div>
+  <div class="gosterge"><p><b id="hiz">0</b> km/sa<span id="cadde"></span></p><button id="bakis">Bakış: Arkadan</button><button id="sesli">Ses açık</button><button id="in">Arabadan in</button><button id="cik"><span>Oyundan </span>çık</button></div>
   <div class="pedal"><button data-tus="fren" aria-label="Fren ve geri">Fren</button><button data-tus="gaz" aria-label="Gaz">Gaz</button></div>
 </div>
 <div id="yon" hidden>

@@ -1,4 +1,4 @@
-// Arabanın sesleri: motor, yol, lastik, çarpma ve korna. Kayıt kullanılmaz, hepsi tarayıcıda üretilir.
+// Oyunun sesleri: motor, yol, lastik, çarpma, korna, ayak sesi, kapı ve şehir uğultusu. Kayıt kullanılmaz, hepsi tarayıcıda üretilir.
 const VITES = [0, 5.5, 10, 15, 20.5, 40]; // m/sn; vites geçilen hızlar
 export function sesKur() {
   let s; // { c, ana, ... }
@@ -34,10 +34,23 @@ export function sesKur() {
     const lastik = kazanc(ana);
     uguldat(suzgec('bandpass', 950, 5, lastik));
     uguldat(suzgec('bandpass', 1420, 7, lastik));
+    // Uzaktan gelen şehir uğultusu
+    const sehir = kazanc(ana, 0.05);
+    uguldat(suzgec('lowpass', 260, 0.3, sehir));
     return { c, ana, motor, govde, osc, emme, emmeS, yol, yolS, lastik, gurultu, kazanc, suzgec };
   }
   const git = (p, v, t = 0.05) => p.setTargetAtTime(v, s.c.currentTime, t);
   let devir = 850;
+  const vurus = (sure, f, guc) => {
+    if (!s || !acik) return;
+    const [t, k, z] = [s.c.currentTime, s.c.createBufferSource(), s.kazanc(s.ana)];
+    k.buffer = s.gurultu;
+    z.gain.setValueAtTime(guc, t);
+    z.gain.exponentialRampToValueAtTime(0.001, t + sure);
+    k.connect(s.suzgec('lowpass', f, 0.7, z));
+    k.start(t, Math.random());
+    k.stop(t + sure + 0.02);
+  };
   return {
     get acik() { return acik; },
     basla() {
@@ -48,7 +61,7 @@ export function sesKur() {
     dur() { if (!s) return; git(s.ana.gain, 0, 0.1); setTimeout(() => { if (s.ana.gain.value < 0.02) s.c.suspend?.(); }, 700); },
     ayarla(v) { acik = v; if (s) git(s.ana.gain, acik ? 0.5 : 0); },
     /** Her karede: hız (m/sn), gaz 0-1, kayma 0-1. Döner: devir/dk */
-    adim(hiz, gaz, kayma, dt) {
+    adim(hiz, gaz, kayma, dt, calisiyor = true) {
       const h = Math.abs(hiz);
       let g = 1;
       while (g < 5 && h > VITES[g]) g++;
@@ -58,8 +71,8 @@ export function sesKur() {
         const f = devir / 30; // dört silindir: turda iki ateşleme
         for (const [kat, o] of s.osc) git(o.frequency, f * kat, 0.03);
         git(s.govde.frequency, 220 + devir * 0.12 + gaz * 420);
-        git(s.motor.gain, 0.2 + 0.2 * gaz + devir / 26000);
-        git(s.emme.gain, 0.015 + gaz * 0.05);
+        git(s.motor.gain, calisiyor ? 0.2 + 0.2 * gaz + devir / 26000 : 0, calisiyor ? 0.05 : 0.15);
+        git(s.emme.gain, calisiyor ? 0.015 + gaz * 0.05 : 0);
         git(s.emmeS.frequency, 300 + devir * 0.25);
         git(s.yol.gain, Math.min(h / 25, 1) * 0.3);
         git(s.yolS.frequency, 180 + h * 32);
@@ -86,6 +99,26 @@ export function sesKur() {
       o.connect(y);
       o.start(t);
       o.stop(t + 0.3);
+    },
+    /** Ayak sesi: kısa, boğuk bir tıkırtı */
+    ayak(guc = 0.5) { vurus(0.09, 700 + Math.random() * 500, guc * 0.5); },
+    kapi() { vurus(0.16, 420, 1.1); setTimeout(() => vurus(0.05, 1800, 0.35), 90); },
+    /** Para, elma ve yeni iş: iki notalık çınlama */
+    tin(ton = 1) {
+      if (!s || !acik) return;
+      [[660, 0], [990, 0.09]].forEach(([f, gec]) => {
+        const t = s.c.currentTime + gec;
+        const o = s.c.createOscillator();
+        const z = s.kazanc(s.ana);
+        o.type = 'triangle';
+        o.frequency.value = f * ton;
+        z.gain.setValueAtTime(0.0001, t);
+        z.gain.linearRampToValueAtTime(0.35, t + 0.01);
+        z.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+        o.connect(z);
+        o.start(t);
+        o.stop(t + 0.45);
+      });
     },
     /** guc: 0-1 (uzaktaki araç daha kısık), ton: araca göre */
     korna(guc = 1, ton = 1, sure = 0.35) {
