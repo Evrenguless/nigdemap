@@ -2,7 +2,7 @@
 // Cam, far, ızgara, kapı aralığı gibi ayrıntıları docs/golgelendirici.js içindeki ARABA_FS çizer. +x ileri, +y sol, metre. Belli bir marka değildir.
 
 export const MODEL_ALAN = 11; // yer (3), yön (3), ayrıntı koordinatı (3), tür, çatı çizgisine uzaklık
-export const TUR_ARABA = { govde: 0, yan: 1, ust: 2, alt: 3, lastik: 4, jant: 5, ayna: 6, ic: 7, direksiyon: 8, gosterge: 9, dikiz: 10 };
+export const TUR_ARABA = { govde: 0, yan: 1, ust: 2, alt: 3, lastik: 4, jant: 5, ayna: 6, ic: 7, direksiyon: 8, gosterge: 9, dikiz: 10, otobus: 11 };
 const T = TUR_ARABA;
 
 // Kırık çizgiyi yumuşak geçişle okur: [[x, değer], ...] x artan
@@ -136,6 +136,35 @@ function govde({ bel, en, cati, tavanEn, on, arka, teker, tekerR = 0.33, taban =
   return g.bitir();
 }
 
+/** Niğde-Bor dolmuşlarının tipi: mavi midibüs. Camı, kapısı, farı docs/golgelendirici.js'te metreyle çizilir */
+function midibus(teker, R) {
+  const g = new Ag();
+  const [L, kemer, taban] = [3.6, R + 0.08, 0.36];
+  const x = new Set([-L, -L + 0.05, -L + 0.14, -L + 0.3, L - 0.6, L - 0.3, L - 0.14, L - 0.05, L]);
+  for (let u = -3.2; u < 3; u += 0.4) x.add(u);
+  for (const t of teker) for (let i = 0; i <= 12; i++) x.add(t - kemer * Math.cos((i * Math.PI) / 12));
+  const en = [[-L, 0.86], [-L + 0.05, 0.94], [-L + 0.14, 0.985], [-L + 0.3, 1], [L - 0.6, 1], [L - 0.3, 0.985], [L - 0.14, 0.95], [L - 0.05, 0.9], [L, 0.83]];
+  g.izgara([...x].sort((a, b) => a - b).filter((v, i, d) => !i || v - d[i - 1] > 0.004).map((u) => {
+    let z = taban;
+    for (const t of teker) if (Math.abs(u - t) < kemer) z = Math.max(z, R + Math.sqrt(kemer ** 2 - (u - t) ** 2));
+    const [w, tepe] = [oku(en, u), 1 - 0.035 * Math.max(0, Math.abs(u) - L + 0.3) / 0.3];
+    const yari = [[1.04, z], [1.11, z + 0.05], [1.13, Math.max(z + 0.08, 0.95)], [1.13, 1.32], [1.09, 2.35], [1.03, 2.6 * tepe], [0.92, 2.72 * tepe], [0.55, 2.79 * tepe], [0, 2.81 * tepe]];
+    return [...yari.map(([y, q]) => [-y, q]), ...yari.slice(0, -1).reverse()].map(([y, q]) => {
+      // Ön cam yukarı doğru geriye yatar
+      const yer = [u - (Math.max(0, u - 2.7) / 0.9) * Math.max(0, q - 1.15) * 0.17, y * w, q];
+      return { yer, loc: [u, yer[1], q], tip: T.otobus };
+    });
+  }), true);
+  for (const [a, b] of [[-L + 0.15, teker[0] - kemer], [teker[0] + kemer, teker[1] - kemer], [teker[1] + kemer, L - 0.15]]) g.kutu([a, -0.95, 0.3], [b, 0.95, 0.6], T.alt);
+  for (const t of teker) g.kutu([t - kemer, -0.72, 0.4], [t + kemer, 0.72, 1], T.alt);
+  g.kutu([-1.6, -0.6, 2.74], [0.2, 0.6, 2.93], T.alt); // klima
+  for (const y of [-1, 1]) { // kollu aynalar
+    g.kutu([3.45, Math.min(y * 0.95, y * 1.28), 2.28], [3.5, Math.max(y * 0.95, y * 1.28), 2.32], T.alt);
+    g.kutu([3.42, Math.min(y * 1.2, y * 1.38), 1.88], [3.52, Math.max(y * 1.2, y * 1.38), 2.3], T.alt);
+  }
+  return g.bitir();
+}
+
 function tekerlek(r, en) {
   const g = new Ag();
   const n = 22;
@@ -197,8 +226,9 @@ export function arabaModelleri() {
     const [a, b] = [m.bel[0][0], m.bel[m.bel.length - 1][0]];
     return { ag: govde(m), tekerler: [m.teker[1], m.teker[0], y], r, boy: b - a, en: 1.8 * (m.en[4][1] / 0.9), olcu: [(a + b) / 2, (b - a) / 2 - 0.05, m.bel[3][1], ...kabin] };
   };
+  const dolmus = { ag: midibus([-1.75, 2.15], 0.42), tekerler: [2.15, -1.75, 0.95], r: 0.42, buyuk: 0.42 / 0.33, boy: 7.2, en: 2.26, olcu: [0, 3.5, 1.3, -0.05, 3.4, 1.0, 2.75] };
   return {
-    turler: [tur(sedan, 0.33, 0.785, [-0.32, 1.05, 0.68, 1.44]), tur(kasa, 0.33, 0.775, [-0.4, 1.2, 0.68, 1.47]), tur(minibus, 0.35, 0.865, [-0.5, 2.15, 0.9, 2.26]), tur(ticari, 0.33, 0.785, [-0.55, 1.5, 0.76, 1.82])],
+    turler: [tur(sedan, 0.33, 0.785, [-0.32, 1.05, 0.68, 1.44]), tur(kasa, 0.33, 0.775, [-0.4, 1.2, 0.68, 1.47]), tur(minibus, 0.35, 0.865, [-0.5, 2.15, 0.9, 2.26]), tur(ticari, 0.33, 0.785, [-0.55, 1.5, 0.76, 1.82]), dolmus],
     teker: tekerlek(0.33, 0.21), ic: icMekan(),
   };
 }

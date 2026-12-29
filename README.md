@@ -141,10 +141,10 @@ Alanı genişletmek için `araclar/veri_indir.py` içindeki `BATI, GUNEY, DOGU, 
 
 ## Sokak ayrıntıları
 
-Yaklaşınca sokaklarda tabela, tente, lamba, trafik ışığı, bank, çöp kutusu, kafe masaları, sıra ağaçlar ve park etmiş arabalar
+Yaklaşınca sokaklarda tabela, tente, lamba, bank, çöp kutusu, kafe masaları, sıra ağaçlar ve park etmiş arabalar
 görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapılarını duvarlarla birlikte `araclar/sehir_zemin.py` yazar.
 
-- **Kayıttan gelen:** dükkân ve kurum adları (Overture mekân kayıtları) ve trafik ışığı olan kavşaklar (OpenStreetMap).
+- **Kayıttan gelen:** dükkân ve kurum adları (Overture mekân kayıtları).
   Tabela kaydın en yakınındaki binanın yola bakan cephesine asılır; cephedeki sırası, rengi ve yazı biçimi temsilidir.
   Kayıtlar eski olabilir: kapanan ya da taşınan işyerinin adı görünebilir.
 - **Temsili:** lambalar, banklar, çöp kutuları, arabalar, tenteler, masalar, bahçe kapıları, apartman girişleri, park çizgileri ve
@@ -152,9 +152,17 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
   ağaç haritasından gelen gerçek ağaçlar (`agac`) ayrı tutulur.
 - **Düzeltilen:** yolların fotoğraftan ölçülen kenarı titrediği için düzleştirilir, kavşak köşeleri yuvarlanır (`duzgun_yol`, `yuvarla`);
   kenar ölçümden bir metre kadar oynayabilir. Kaldırım döşemesinin türü mahalle mahalle seçilir ve temsilidir.
-- **Olmayan:** otobüs durakları. Açık bir durak listesi bulunamadığı için uydurulmadı.
 
-## Oyun: araba, yürüyüş ve taksi
+### Trafik ışıkları
+
+`araclar/isik.py` kavşakları, direkleri ve dolmuş hattını `docs/veri/isik.json` içine yazar; `docs/isik.js` çizer. Işıklar oyun dışında da yanar.
+
+- **Gerçek olan:** ışık olan kavşaklar. İmam Hatip Meydanı ([Niğde Belediyesi](https://nigde.bel.tr/imam-hatip-meydanina-akilli-kavsak), [DMC Haber](https://www.dmchaber.com/nigdede-yaya-gecidine-sesli-cihaz)),
+  MEDAŞ Kavşağı ([Hamle Gazetesi](https://www.hamlegazetesi.com/haber/nigdede-kavsakta-dilencilik-tepkisi-38091)), Çatal Çeşme Caddesi'ndeki Hastane Kavşağı
+  ([DMC Haber](https://www.dmchaber.com/nigdede-hastane-kavsagina-trafik-isigi-yerlestirildi); yeri sokak adından bulundu) ve OpenStreetMap'teki üç kavşak (Otogar, Eski Adana Yolu, Bor Yolu).
+- **Tahmin olan:** direklerin tam yeri, sürelerin hepsi. Şehirde burada olmayan başka ışıklı kavşak bulunabilir.
+
+## Oyun: araba, yürüyüş, dolmuş ve taksi
 
 "Oyna" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. E ile arabadan inilir, yürünür ve yeniden binilir; Esc oyundan çıkar.
 Ok tuşları ya da W A S D sürer ve yürütür, C bakışı değiştirir, sürüklemek etrafa baktırır. Arabada boşluk el freni, H korna; yürürken Shift koşu, boşluk zıplama. Telefonda düğmeler ekrandadır.
@@ -162,11 +170,15 @@ Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve par
 
 - **Araçlar:** ağları `docs/arabamodel.js` üretir, boya, cam ve ışıkları `docs/golgelendirici.js` çizer. Belli bir marka değildir, plakalar uydurmadır; boyaya vuran bina ve gökyüzü temsilîdir.
   Yakındaki park etmiş arabalar da aynı modelle, uzaktakiler sade çizilir.
-- **Trafik:** `docs/trafik.js`. Yolların yeri ve eni ölçülmüş yollardan, tek yönler Overture'dan (`araclar/trafik.py`, `docs/veri/trafik.json`); Dr. Sami Yağız Caddesi'nin tek yönü elle verildi.
-  Araçların sayısı, yeri ve hızı temsilîdir, canlı trafik verisi değildir. Trafik ışığına uymazlar, kavşakta sırayla, yola çıkan yayaya her zaman yol verirler.
+- **Trafik:** `docs/trafik.js`. Yolların yeri ve eni ölçülmüş yollardan, tek yönler Overture'dan (`araclar/trafik.py`, `docs/veri/trafik.json`); Dr. Sami Yağız Caddesi'nin tek yönü ile Cumhuriyet Meydanı ve İmam Hatip Meydanı'ndaki bağlantılar elle verildi.
+  Araçların sayısı, yeri ve hızı temsilîdir, canlı trafik verisi değildir. Kırmızıda dururlar (oyuncu geçerse oyun içi ceza öder); ışıksız kavşakta sırayla, yola çıkan yayaya her zaman yol verirler.
 - **Yayalar:** `docs/yaya.js` yürütür, ağı ve kıyafetleri `docs/insan.js` üretir. Kaldırımlarda, yaya yollarında ve meydanda dolaşırlar; arabadan kaçarlar, ezilmezler. Hepsi temsilîdir.
+- **Dolmuş:** `docs/dolmus.js`. Durakta duran ya da el kaldırılan dolmuşa E ile binilir, yolda E "müsait yerde inecek var" demektir. Niğde-TOKİ-Bor hattı, uğradığı belli başlı yerler,
+  mavi midibüs ve 30 ₺ tam bilet gerçektir ([Niğde Haber](https://www.nigdehaber.com.tr/nigde-bor-dolmus-ucretlerine-zam-yapildi), [güzergâh](https://www.minibussaatleri.com/nigde-bor-dolmus-saatleri/)).
+  Açık bir durak listesi olmadığı için 61 durağın yeri, geçtiği sokakların hepsi ve sıklığı (oyunda birkaç dakikada bir) temsilîdir.
+- **Gece ve gündüz:** oyunda bir saat bir dakika sürer; paneldeki saate basınca üç saat ilerler. Hava yumuşakça kararır, güneşin ve gölgelerin yönü ise sabittir.
 - **Taksi, elma ve küçük harita:** `docs/oyun.js`. Yolcuların gideceği yerler gerçek kurumlardır; ücretler ve 51 elma oyun içindir (`araclar/oyun.py`, `docs/veri/oyun.json`).
-  Para ve bulunan elmalar yalnızca o tarayıcıda saklanır. `trafik.json` yenilenince `oyun.py` de yeniden çalıştırılır.
+  Para ve bulunan elmalar yalnızca o tarayıcıda saklanır. `trafik.json` yenilenince sırayla `isik.py` ve `oyun.py` de yeniden çalıştırılır.
 - **Ses:** `docs/ses.js` hepsini tarayıcıda üretir, kayıt kullanılmaz.
 
 Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.

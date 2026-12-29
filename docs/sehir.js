@@ -7,6 +7,7 @@ import {
 import { BOYUT, KARE } from './orgu.js';
 import { ESYA_ALAN, esyaOrguleri } from './sokak.js';
 import { insanModeli, INSAN_ALAN } from './insan.js';
+import { dikmeAgi } from './isik.js';
 import { arabaModelleri, DIREKSIYON, MODEL_ALAN } from './arabamodel.js';
 
 const GUNES = [-0.405, -0.579, 0.707];
@@ -623,7 +624,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   const BAS = [-0.16, 0.36, 1.25]; // sürücünün gözü
   function plakaDokusu(gl) {
     // Gerçek bir plakaya denk gelmesin diye yazılar uydurma; ilki sürülen arabanın
-    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 800 }).getContext('2d');
+    const c = Object.assign(document.createElement('canvas'), { width: 512, height: 1000 }).getContext('2d');
     ['51 NİĞDE', '51 KALE', '51 BOR', '51 ELMA', '51 ÇİFTE', '51 TYANA', '51 ALADAĞ', '51 PATATES'].forEach((yazi, i) => {
       c.save();
       c.translate(0, i * 100);
@@ -634,6 +635,15 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       c.fillStyle = '#15151a'; c.font = 'bold 86px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif'; c.textBaseline = 'middle'; c.fillText(yazi, 281, 56, 430);
       c.restore();
     });
+    // Dolmuşun camındaki hat tabelası ve yan yazısı (siyah zemin gövde rengi olur)
+    c.textBaseline = 'middle';
+    c.textAlign = 'center';
+    c.fillStyle = '#f2f5f7'; c.fillRect(0, 800, 120, 100);
+    c.fillStyle = '#c6e02c'; c.fillRect(120, 800, 392, 100);
+    c.fillStyle = '#12306e'; c.font = 'bold 92px Arial, sans-serif'; c.fillText('A', 60, 856);
+    c.fillStyle = '#14210a'; c.font = 'bold 66px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif'; c.fillText('NİĞDE - BOR', 316, 854, 372);
+    c.fillStyle = '#000'; c.fillRect(0, 900, 512, 100);
+    c.fillStyle = '#fff'; c.font = 'bold 62px Arial, sans-serif'; c.fillText('NİĞDE · TOKİ · BOR', 256, 954, 490);
     const d = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, d);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -744,11 +754,11 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     };
     for (const a of hepsi) {
       const m = modeller.turler[a.tur ?? 0];
-      const pay = kare.gece ? 0.3 : m.olcu[6];
-      leke(a, m.olcu[0] - m.olcu[1] - pay, m.olcu[0] + m.olcu[1] + pay, 1 + pay, m.olcu.slice(0, 3), m.olcu.slice(3), false);
+      const pay = kare.gece > 0.95 ? 0.3 : m.olcu[6];
+      leke(a, m.olcu[0] - m.olcu[1] - pay, m.olcu[0] + m.olcu[1] + pay, m.en / 2 + 0.1 + pay, m.olcu.slice(0, 3), m.olcu.slice(3), false);
     }
     const golgeN = v.length / LEKE_ALAN;
-    if (kare.gece) for (const a of hepsi) leke(a, modeller.turler[a.tur ?? 0].boy / 2, 25, 5, [-1, 0, 0], [0, 0, 0, 0], true);
+    if (kare.gece > 0.35) for (const a of hepsi) leke(a, modeller.turler[a.tur ?? 0].boy / 2, 25, 5, [-1, 0, 0], [0, 0, 0, 0], true);
     kur(gl, G.leke);
     gl.uniformMatrix4fv(G.leke.matris, false, M);
     gl.enable(gl.BLEND);
@@ -762,7 +772,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     gl.disable(gl.BLEND);
 
     const p = arabaProgrami(gl, o, M);
-    const far = kare.gece ? 1 : 0.1; // gündüz yalnız gündüz farı
+    const far = Math.max(0.1, Math.min(1, (kare.gece - 0.25) * 2.5)); // gündüz yalnız gündüz farı
     const satir = (a) => [a.x, a.y, a.z, a.yon, a.egim, a.yatma, a.teker, 0, ...a.boya, a.tohum ?? 0, a.fren, a.sinyal ?? 0, far, a.kir ?? 0.25];
     const cizN = (m, dizi, icer = 0, kay = [0, 0, 0]) => {
       if (!dizi.length) return;
@@ -788,7 +798,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       const egim = a.yolEgimi ?? a.egim;
       return [[0, -1], [0, 1], [1, -1], [1, 1]].map(([i, y]) => {
         const [u, w] = [m.tekerler[i], y * m.tekerler[2]];
-        return [a.x + c * u - s * w, a.y + s * u + c * w, a.z + m.r + u * egim, a.yon + (i ? 0 : a.teker), 0, 0, 0, a.donus || 1e-4, 0, 0, 0, 0, 0, 0, 0, a.kir ?? 0.25];
+        return [a.x + c * u - s * w, a.y + s * u + c * w, a.z + m.r + u * egim, a.yon + (i ? 0 : a.teker), 0, 0, 0, a.donus || 1e-4, (m.buyuk ?? 1) - 1, 0, 0, 0, 0, 0, 0, a.kir ?? 0.25];
       });
     }));
   }
@@ -891,6 +901,39 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     gl.disable(gl.BLEND);
   }
 
+  /* ---- Işık direkleri ve durak levhaları (docs/isik.js) ---- */
+  let isiklar;
+  let duraklar = [];
+  function dikmeCiz(gl) {
+    const [x, y] = kare.metre < 400 ? kare.orta : kare.goz;
+    const kollar = isiklar.yakin(x, y, 420);
+    const yakin = duraklar.filter((d) => Math.abs(d.x - x) < 260 && Math.abs(d.y - y) < 260);
+    if (!kollar.length && !yakin.length) return;
+    G.dikme ??= (() => {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const veri = tampon(gl, gl.ARRAY_BUFFER, new Float32Array(9));
+      for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); }
+      return { vao, veri };
+    })();
+    // Ağ yalnızca bir ışık değişince ya da çevre değişince yeniden kurulur
+    const anahtar = `${kollar.map((k) => k.ad + ':' + isiklar.renk(k) + (yukseklik(k.px, k.py) === undefined ? '?' : ''))}|${yakin.map((d) => d.no + (yukseklik(d.x, d.y) === undefined ? '?' : ''))}`;
+    if (G.dikme.anahtar !== anahtar) {
+      const v = dikmeAgi(isiklar, kollar, yakin, yukseklik);
+      Object.assign(G.dikme, { anahtar, n: v.length / 9 });
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.dikme.veri);
+      gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW);
+    }
+    const p = G.isaret;
+    kur(gl, p);
+    gl.uniformMatrix4fv(p.matris, false, new Float32Array(kare.matris(dogrusal(kare.goz[1]))));
+    gl.uniform1f(p.isikli, 0);
+    gl.uniform4f(p.konum, 0, 0, 0, 0);
+    gl.uniform3f(p.olcek, 1, 1, 1);
+    gl.bindVertexArray(G.dikme.vao);
+    gl.drawArrays(gl.TRIANGLES, 0, G.dikme.n);
+  }
+
   // Zemin yeni gelen karede yumuşakça belirir
   function derinAyarla(gl, p, k) {
     const belirme = Math.min(1, (performance.now() - k.dogus) / 350);
@@ -899,7 +942,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   }
   function kur(gl, p) {
     gl.useProgram(p.p);
-    gl.uniform1f(p.gece, kare.gece ? 1 : 0);
+    gl.uniform1f(p.gece, kare.gece);
     gl.uniform4f(p.pus, ...kare.pus, kare.uzak);
     gl.uniform3f(p.goz, ...kare.goz);
     gl.uniformMatrix4fv(p.golgeM, false, golgeYeri.M);
@@ -1015,6 +1058,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
           ciz(gl, k.tabela);
         }
       }
+      if (isiklar && kare.metre < SINIRLAR.esya * 1.6) dikmeCiz(gl);
       if (araba) { arabaCiz(gl); if (araba.insanlar?.length) insanCiz(gl, araba.insanlar); }
       kur(gl, G.agac);
       for (const k of gorunen) {
@@ -1027,5 +1071,5 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     },
   };
   const bekleyen = () => gelenler.length + [...kareler.values()].filter((k) => k.yolda || !k.ana).length;
-  return { katmanlar: [zeminKatmani, yapiKatmani], bekleyen, yukseklik, modeller: modeller.turler, araba: (d) => { araba = d; harita?.triggerRepaint(); } };
+  return { katmanlar: [zeminKatmani, yapiKatmani], bekleyen, yukseklik, modeller: modeller.turler, dikmeler: (i, d = []) => { isiklar = i; duraklar = d; }, araba: (d) => { araba = d; harita?.triggerRepaint(); } };
 }

@@ -126,6 +126,8 @@ def main():
 
     def koy(x, y, a, tur, ara, haric=None, pay=0.25, r=0.4):
         """Yolun ya da binanın içine, aynı türden birinin ara metre yakınına koymaz."""
+        if math.hypot(x + 71, y - 257.5) < 1.5:  # Cumhuriyet Meydanı göbeğinden çıkan şeridin ortası
+            return False
         p, h = Point(x, y), (int(x // 40), int(y // 40))
         sinif = SEDAN if SEDAN <= tur <= MINIBUS else LAMBA if tur in (KISA_LAMBA, MOTIF, GRI_LAMBA) else tur
         for i in (-1, 0, 1):
@@ -177,17 +179,6 @@ def main():
                 return (*h.interpolate(0.5, normalized=True).coords[0], h.length)
         return None
 
-
-    # Trafik ışıkları: yolun iki yanında, gelen araca dönük
-    altyapi = sorgu(surum, "base", "infrastructure", "class as tur, subtype")
-    for s in altyapi:
-        if s["tur"] == "traffic_signals":
-            p = m.yerel(shape(json.loads(s["geo"])))
-            y = yollar[agac.query_nearest(p)[0]]
-            x0, y0, a, _, w = y.yer(y.hat.project(p))
-            for b in (a, a + math.pi):
-                any(koy(*yan(x0 - g * math.cos(b), y0 - g * math.sin(b), b, -w - e), b + math.pi, ISIK, 3, None, 0.1, 0.2)
-                    for g in (0, 4, 8, 12, 16) for e in (0.3, 0.8, 1.5, 2.5, 3.5))
 
     # Lambalar ve arabalar
     cephe = json.loads((m.Path(__file__).resolve().parent / "cepheler.json").read_text(encoding="utf-8"))

@@ -1,6 +1,7 @@
 import { arabaKur } from './araba.js';
 import * as maplibregl from './lib/maplibre-gl.mjs';
 import { sehirKatmanlari } from './sehir.js';
+import { Isiklar } from './isik.js';
 import { MAPTILER_ANAHTARI } from './ayar.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,6 +23,7 @@ const GECE = {
 };
 
 let gece = false;
+let karanlik = 0; // 0 gündüz, 1 gece; oyunda gün batarken arada
 let vurgula = false;
 // Bu cihazda girilen MapTiler anahtarı, ayar.js içindekinin önüne geçer
 const ANAHTAR_YERI = 'maptiler-anahtari';
@@ -174,6 +176,57 @@ function stil() {
   return s;
 }
 
+/* ---- Gündüzden geceye yumuşak geçiş (oyunun saati) ---- */
+// İki hâl arası: sayılar ve renkler karışır; biçimi farklı ya da veriye bağlı ifadeler yarıda değişir
+const RENKLI = /^#[0-9a-f]{6}$/i;
+const veriye = (v) => Array.isArray(v) && (['get', 'has', 'match'].includes(v[0]) || v.some(veriye));
+const ayni = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => (typeof v === 'string' && !RENKLI.test(v) ? v === b[i] : Array.isArray(v) ? ayni(v, b[i]) : typeof v === typeof b[i]));
+function karistir(a, b, t) {
+  if (typeof a === 'number' && typeof b === 'number') return a + (b - a) * t;
+  if (RENKLI.test(a) && RENKLI.test(b)) {
+    const [p, q] = [onaltilik(a), onaltilik(b)];
+    return `#${p.map((v, i) => Math.round((v + (q[i] - v) * t) * 255).toString(16).padStart(2, '0')).join('')}`;
+  }
+  if (!veriye(a) && ayni(a, b)) return a.map((v, i) => karistir(v, b[i], t));
+  return t > 0.5 ? b : a;
+}
+// f'nin gündüz ve gece sonucunu karanlığa göre karıştırır
+function ikiHal(f) {
+  if (karanlik === 0 || karanlik === 1) return halinde(karanlik === 1, f);
+  return karistir(halinde(false, f), halinde(true, f), karanlik);
+}
+function halinde(h, f) {
+  const once = gece;
+  gece = h;
+  try { return f(); } finally { gece = once; }
+}
+let uygulanan; // son boyanan karanlık
+let iki; // [gündüz, gece] biçemi
+/** t: 0-1; null: Gece düğmesindeki hâline dön */
+function gunes(t) {
+  const dugme = $('gece').getAttribute('aria-pressed') === 'true';
+  karanlik = t ?? Number(dugme);
+  gece = karanlik > 0.5;
+  if (document.body.classList.contains('gece') !== gece) document.body.classList.toggle('gece', gece);
+  const adim = Math.round(karanlik * 32) / 32;
+  if (adim === uygulanan || !harita.getLayer('zemin')) return; // biçem yenileniyor
+  iki ??= [false, true].map((h) => halinde(h, stil));
+  const [g, n] = iki;
+  for (const [i, k] of g.layers.entries()) {
+    if (!harita.getLayer(k.id)) continue;
+    for (const [ad, v] of Object.entries(k.paint ?? {})) {
+      const w = n.layers[i].paint[ad];
+      if (JSON.stringify(v) === JSON.stringify(w)) continue;
+      const yeni = karistir(v, w, adim);
+      if (JSON.stringify(yeni) !== JSON.stringify(harita.getPaintProperty(k.id, ad))) harita.setPaintProperty(k.id, ad, yeni, { validate: false });
+    }
+  }
+  const arada = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, karistir(a[k], b[k], adim)]));
+  harita.setSky(arada(g.sky, n.sky));
+  harita.setLight(arada(g.light, n.light));
+  uygulanan = adim;
+}
+
 function uyduKaynagi() {
   if (netUydu) {
     return { type: 'raster', tileSize: 512, url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${encodeURIComponent(anahtar)}` };
@@ -233,7 +286,7 @@ async function dokulariAl() {
 }
 Promise.all([dokulariAl(), new Promise((bitti) => { harita.once('style.load', bitti); })]).then(([dokular]) => {
   sehir = sehirKatmanlari({ o: [34.6775, 37.9675], sinir: VERI_SINIRI, dokular }, () => ({
-    gece, gorunur: ayrintili(), pus: onaltilik(ufuk(renk())), zemin: !uydu ? 2 : netUydu ? 0 : 1,
+    gece: karanlik, gorunur: ayrintili(), pus: ikiHal(() => onaltilik(ufuk(renk()))), zemin: !uydu ? 2 : netUydu ? 0 : 1,
     foto: (uydu && netUydu && harita.getSource('uydu')?.tiles?.[0]) || '',
   }), (kareler) => { hazirKareler = kareler; kutulariAyarla(); });
   harita.sehirBekleyen = sehir.bekleyen; // deneme betikleri için
@@ -386,6 +439,7 @@ for (const k of ['binalar', 'binalar-genel', 'binalar-uzak', 'binalar-secim', 'a
 
 /* ---- Görünüm düğmeleri ---- */
 function stiliYenile() {
+  uygulanan = iki = undefined;
   harita.setStyle(stil());
   harita.once('styledata', sehriEkle);
   uyduArayuzu();
@@ -412,6 +466,7 @@ $('google').onclick = () => {
 };
 $('gece').onclick = () => {
   gece = !gece;
+  karanlik = Number(gece);
   document.body.classList.toggle('gece', gece);
   $('gece').setAttribute('aria-pressed', gece);
   stiliYenile();
@@ -608,8 +663,28 @@ function yolAdi([lng, lat]) {
   }
   return ad;
 }
+// Trafik ışıkları her zaman yanar; oyunda zamanı araba.js ilerletir
+const isikVerisi = veriAl('isik.json', 'json').then(({ kavsak, hat }) => ({ isiklar: new Isiklar({ kavsak }), hat }))
+  .catch((h) => { console.warn('Trafik ışıkları yüklenemedi.', h); return null; });
+isikVerisi.then((v) => {
+  if (!v) return;
+  let once = '';
+  let son = performance.now();
+  setInterval(() => {
+    const simdi = performance.now();
+    if (!araba.suruyor) {
+      v.isiklar.zaman += Math.min(2, (simdi - son) / 1000);
+      if (sehir && !v.kondu) { v.kondu = true; sehir.dikmeler(v.isiklar); harita.triggerRepaint(); }
+      if (harita.getZoom() > 16) { // yalnızca bir ışık değişince yeniden çiz
+        const hal = v.isiklar.kollar.map((k) => v.isiklar.renk(k)).join('');
+        if (hal !== once) { once = hal; harita.triggerRepaint(); }
+      }
+    }
+    son = simdi;
+  }, 500);
+});
 const araba = arabaKur({
-  harita, o: [34.6775, 37.9675], sinir: VERI_SINIRI, sehir: () => sehir, duyur, yolAdi,
+  harita, o: [34.6775, 37.9675], sinir: VERI_SINIRI, sehir: () => sehir, duyur, yolAdi, isikVerisi, gunes, geceMi: () => $('gece').getAttribute('aria-pressed') === 'true',
   async bekle() {
     if (harita.getZoom() < 15) harita.jumpTo({ zoom: 16 }); // uzaktan bakarken yolların hepsi inmez
     await new Promise((r) => { setTimeout(r, 100); });

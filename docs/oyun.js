@@ -37,6 +37,15 @@ export class Oyun {
     this.$('elma').textContent = `Elma ${this.kayit.elma.length}/${this.elma?.length ?? 51}`;
   }
 
+  /** Cebinden öder; döner: ödenebilen tutar */
+  ode(tutar) {
+    const n = Math.min(tutar, this.kayit.para);
+    this.kayit.para -= n;
+    this.kaydet();
+    this.yaz();
+    return n;
+  }
+
   // Yolcuyu ve işi kaldır
   birak() {
     if (this.is?.kisi) this.yayalar.liste = this.yayalar.liste.filter((p) => p !== this.is.kisi);
@@ -77,8 +86,8 @@ export class Oyun {
     this.ara = 4;
   }
 
-  /** dt; m: oyuncu { x, y, yon }; ana: araba; yuruyor. Döner: çizilecek işaretler */
-  adim(dt, m, ana, yuruyor) {
+  /** dt; m: oyuncu { x, y, yon }; ana: araba; yuruyor; bilgi: dolmuş ya da durak yazısı. Döner: çizilecek işaretler */
+  adim(dt, m, ana, yuruyor, bilgi = '') {
     if (!this.yer) return this.isaretler;
     // Elmalar
     const alinan = this.kayit.elma;
@@ -112,13 +121,16 @@ export class Oyun {
         if (this.rotaZamani <= 0) { this.rotaZamani = 2.5; const h = is.asama === 'al' ? is : is.hedef; this.rota = this.ag.rota([m.x, m.y], [h.x, h.y], yuruyor) ?? this.rota; }
         const kalan = uzaklikYaz(this.rota?.uzun ?? uzak);
         const yazi = uzak < ALMA && !yuruyor && Math.abs(ana.hiz) >= 1 ? (is.asama === 'al' ? 'Yolcu burada, dur' : 'Geldin, dur') : is.asama === 'al' ? `Yolcuya ${kalan}` : `${is.hedef.ad}, ${kalan}, ${is.sure > 0 ? saat(is.sure) : 'geç kaldın'}`;
-        if (this.$('gorev').textContent !== yazi) this.$('gorev').textContent = yazi;
+        if (!bilgi) this.gorevYaz(yazi);
       }
     }
+    if (bilgi || !this.is) this.gorevYaz(bilgi);
     this.cizim -= dt;
     if (this.cizim <= 0) { this.cizim = this.dokunmatik ? 0.2 : 0.1; this.haritaCiz(m, ana, yuruyor); }
     return this.isaretler;
   }
+
+  gorevYaz(yazi) { if (this.$('gorev').textContent !== yazi) this.$('gorev').textContent = yazi; }
 
   bindir() {
     const { is } = this;
@@ -144,12 +156,7 @@ export class Oyun {
     // Yolcu kaldırıma iner
     for (const [p, q] of [[0, -1.6], [0, 1.6], [-2.8, -1.4]]) {
       const [x, y] = [ana.x + Math.cos(ana.yon) * p - Math.sin(ana.yon) * q, ana.y + Math.sin(ana.yon) * p + Math.cos(ana.yon) * q];
-      const k = this.ag.enYakin(x, y, 0, false).k;
-      const hat = this.yayalar.hat(k, -1) ?? this.yayalar.hat(k, 1);
-      if (!hat || this.engel.kisi(x, y)) continue;
-      const i = hat.h.reduce((en, h, n) => (Math.hypot(h[0] - x, h[1] - y) < Math.hypot(hat.h[en][0] - x, hat.h[en][1] - y) ? n : en), 0);
-      this.yayalar.liste.push(this.yayalar.yeni(x, y, ana.yon, { hat, i, ileri: 1 }));
-      break;
+      if (this.yayalar.inen(x, y, ana.yon)) break;
     }
     this.ara = 9;
   }
@@ -200,6 +207,32 @@ export class Oyun {
       return [p, q];
     };
     const nokta = ([p, q], r, renk) => { g.beginPath(); g.arc(p, q, r, 0, 7); g.fillStyle = renk; g.fill(); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke(); };
+    // Duraklar, dolmuşlar ve ışıklar
+    for (const d of this.dolmus?.duraklar ?? []) if (Math.abs(d.x - m.x) < S && Math.abs(d.y - m.y) < S) {
+      const [p, q] = yer(d.x, d.y);
+      g.fillStyle = '#1f4fa3';
+      g.fillRect(p - 8, q - 8, 16, 16);
+      g.fillStyle = '#fff';
+      g.font = 'bold 13px sans-serif';
+      g.textAlign = 'center';
+      g.fillText('D', p, q + 5);
+    }
+    for (const k of this.isiklar?.yakin(m.x, m.y, S) ?? []) nokta(yer(k.x, k.y), 4, ['#d8322a', '#e2a21c', '#2f9e55', '#e2a21c'][this.isiklar.renk(k)]);
+    for (const v of this.ag.liste) if (v.dolmus) {
+      const [p, q] = yer(v.x, v.y);
+      const b = v.yon - m.yon;
+      g.save();
+      g.translate(p, q);
+      g.rotate(-b);
+      g.fillStyle = '#2f7fe0';
+      g.strokeStyle = '#fff';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.rect(-5, -10, 10, 20);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
     for (const e of this.isaretler) if (e.tur === 'elma') nokta(yer(e.x, e.y), 5, '#cf2a26');
     if (this.is) nokta(yer(...(this.is.asama === 'al' ? [this.is.x, this.is.y] : [this.is.hedef.x, this.is.hedef.y]), true), 9, this.is.asama === 'al' ? '#e2a21c' : '#2f9e55');
     if (yuruyor) nokta(yer(ana.x, ana.y, true), 7, '#1f4fa3');
