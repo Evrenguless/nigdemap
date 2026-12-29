@@ -587,6 +587,22 @@ function yolaOturt(yollar) {
   }
   return sonuc;
 }
+// Sol üstteki menü gizlenebilir; seçim bu tarayıcıda hatırlanır
+const MENU_YERI = 'nigde-menu-gizli';
+function menuGoster(acik, odakla = true) {
+  $('ust').hidden = !acik;
+  $('menu').hidden = acik;
+  $('menu').setAttribute('aria-expanded', acik);
+  if (odakla) $(acik ? 'gizle' : 'menu').focus({ focusVisible: false });
+  try { localStorage.setItem(MENU_YERI, acik ? '' : '1'); } catch { /* gizli sekme */ }
+}
+$('gizle').onclick = () => menuGoster(false);
+$('menu').onclick = () => menuGoster(true);
+try { if (localStorage.getItem(MENU_YERI)) menuGoster(false, false); } catch { /* gizli sekme */ }
+addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  menuGoster($('ust').hidden);
+});
 addEventListener('keydown', (e) => {
   if (!yuruyor || /INPUT|SELECT/.test(e.target.tagName)) return;
   if (e.key === 'Escape') return $('yuru').click();
