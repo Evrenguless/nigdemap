@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik beş yer var:
+Şimdilik yedi yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -70,6 +70,9 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
   İskelet hâlindeki inşaat ve siyah kuleler uydu fotoğrafından sonra yapıldığı için yerleri birkaç metre oynayabilir; arka cepheler tahmindir.
 - **Atatürk Bulvarı, Sofram köşesinden Shell'e:** Bellona ve Olympos Gym binaları, Özdemirler kuleleri, Enerya Kapadokyagaz, mavi-bej bina, İstikbal, Yiğit Mobilya, Bora Home,
   Shell, Vatan/Ramada, Çelikhan'ın yarış arabası; karşıda Rüya/Aris kulesi, Eren Park, Life, Kilim, Ergal, Armada ve Modern City. Aynı yöntemle; arka cepheler tahmindir.
+- **Atatürk Bulvarı, Shell'den Derbent mezarlığına:** Mondihome ve arkasındaki apartman, üniversitenin taş kaplı binası, Temapark AVM, altın hilalli göbek, Hayat Hastanesi,
+  şehitlik burcu, dikey bahçeli mezarlık duvarı, Civil/Özden (Çetintürk), ebebek/Sporjinal ikizleri ve üç koyu kule. Temapark'ın eldeki uyduda yalnız temel çukuru göründüğü için
+  tabanı o çukurdan, biçimi inşaat hâlindeki sokak görüntüsünden alındı; duvardaki reklam panoları ve park eden arabalar temsilîdir.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):

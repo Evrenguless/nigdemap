@@ -368,6 +368,41 @@ export function esyaOrguleri() {
       c([0, 0.52, 5.4], [0.1, 0.62, 4.65], 0.15, 0.13);
       c([0.1, 0.6, 4.7], [0.5, 0.25, 4.6], 0.13, 0.1);
     }),
+    kur((A) => { // Derbent göbeğindeki altın rengi, delikli dört hilal: sırtları ortada, uçları dışarı bakar
+      const [ALTIN, KOYU, BETON] = [[204, 176, 62], [168, 138, 40], [204, 204, 198]];
+      for (const [derece, boy, kalin] of [[57, 13.4, 2.6], [-16, 10.4, 2.5], [158, 10, 2.5], [-103, 7.6, 1.8]]) {
+        const [cs, sn] = [Math.cos((derece * Math.PI) / 180), Math.sin((derece * Math.PI) / 180)];
+        const n = 15;
+        const yay = (i, ic) => { // sırt yayı üstte dik, altta yere yakın uzanan kuyruk; ortada en kalın
+          const s = i / n;
+          const f = ((68 + 212 * s) * Math.PI) / 180;
+          const w = kalin * Math.sin(Math.PI * s) ** 0.8;
+          const R = boy * 0.5;
+          const u = 0.9 + R * 1.02 + (R - ic * w) * Math.cos(f) * (Math.cos(f) > 0 ? 1.5 : 1);
+          return [u, boy * 0.52 + 0.9 + (R - ic * w) * Math.sin(f)];
+        };
+        for (const y of [-0.3, 0.3]) {
+          const q = ([u, z]) => [u * cs - y * sn, u * sn + y * cs, z];
+          for (let i = 0; i < n; i++) {
+            const [a, b, c, d] = [yay(i, 0), yay(i + 1, 0), yay(i, 1), yay(i + 1, 1)];
+            const o = [(a[0] + b[0] + c[0] + d[0]) / 4, (a[1] + b[1] + c[1] + d[1]) / 4];
+            cubuk(A, q(a), q(b), 0.13, 0.13, ALTIN);
+            cubuk(A, q(c), q(d), 0.13, 0.13, ALTIN);
+            if (i > 0) cubuk(A, q(a), q(c), 0.07, 0.07, KOYU);
+            if (i > 0 && i < n - 1) for (const k of [a, b, c, d]) cubuk(A, q(k), q(o), 0.06, 0.06, i % 2 ? ALTIN : KOYU);
+          }
+        }
+        for (let i = 0; i < n; i++) for (const e of [0, 1]) { // iki yüzü bağlayan sac
+          const [a, b] = [yay(i, e), yay(i + 1, e)];
+          const k = [[a, -0.3], [b, -0.3], [b, 0.3], [a, 0.3]].map(([[u, z], y]) => [u * cs - y * sn, u * sn + y * cs, z]);
+          A.yuz(k, e ? KOYU : ALTIN, DUZ);
+          A.yuz([...k].reverse(), e ? KOYU : ALTIN, DUZ);
+        }
+        const d = 0.9 + boy * 0.5;
+        cubuk(A, [d * cs, d * sn, -0.3], [d * cs, d * sn, 1.1], 0.9, 0.55, BETON);
+      }
+      cubuk(A, [0, 0, -0.3], [0, 0, 1.6], 1.1, 0.7, BETON);
+    }),
   ];
 }
 
@@ -390,7 +425,7 @@ const rast = (x, y, k = 0) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k 
 
 /** Karenin eşyaları türe göre sıralı: { yer: Float32Array, adet: [tür başına] } */
 export function esyaKur(e, kapi, zemin) {
-  const tur = Array.from({ length: 27 }, () => []);
+  const tur = Array.from({ length: 28 }, () => []);
   e = e.slice();
   for (let i = 0; i < kapi.length; i += 3) e.push(kapi[i], kapi[i + 1], kapi[i + 2], 8);
   for (let i = 0; i < e.length; i += 4) {
