@@ -2,7 +2,7 @@
 // Şehir 1 km'lik karelere bölünmüştür; yalnızca bakılan yerin çevresi arka planda (docs/isci.js) yüklenir, uzaklaşınca bellekten atılır.
 import {
   BINA_VS, BINA_FS, AGAC_VS, AGAC_FS, ZEMIN_VS, ZEMIN_FS, CIZGI_VS, CIZGI_FS, GOLGE_BINA_VS, GOLGE_AGAC_VS, GOLGE_FS,
-  ESYA_VS, GOLGE_ESYA_VS, TABELA_VS, TABELA_FS,
+  ESYA_VS, GOLGE_ESYA_VS, TABELA_VS, TABELA_FS, LEKE_VS, LEKE_FS,
 } from './golgelendirici.js';
 import { BOYUT, KARE } from './orgu.js';
 import { ESYA_ALAN, esyaOrguleri } from './sokak.js';
@@ -222,6 +222,7 @@ function tampon(gl, hedef, veri) {
 }
 
 const MERCATOR = (enlem) => (1 - Math.asinh(Math.tan((enlem * Math.PI) / 180)) / Math.PI) / 2;
+const LEKE_N = 6; // arabanın yerdeki gölgesinin dilim sayısı
 const BINA_ALAN = [[3, 'FLOAT', false, 0], [2, 'FLOAT', false, 12], [4, 'BYTE', true, 20], [2, 'UNSIGNED_SHORT', false, 24],
   [4, 'UNSIGNED_BYTE', false, 28], [1, 'UNSIGNED_BYTE', false, 32]];
 
@@ -391,6 +392,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     if (c.ana && !k.ana) {
       Object.assign(k, { alt: c.alt - 5, ust: c.ust + 60, dogus: performance.now(), agac: c.agac.length / 4 });
       k.ana = orgu(gl, c.ana, BOYUT, BINA_ALAN);
+      k.yuk = Float32Array.from({ length: c.zemin.length / 7 }, (_, e) => c.zemin[e * 7 + 2]);
       k.zemin = orgu(gl, { kose: c.zemin, dizin: G.agDizin }, 28, [[3, 'FLOAT', false, 0], [4, 'UNSIGNED_BYTE', true, 24], [3, 'FLOAT', false, 12]]);
       gl.bindVertexArray(null);
       const agac = tampon(gl, gl.ARRAY_BUFFER, c.agac);
@@ -440,7 +442,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     G.fotoYap = () => (G.foto ??= new Foto(gl, adet, () => m.triggerRepaint()));
     for (const [ad, vs, fs] of [['bina', BINA_VS, BINA_FS], ['agac', AGAC_VS, AGAC_FS], ['zemin', ZEMIN_VS, ZEMIN_FS],
       ['cizgi', CIZGI_VS, CIZGI_FS], ['golgeBina', GOLGE_BINA_VS, GOLGE_FS], ['golgeAgac', GOLGE_AGAC_VS, GOLGE_FS],
-      ['esya', ESYA_VS, BINA_FS], ['golgeEsya', GOLGE_ESYA_VS, GOLGE_FS], ['tabela', TABELA_VS, TABELA_FS]]) {
+      ['esya', ESYA_VS, BINA_FS], ['golgeEsya', GOLGE_ESYA_VS, GOLGE_FS], ['tabela', TABELA_VS, TABELA_FS], ['leke', LEKE_VS, LEKE_FS]]) {
       // Telefonda gölge kenarı ve dokular daha ucuz
       G[ad] = program(gl, vs, dokunmatik ? fs.replace('YUMUSAK 1', 'YUMUSAK 0').replace('UCUZ 0', 'UCUZ 1') : fs);
     }
@@ -597,6 +599,82 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   function esyaCiz(gl, k) {
     for (const o of k.esya ?? []) { gl.bindVertexArray(o.vao); gl.drawElementsInstanced(gl.TRIANGLES, o.adet, gl.UNSIGNED_SHORT, 0, o.n); }
   }
+  // Çizilen arazinin yüksekliği (m); kare henüz inmediyse undefined
+  function yukseklik(x, y) {
+    const [i, j] = [Math.floor(x / KARE), Math.floor(y / KARE)];
+    const h = kareler.get(`${i}_${j}`)?.yuk;
+    if (!h) return undefined;
+    const n = KARE / 10 + 1;
+    const [u, v] = [(x - i * KARE) / 10, (y - j * KARE) / 10];
+    const [p, q] = [Math.min(Math.floor(u), n - 2), Math.min(Math.floor(v), n - 2)];
+    const [a, b, e] = [u - p, v - q, q * n + p];
+    // Ağın üçgenleriyle aynı köşegen
+    return a > b ? h[e] + (h[e + 1] - h[e]) * a + (h[e + n + 1] - h[e + 1]) * b : h[e] + (h[e + n] - h[e]) * b + (h[e + n + 1] - h[e + n]) * a;
+  }
+
+  /* ---- Sürülen araba ---- */
+  let araba; // docs/araba.js'in durumu ya da null
+  function arabaHazirla(gl) {
+    const bagla = (model, n) => {
+      const vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, model.dizin);
+      gl.bindBuffer(gl.ARRAY_BUFFER, model.kose);
+      [[3, 0], [3, 12], [4, 24]].forEach(([b, k], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, b, gl.FLOAT, false, 40, k); });
+      const veri = tampon(gl, gl.ARRAY_BUFFER, new Float32Array(n * ESYA_ALAN));
+      for (const i of [3, 4]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, ESYA_ALAN * 4, (i - 3) * 16); gl.vertexAttribDivisor(i, 1); }
+      return { vao, veri, adet: model.adet, n };
+    };
+    const [govde, teker] = G.esyaModel.slice(-2);
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const leke = tampon(gl, gl.ARRAY_BUFFER, new Float32Array(LEKE_N * 6 * 5));
+    [[3, 0], [2, 12]].forEach(([b, k], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, b, gl.FLOAT, false, 20, k); });
+    gl.bindVertexArray(null);
+    return { govde: bagla(govde, 1), teker: bagla(teker, 4), leke: { vao, veri: leke } };
+  }
+  function arabaCiz(gl) {
+    const o = (G.araba ??= arabaHazirla(gl));
+    const { x, y, z, yon, egim, teker, gorunur } = araba;
+    const [c, s] = [Math.cos(yon), Math.sin(yon)];
+    const yer = (p, q) => [x + c * p - s * q, y + s * p + c * q];
+    const yaz = (b, v) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW); };
+    const M = new Float32Array(kare.matris(dogrusal(y)));
+    // Yere yapışan leke: boyuna bölünür ki yolun eğimini izlesin
+    const leke = (p0, p1, w, u0, kay = [0, 0]) => {
+      const v = [];
+      const k = (i, j) => { const [a, b] = yer(p0 + (p1 - p0) * i / LEKE_N, w * j); const [e, f] = [a + kay[0], b + kay[1]]; v.push(e, f, (yukseklik(e, f) ?? z) + 0.06, u0 + ((1 - u0) * i) / LEKE_N, j); };
+      for (let i = 0; i < LEKE_N; i++) for (const [a, b] of [[0, -1], [1, -1], [1, 1], [0, -1], [1, 1], [0, 1]]) k(i + a, b);
+      yaz(o.leke.veri, v);
+      gl.bindVertexArray(o.leke.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, v.length / 5);
+    };
+    gl.useProgram(G.leke.p);
+    gl.uniformMatrix4fv(G.leke.matris, false, M);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    if (gorunur) {
+      gl.uniform1f(G.leke.far, 0);
+      leke(-2.75, 2.75, 1.35, -1, kare.gece ? [0, 0] : [-GUNES[0] * 0.55, -GUNES[1] * 0.55]);
+    }
+    if (kare.gece) {
+      gl.uniform1f(G.leke.far, 1);
+      leke(2.3, 24, 5, 0);
+    }
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    if (!gorunur) return;
+    kur(gl, G.esya);
+    gl.uniform1i(G.esya.foto, 0);
+    gl.uniform3f(G.esya.fotoPencere, 0, 0, 0);
+    gl.uniformMatrix4fv(G.esya.matris, false, M);
+    const boya = [0.12, 0.3, 0.62];
+    yaz(o.govde.veri, [x, y, z, yon, egim, ...boya]);
+    yaz(o.teker.veri, [[1.38, -0.82], [1.38, 0.82], [-1.42, -0.82], [-1.42, 0.82]].flatMap(([p, q]) => [...yer(p, q), z + 0.33 + p * egim, yon + (p > 0 ? teker : 0), egim, ...boya]));
+    for (const m of [o.govde, o.teker]) { gl.bindVertexArray(m.vao); gl.drawElementsInstanced(gl.TRIANGLES, m.adet, gl.UNSIGNED_SHORT, 0, m.n); }
+  }
+
   // Zemin yeni gelen karede yumuşakça belirir
   function derinAyarla(gl, p, k) {
     const belirme = Math.min(1, (performance.now() - k.dogus) / 350);
@@ -720,6 +798,7 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
           ciz(gl, k.tabela);
         }
       }
+      if (araba) arabaCiz(gl);
       kur(gl, G.agac);
       for (const k of gorunen) {
         gl.uniformMatrix4fv(G.agac.matris, false, k.r);
@@ -730,5 +809,5 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     },
   };
   const bekleyen = () => gelenler.length + [...kareler.values()].filter((k) => k.yolda || !k.ana).length;
-  return { katmanlar: [zeminKatmani, yapiKatmani], bekleyen };
+  return { katmanlar: [zeminKatmani, yapiKatmani], bekleyen, yukseklik, araba: (d) => { araba = d; harita?.triggerRepaint(); } };
 }

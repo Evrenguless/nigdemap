@@ -29,9 +29,9 @@ export function esyaOrguleri() {
       for (let j = 1; j < p.length - 1; j++) d.push(i, i + j, i + j + 1);
     };
     // Altı [x0, x1, yarı en, z], üstü [x0, x1, yarı en, z] olan kesik kutu
-    const kutu = ([a, b, w, z], [A, B, W, Z], renk, tur = DUZ, ust = renk, ustTur = tur) => {
-      const p = [[a, -w, z], [b, -w, z], [b, w, z], [a, w, z]];
-      const q = [[A, -W, Z], [B, -W, Z], [B, W, Z], [A, W, Z]];
+    const kutu = ([a, b, w, z], [A, B, W, Z], renk, tur = DUZ, ust = renk, ustTur = tur, y = 0) => {
+      const p = [[a, y - w, z], [b, y - w, z], [b, y + w, z], [a, y + w, z]];
+      const q = [[A, y - W, Z], [B, y - W, Z], [B, y + W, Z], [A, y + W, Z]];
       for (let i = 0; i < 4; i++) yuz([p[i], p[(i + 1) % 4], q[(i + 1) % 4], q[i]], renk, tur);
       yuz(q, ust, ustTur);
     };
@@ -59,7 +59,7 @@ export function esyaOrguleri() {
     kutu([kol - 0.12, kol + 0.55, 0.09, boy - 0.17], [kol - 0.12, kol + 0.5, 0.12, boy - 0.02], [96, 100, 104]);
     kutu([kol - 0.05, kol + 0.5, 0.075, boy - 0.21], [kol - 0.05, kol + 0.5, 0.075, boy - 0.17], [250, 238, 206], ISIK);
   });
-  const araba = ({ boy, en, bel, tavan, on, arka, cam, ust }) => kur(({ yuz, kutu, teker }) => {
+  const araba = ({ boy, en, bel, tavan, on, arka, cam, ust, surulen }) => kur(({ yuz, kutu, teker }) => {
     const L = boy / 2;
     const W = en / 2;
     const B = 100 + DUZ;
@@ -71,10 +71,11 @@ export function esyaOrguleri() {
       const p = (dx, w, z) => [x + dx, s * w, z];
       const q = [p(-0.05, W - 0.08, bel), p(0.05, W - 0.08, bel), p(0.05, W - 0.245, tavan), p(-0.05, W - 0.245, tavan)];
       yuz(s > 0 ? q.reverse() : q, [0, 0, 0], B);
-      for (const x1 of [-L + 0.78, L - 0.82]) teker(x1, s * (W + 0.005));
-      const far = (x1, d, renk) => { const r = [[x1, s * (W - 0.12), 0.58], [x1, s * (W - 0.5), 0.58], [x1, s * (W - 0.5), 0.74], [x1, s * (W - 0.12), 0.74]]; yuz((s > 0) === (d > 0) ? r.reverse() : r, renk, DUZ); };
+      if (!surulen) for (const x1 of [-L + 0.78, L - 0.82]) teker(x1, s * (W + 0.005));
+      const far = (x1, d, renk) => { const r = [[x1, s * (W - 0.12), 0.58], [x1, s * (W - 0.5), 0.58], [x1, s * (W - 0.5), 0.74], [x1, s * (W - 0.12), 0.74]]; yuz((s > 0) === (d > 0) ? r.reverse() : r, renk, surulen ? ISIK : DUZ); };
       far(L + 0.012, 1, [232, 236, 238]);
       far(-L - 0.012, -1, [150, 22, 24]);
+      if (surulen) kutu([on - 0.5, on - 0.3, 0.07, bel + 0.04], [on - 0.48, on - 0.32, 0.07, bel + 0.18], [0, 0, 0], B, undefined, B, s * (W + 0.02)); // ayna
     }
     yuz([[L + 0.012, -0.26, 0.36], [L + 0.012, 0.26, 0.36], [L + 0.012, 0.26, 0.47], [L + 0.012, -0.26, 0.47]], [240, 240, 238], DUZ);
     yuz([[-L - 0.012, 0.26, 0.4], [-L - 0.012, -0.26, 0.4], [-L - 0.012, -0.26, 0.51], [-L - 0.012, 0.26, 0.51]], [240, 240, 238], DUZ);
@@ -413,6 +414,18 @@ export function esyaOrguleri() {
         yuz([[a, w, 0], [a, -w, 0], [a, -w, z], [a, w, z]], SIYAH, DUZ);
         yuz([[a, -w, z], [b, -w, z], [b, w, z], [a, w, z]], TEPE, DUZ);
       }
+    }),
+    // Kullanıcının sürdüğü araba (docs/araba.js): gövde ve tek teker; karelerin eşyasında yer almaz
+    araba({ boy: 4.4, en: 1.8, bel: 0.9, tavan: 1.42, on: 1.05, arka: -1.8, cam: 0.5, ust: 0.75, surulen: true }),
+    kur(({ yuz }) => {
+      const n = 14;
+      const h = (r, y) => Array.from({ length: n }, (_, i) => [r * Math.cos((i * 2 * Math.PI) / n), y, r * Math.sin((i * 2 * Math.PI) / n)]);
+      const [a, b] = [h(0.33, -0.11), h(0.33, 0.11)];
+      for (let i = 0; i < n; i++) yuz([a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]], [26, 26, 28], DUZ);
+      yuz(a, [28, 28, 30], DUZ);
+      yuz([...b].reverse(), [28, 28, 30], DUZ);
+      yuz(h(0.21, -0.114), [176, 178, 182], DUZ);
+      yuz(h(0.21, 0.114).reverse(), [176, 178, 182], DUZ);
     }),
   ];
 }

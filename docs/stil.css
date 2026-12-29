@@ -45,3 +45,17 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 .yuruyor #maptiler{right:200px}
 #kart form{display:flex;gap:6px;margin:8px 0}
 .yuruyor #net{display:none}
+#surus{position:absolute;left:0;right:0;bottom:44px;z-index:3;padding:0 14px;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}
+#surus>*{pointer-events:auto;display:flex;gap:8px}
+#surus [data-tus]{width:64px;height:72px;padding:0;font-size:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+#surus .pedal [data-tus]{font-size:15px}
+#surus .pedal [data-tus=gaz]{height:96px}
+#surus .pedal{align-items:flex-end}
+#surus .gosterge{align-items:center;background:var(--zemin);border:1px solid var(--cizgi);border-radius:10px;padding:6px 6px 6px 14px}
+#surus .gosterge p{margin:0;white-space:nowrap;color:var(--soluk)}
+#hiz{display:inline-block;min-width:2ch;text-align:right;font-size:26px;line-height:1;color:var(--yazi);font-variant-numeric:tabular-nums}
+#cadde{display:block;color:var(--yazi);font-size:13px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.suruyor :is(#ust,#menu,#kart,#maptiler,.maplibregl-ctrl-scale,.maplibregl-ctrl-top-right){display:none}
+.suruyor #durum{top:14px;bottom:auto}
+@media (hover:hover) and (pointer:fine){#surus{bottom:14px}#surus :is(.direksiyon,.pedal){display:none}}
+@media (max-width:620px){#surus .gosterge{position:fixed;top:12px;left:12px;right:12px}#surus .gosterge p{margin-right:auto}#surus .gosterge button{font-size:14px;padding:4px 9px}.suruyor #durum{top:84px;width:max-content}}

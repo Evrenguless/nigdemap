@@ -154,6 +154,13 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
   kenar ölçümden bir metre kadar oynayabilir. Kaldırım döşemesinin türü mahalle mahalle seçilir ve temsilidir.
 - **Olmayan:** otobüs durakları. Açık bir durak listesi bulunamadığı için uydurulmadı.
 
+## Araba sürme
+
+"Araba sür" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. Ok tuşları ya da W A S D ile sürülür,
+boşluk el freni, C bakışı değiştirir (arkadan, içeriden, yukarıdan), Esc indirir; telefonda ekranda gaz, fren ve direksiyon düğmeleri çıkar.
+Sürüşü, kamerayı ve çarpışmayı `docs/araba.js` yapar; çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır.
+Trafik kuralı yoktur, trafikte başka araba da yoktur. Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.
+
 ## Meydanlar ve bulvarlar
 
 - **Ömer Halisdemir Meydanı ve Cumhuriyet Meydanı:** plan `araclar/meydanlar.json` içinde. Meydanın sınırı, oval çimleri, ağaç yatakları,

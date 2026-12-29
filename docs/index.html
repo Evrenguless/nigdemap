@@ -26,6 +26,7 @@
   <div class="dugmeler">
     <select id="yerler" aria-label="Bir yere git"><option value="">Şuraya git…</option></select>
     <button id="yuru" aria-pressed="false">Sokakta gez</button>
+    <button id="araba" aria-pressed="false">Araba sür</button>
     <button id="uydu" aria-pressed="false">Uydu</button>
     <button id="net" hidden>MapTiler fotoğrafı</button>
     <button id="google" title="Bulunduğun yeri Google Haritalar’da yeni sekmede açar">Google’da aç</button>
@@ -34,6 +35,11 @@
   </div>
 </div>
 
+<div id="surus" hidden>
+  <div class="direksiyon"><button data-tus="sol" aria-label="Sola dön">◀</button><button data-tus="sag" aria-label="Sağa dön">▶</button></div>
+  <div class="gosterge"><p><b id="hiz">0</b> km/sa<span id="cadde"></span></p><button id="bakis">Bakış: Arkadan</button><button id="in">Arabadan in</button></div>
+  <div class="pedal"><button data-tus="fren" aria-label="Fren ve geri">Fren</button><button data-tus="gaz" aria-label="Gaz">Gaz</button></div>
+</div>
 <div id="yon" hidden>
   <button data-tus="sol" aria-label="Sola dön">↺</button>
   <button data-tus="ileri" aria-label="İleri yürü">▲</button>

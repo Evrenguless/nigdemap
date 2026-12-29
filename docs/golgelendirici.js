@@ -703,3 +703,22 @@ void main() {
   derinlik();
   cikti = vec4(puslu(aydinlat(c, n, golgede(vYer, n)), vW) * a, a);
 }`;
+
+// Sürülen arabanın yerdeki gölgesi ve gece farlarının aydınlattığı yer
+export const LEKE_VS = `#version 300 es
+layout(location=0) in vec3 yer; layout(location=1) in vec2 kose;
+uniform mat4 matris; out vec2 vK;
+void main() { vK = kose; gl_Position = matris * vec4(yer, 1.0); }`;
+export const LEKE_FS = `#version 300 es
+precision highp float;
+in vec2 vK; uniform float far; out vec4 cikti;
+void main() {
+  if (far > 0.5) { // iki huni; vK.x: 0 arabada, 1 en uzakta
+    float u = clamp(vK.x, 0.0, 1.0), w = 0.12 + 0.55 * u;
+    float k = max(1.0 - abs(vK.y - 0.2) / w, 0.0) + max(1.0 - abs(vK.y + 0.2) / w, 0.0);
+    cikti = vec4(vec3(1.0, 0.92, 0.72) * k * smoothstep(0.0, 0.12, u) * pow(1.0 - u, 1.2) * 0.85, 0.0);
+  } else {
+    vec2 q = smoothstep(vec2(1.0), vec2(0.55), abs(vK));
+    cikti = vec4(0.0, 0.0, 0.0, 0.62 * q.x * q.y);
+  }
+}`;

@@ -1,3 +1,4 @@
+import { arabaKur } from './araba.js';
 import * as maplibregl from './lib/maplibre-gl.mjs';
 import { sehirKatmanlari } from './sehir.js';
 import { MAPTILER_ANAHTARI } from './ayar.js';
@@ -369,6 +370,7 @@ async function fotoKarti(id) {
 }
 
 harita.on('click', (e) => {
+  if (araba.suruyor) return;
   const kutu = [[e.point.x - 6, e.point.y - 6], [e.point.x + 6, e.point.y + 6]];
   const foto = harita.queryRenderedFeatures(kutu, { layers: ['foto-nokta'] })[0];
   if (foto) return fotoKarti(foto.properties.id);
@@ -461,6 +463,7 @@ const dizinYukle = () => (dizin ??= fetch('veri/arama.json')
 let sonGidis = 0;
 async function git(x, y) {
   if (yuruyor) yuruyusuBitir();
+  araba.bitir(false);
   $('sonuc').hidden = true;
   const bu = ++sonGidis;
   await araziyiBekle();
@@ -587,6 +590,61 @@ function yolaOturt(yollar) {
   }
   return sonuc;
 }
+/* ---- Araba sürme (docs/araba.js) ---- */
+// Noktaya en yakın yol parçası; ceza(özellikler): sayılacak fazladan uzaklık (m)
+function enYakinYol([lng, lat], katman, ceza, suzgec) {
+  const kx = 111320 * Math.cos((lat * Math.PI) / 180);
+  let sonuc = { uzak: Infinity };
+  for (const { geometry: g, properties: o } of harita.querySourceFeatures('osm', { sourceLayer: katman, filter: suzgec })) {
+    const ek = ceza(o);
+    for (const hat of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) {
+      for (let i = 1; i < hat.length; i++) {
+        const [ax, ay] = [(hat[i - 1][0] - lng) * kx, (hat[i - 1][1] - lat) * 110950];
+        const [dx, dy] = [(hat[i][0] - hat[i - 1][0]) * kx, (hat[i][1] - hat[i - 1][1]) * 110950];
+        const boy = dx * dx + dy * dy;
+        if (boy < 1) continue;
+        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / boy));
+        const uzak = Math.hypot(ax + t * dx, ay + t * dy) + ek;
+        if (uzak < sonuc.uzak) sonuc = { uzak, o, yon: (Math.atan2(dx, dy) * 180) / Math.PI, yer: [lng + (ax + t * dx) / kx, lat + (ay + t * dy) / 110950] };
+      }
+    }
+  }
+  return sonuc;
+}
+// Arabanın başlayacağı yol. Uzaktan bakılırken caddeler yeğlenir; çift yönlüyse bakılan yöne gider
+function aracYolu(uzaktan) {
+  const { lng, lat } = harita.getCenter();
+  const bakis = harita.getBearing();
+  const { o, yon, yer } = enYakinYol([lng, lat], 'transportation',
+    ({ class: c, brunnel }) => (brunnel === 'tunnel' ? 1e4 : c === 'service' ? 40 : 0) + (uzaktan ? { minor: 500, service: 500, tertiary: 200 }[c] ?? 0 : 0),
+    ['in', ['get', 'class'], ['literal', ARACLI]]);
+  if (!yer) return { center: [lng, lat], bearing: bakis, tek: true };
+  const ters = o.oneway === -1 || (!o.oneway && Math.cos(((yon - bakis) * Math.PI) / 180) < 0);
+  return { center: yer, bearing: yon + (ters ? 180 : 0), tek: !!o.oneway };
+}
+function yolAdi(yer) {
+  const { uzak, o } = enYakinYol(yer, 'transportation_name', () => 0, ['has', 'name']);
+  return uzak < 22 ? o['name:tr'] ?? o.name : '';
+}
+let uzaktan = false;
+const araba = arabaKur({
+  harita, o: [34.6775, 37.9675], sinir: VERI_SINIRI, sehir: () => sehir, duyur, yolBul: () => aracYolu(uzaktan), yolAdi,
+  async bekle() {
+    uzaktan = harita.getZoom() < 17;
+    if (harita.getZoom() < 15) harita.jumpTo({ zoom: 16 }); // uzaktan bakarken yolların hepsi inmez
+    await new Promise((r) => { setTimeout(r, 100); });
+    await araziyiBekle();
+  },
+});
+window.araba = araba;
+$('araba').onclick = () => {
+  $('araba').blur();
+  if (vurgula) return duyur('Araba için önce tahmini yükseklikleri kapat.');
+  if (yuruyor) yuruyusuBitir();
+  sonGidis++;
+  araba.basla();
+};
+
 // Sol üstteki menü gizlenebilir; seçim bu tarayıcıda hatırlanır
 const MENU_YERI = 'nigde-menu-gizli';
 function menuGoster(acik, odakla = true) {
@@ -600,7 +658,7 @@ $('gizle').onclick = () => menuGoster(false);
 $('menu').onclick = () => menuGoster(true);
 try { if (localStorage.getItem(MENU_YERI)) menuGoster(false, false); } catch { /* gizli sekme */ }
 addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (araba.suruyor || e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   menuGoster($('ust').hidden);
 });
 addEventListener('keydown', (e) => {
