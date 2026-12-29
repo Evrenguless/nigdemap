@@ -442,6 +442,8 @@ def uret(ad):
     refuj_cim = yalniz_alan(*(c.difference(gecit) for _, c, _, _ in refuj)) if refuj else Polygon()
     refuj_cim = yalniz_alan(refuj_cim.difference(unary_union([g for k, g in G["guncel"] if k == "beton"])))  # göbekteki platform
     refuj_cim = yalniz_alan(refuj_cim.difference(meydan))
+    refuj_beton = yalniz_alan(refuj_cim.intersection(G["beton_refuj"]))  # bitkisiz, dar orta refüj
+    refuj_cim = yalniz_alan(refuj_cim.difference(refuj_beton))
     cicekler = [f for f in (yalniz_alan(f.difference(meydan)) for _, _, f, _ in refuj) if not f.is_empty]
     for p in G["cicek_yeri"].bul_g(genis):  # uzun refüjde aralıklı çiçeklikler
         f = p.buffer(3.2, 8).intersection(refuj_cim.buffer(-0.5))
@@ -477,7 +479,7 @@ def uret(ad):
     # Meydanlar, refüjler ve göbekler
     tasi = {"tas1": (MEYDAN, 60), "tas2": (MEYDAN, 200), "tas3": (MEYDAN, 140), "cim": (CIM, 128), "cicek": (CICEK, 128), "beton": (BETON, 128)}
     ek = [(t, g) for t, g in zip(G["meydan_tas"], G["meydan_sinir"]) if g.intersects(genis)] + [k for k in G["meydan"] if k[1].intersects(genis)]
-    ek += [("tas1", gobek)] * (not gobek.is_empty) + [("cim", refuj_cim)] * (not refuj_cim.is_empty) + [("cicek", f) for f in cicekler]
+    ek += [("tas1", gobek)] * (not gobek.is_empty) + [("cim", refuj_cim)] * (not refuj_cim.is_empty) + [("beton", refuj_beton)] * (not refuj_beton.is_empty) + [("cicek", f) for f in cicekler]
     for k, g in ek:
         ic = ciz([(g, 1)]) > 0
         yuzey_tur[ic], yuzey_ton[ic] = tasi[k]
@@ -566,7 +568,10 @@ def uret(ad):
     veri = json.loads(yol_json.read_text()) if yol_json.exists() else {"bina": [], "agac": []}
     veri.update(cizgi=cizgiler(alan) + mezarlar(tasli, x0, y0), duvar=duvar + kareye_dusen(G["meydan_duvar"], alan), kapi=kapi, zemin=zemin,
                 bordur=kareye_dusen(G["bordur"] + [b for _, c, _, var in refuj if var for h in parcala(c) for b in kirik(h.exterior.coords, 2, 2)], alan), cali=kareye_dusen(G["cali"], alan),
-                refuj=[[round(v * 10) for q in k.exterior.coords[:-1] for v in q] for c in [refuj_cim.intersection(alan)] for k in parcala(c) if k.geom_type == "Polygon" and k.area > 8])
+                **{ad_: [[round(v * 10) for q in k.exterior.coords[:-1] for v in q] for k in parcala(c.intersection(alan)) if k.geom_type == "Polygon" and k.area > 8]
+                   for ad_, c in (("refuj", refuj_cim), ("refuj_beton", refuj_beton))})
+    if not veri["refuj_beton"]:
+        del veri["refuj_beton"]
     yol_json.write_text(json.dumps(veri, separators=(",", ":")))
     return ad, len(avlu), len(duvar) // 6, len(veri["cizgi"]) // 6
 
@@ -627,7 +632,9 @@ def hazirla():
     G["cicek_yeri"] = Katman([(None, yan(g.interpolate(d), yon(g, d), t * (float(np.interp(d, y.d, y.w)) + 1.6)))
                               for y, g in G["yol"].liste if y.tur in ("primary", "secondary", "trunk") for d in np.arange(20, g.length - 10, 44) for t in (-1, 1)])
     # Meydanların elle çizilmiş planı
-    plan = json.loads((Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))["meydan"]
+    meydanlar = json.loads((Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))
+    plan = meydanlar["meydan"]
+    G["beton_refuj"] = unary_union([Polygon(h) for h in meydanlar.get("beton_refuj", ())])
     G["meydan_sinir"] = [Polygon(p["sinir"]) for p in plan if p["sinir"]]
     G["meydan_tas"] = [p.get("tas", "tas1") for p in plan if p["sinir"]]
     G["meydan_alan"] = unary_union(G["meydan_sinir"])

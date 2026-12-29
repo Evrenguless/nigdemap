@@ -163,6 +163,9 @@ def main():
     refuj = [p for p in refuj if p.is_valid]
     refuj_agaci = STRtree(refuj)
 
+    beton_refuj = unary_union([Polygon(np.array(h).reshape(-1, 2) / 10).buffer(0) for v in kareler_eski.values() for h in v.get("refuj_beton", ())]).buffer(1)
+    betonda = lambda p: beton_refuj.contains(Point(p))  # dar beton refüje ağaç ve direk dikilmez
+
     def refuj_ortasi(x, y, a, w, t):
         """Yolun t yanındaki refüjün ortası ve eni; refüj yoksa None."""
         kesit = LineString([yan(x, y, a, t * (w + 0.2)), yan(x, y, a, t * (w + 15))])
@@ -206,6 +209,8 @@ def main():
                 continue
             if meydanda(x, z):
                 continue
+            if ana and betonda(yan(x, z, a, t * (w + 0.55))):
+                t = -t
             koy(*yan(x, z, a, t * (max(w + 0.55, k - 0.6) if not yaya else w - 0.4)), a - t * math.pi / 2, GRI_LAMBA if kavisli else MOTIF if motifli else LAMBA if ana else KISA_LAMBA, adim * 0.6, y)
         if yaya:
             for i, d in enumerate(np.arange(9, L - 5, 21)):
@@ -275,7 +280,7 @@ def main():
                 if refuj_ortasi(x, z, a, w, t):
                     continue
                 x, z = yan(x, z, a, t * (w + 0.85))
-                if meydanda(x, z) or len(refuj_agaci.query(Point(x, z).buffer(0.8), predicate="intersects")):
+                if meydanda(x, z) or betonda((x, z)) or len(refuj_agaci.query(Point(x, z).buffer(0.8), predicate="intersects")):
                     continue
                 if len(engel_agaci.query(Point(x, z).buffer(3.2), predicate="intersects")):
                     continue

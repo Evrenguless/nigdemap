@@ -330,7 +330,7 @@ def main():
     # Zemin (sehir_zemin.py) korunur: küçük bir düzeltmeden sonra yalnızca değişen karelerin zemini yenilenebilir
     for e in KLASOR.glob("*.json"):
         eski = json.loads(e.read_text(encoding="utf-8"))
-        kareler[e.stem].update({k: eski[k] for k in ("cizgi", "duvar", "zemin", "kapi", "bordur", "cali", "refuj", "sira") if k in eski})
+        kareler[e.stem].update({k: eski[k] for k in ("cizgi", "duvar", "zemin", "kapi", "bordur", "cali", "refuj", "refuj_beton", "sira") if k in eski})
     for ad, v in kareler.items():
         yaz(KLASOR / f"{ad}.json", v)
     yaz(dosya, veri)
