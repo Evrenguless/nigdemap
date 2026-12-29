@@ -258,7 +258,7 @@ class Zemin {
       const n = v.length / 9;
       for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
         const [x, y] = [cx / 10 + c * l * i - s * w * j, cy / 10 + s * l * i + c * w * j];
-        v.push(x, y, this.yukseklik(x, y) + 0.01 + tur * 0.02, ...this.yon(x, y), tur, i, j);
+        v.push(x, y, this.yukseklik(x, y) + 0.01 + (tur > 8 ? 1.5 : tur) * 0.02, ...this.yon(x, y), tur, i, j);
       }
       d.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }

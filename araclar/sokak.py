@@ -146,6 +146,9 @@ def main():
     yeni_yol = [m.yerel(Polygon(k["halka"])) for k in json.loads((m.Path(__file__).resolve().parent / "duzeltmeler.json").read_text(encoding="utf-8"))["guncel_zemin"] if k["tur"] == "yol"]
     meydan_alan = STRtree([Polygon(k["sinir"]) for k in meydanlar if k["sinir"]] + yeni_yol)  # yeni açılan asfalta da lamba ve ağaç dizilmez
     meydanda = lambda x, y: len(meydan_alan.query(Point(x, y), predicate="within")) > 0
+    for k in meydanlar:  # kaldırıma boyanmış bisiklet yolu: [x, y, açı°, boy, en (m), tür]; tür 9 kırmızı, 10 mavi, 11 sarı
+        for x, y, a, boy, en, tur in k.get("boya", ()):
+            kare(x, y)["c"].extend((round(x * 10), round(y * 10), round(a * 10), round(boy * 10), round(en * 10), tur))
     for k in meydanlar:
         for x, y, a, tur in k["esya"]:
             tur = MEYDAN[tur]
@@ -183,7 +186,7 @@ def main():
 
     # Lambalar ve arabalar
     cephe = json.loads((m.Path(__file__).resolve().parent / "cepheler.json").read_text(encoding="utf-8"))
-    motif, gri = (unary_union([Polygon(k) for k in cephe[ad]]) for ad in ("motif_lamba", "gri_lamba"))
+    motif, gri, cam_yeri = (unary_union([Polygon(k) for k in cephe[ad]]) for ad in ("motif_lamba", "gri_lamba", "cam_refuj"))
     for y in yollar:
         L, rnd = y.hat.length, random.Random(repr((round(y.k[0, 0]), round(y.k[0, 1]), round(y.hat.length))))
         if y.tur in ("service", "unknown") or L < 12:
@@ -396,6 +399,10 @@ def main():
     klasor.mkdir(exist_ok=True)
     for f, v in kareler_eski.items():
         v["sira"] = sira.get(f.stem, [])
+        for liste in (v["agac"], v["sira"]):  # sokak görüntüsünde çam olan refüjler: boya 1000 eklenir, ağaç koni çizilir
+            for i in range(0, len(liste), 3):
+                if liste[i + 2] < 1000 and cam_yeri.contains(Point(liste[i] / 10, liste[i + 1] / 10)):
+                    liste[i + 2] = 1000 + min(100, max(48, round(liste[i + 2] * 1.35)))
         f.write_text(json.dumps(v, separators=(",", ":")))
         k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

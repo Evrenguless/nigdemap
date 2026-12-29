@@ -8,6 +8,9 @@
     {"neden": "Eski nüfus (aynı haber)", "halka": [[34.675644, 37.970222], [34.675552, 37.970257], [34.675552, 37.970319], [34.675603, 37.970391], [34.67569, 37.970355], [34.675713, 37.970383], [34.67592, 37.970285], [34.675896, 37.970235], [34.675972, 37.970197], [34.675912, 37.970113], [34.675629, 37.9702], [34.675644, 37.970222]]}
   ],
   "yikik": [
+    [34.653686, 37.961712, "Atatürk Blv: bina değil, iki kulenin arasındaki gölge"],
+    [34.654264, 37.961681, "Atatürk Blv: bina değil, kulenin arkasındaki gölge"],
+    [34.652743, 37.961675, "Atatürk Blv: mavi çatılı baraka, yerine yeni bina yapıldı"],
     [34.647687, 37.960589, "Bor Yolu: bina değil, iki gölge arasındaki güneşli zemin"],
     [34.646301, 37.960989, "Bor Yolu: bina değil, gölge kenarındaki zemin"],
     [34.648437, 37.961766, "Bor Yolu: tek katlı kafe, yerine cepheler.json"],
@@ -398,8 +401,7 @@
     {"h": 16, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.691344, 37.961043], [34.691572, 37.961043], [34.691572, 37.96126], [34.691344, 37.96126]]},
     {"h": 9.6, "r": "c8825e", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.556679, 37.878337], [34.556906, 37.878337], [34.556906, 37.878536], [34.556679, 37.878536]]},
     {"h": 6.4, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.533913, 37.888695], [34.534141, 37.888695], [34.534141, 37.888857], [34.533913, 37.888857]]},
-    {"h": 25.6, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.652216, 37.961633], [34.652672, 37.961633], [34.652672, 37.961759], [34.652216, 37.961759]]},
-    {"h": 25.6, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.652308, 37.961249], [34.652734, 37.961189], [34.652762, 37.961314], [34.652336, 37.961373]]},
+    
     {"h": 22.4, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.647777, 37.963604], [34.647971, 37.963451], [34.6481, 37.963553], [34.647906, 37.963706]]}
   ],
   "guncel_zemin": [

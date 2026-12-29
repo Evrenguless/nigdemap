@@ -366,10 +366,15 @@ void main() {
 const AGAC_YER = `
 layout(location=0) in vec3 yer; layout(location=1) in vec3 renk; layout(location=2) in vec4 agac;
 float tohumu() { return fract(agac.x * 0.37 + agac.y * 0.73); }
+float boyu() { return agac.w > 99.0 ? agac.w - 100.0 : agac.w; }
 vec3 bicim(float s) {
   float a = s * 6.283;
   // Uzun ağaçlar daha ince (kavak, selvi), kısalar yayvan
   float en = (0.85 + 0.5 * s) * mix(1.15, 0.62, smoothstep(7.0, 16.0, agac.w));
+  if (agac.w > 99.0) { // çam: aşağıda geniş, kat kat daralan
+    float k = clamp((yer.z - 0.2) / 0.8, 0.0, 1.0);
+    en = (0.75 + 0.35 * s) * (yer.z < 0.2 ? 1.0 : mix(1.5, 0.35, k) * (1.0 + 0.16 * sin(yer.z * 34.0)));
+  }
   return vec3(mat2(cos(a), sin(a), -sin(a), cos(a)) * yer.xy * en, yer.z);
 }`;
 export const AGAC_VS = `${BASLIK}${AGAC_YER}
@@ -379,9 +384,10 @@ void main() {
   float s = tohumu();
   vec3 d = bicim(s);
   vRenk = renk * mix(vec3(0.72, 0.82, 0.66), vec3(1.12, 1.0, 0.72), fract(s * 7.3));
+  if (agac.w > 99.0) vRenk *= vRenk.g > vRenk.r ? vec3(0.70, 0.80, 0.95) : vec3(1.0);
   vYon = normalize(vec3(d.xy * 1.6, d.z - 0.52) + 1e-4);
-  vYer = agac.xyz + d * agac.w;
-  vIc = d * agac.w + s * 40.0;
+  vYer = agac.xyz + d * boyu();
+  vIc = d * boyu() + s * 40.0;
   gl_Position = matris * vec4(vYer, 1.0);
   vW = gl_Position.w;
 }`;
@@ -411,7 +417,7 @@ layout(location=0) in vec3 yer; uniform mat4 golgeM;
 void main() { gl_Position = vec4((golgeM * vec4(yer, 1.0)).xyz * 2.0 - 1.0, 1.0); }`;
 export const GOLGE_AGAC_VS = `${BASLIK}${AGAC_YER}
 uniform mat4 golgeM;
-void main() { gl_Position = vec4((golgeM * vec4(agac.xyz + bicim(tohumu()) * agac.w, 1.0)).xyz * 2.0 - 1.0, 1.0); }`;
+void main() { gl_Position = vec4((golgeM * vec4(agac.xyz + bicim(tohumu()) * boyu(), 1.0)).xyz * 2.0 - 1.0, 1.0); }`;
 export const GOLGE_FS = `${BASLIK}
 void main() {}`;
 
@@ -661,7 +667,10 @@ void main() {
   vec4 orta = texture(gurultu, vYer.xy / 2.7), ince = texture(gurultu, vYer.xy / 0.6);
   vec3 c = vec3(0.86, 0.85, 0.80);
   float a = 0.88 - 0.7 * smoothstep(0.45, 0.75, orta.r * 0.6 + ince.g * 0.4); // aşınmış boya
-  if (vTur > 5.5) { // şerit oku: 6 düz, 7 düz ve sağ, 8 düz ve sol
+  if (vTur > 8.5) { // boyalı kaldırım: 9 kırmızı, 10 mavi bisiklet yolu, 11 sarı kenar çizgisi
+    c = vTur > 10.5 ? vec3(0.84, 0.66, 0.16) : vTur > 9.5 ? vec3(0.20, 0.40, 0.66) : vec3(0.60, 0.25, 0.25);
+    c *= 0.86 + 0.28 * ince.g; a = 0.96 - 0.25 * smoothstep(0.55, 0.8, orta.r);
+  } else if (vTur > 5.5) { // şerit oku: 6 düz, 7 düz ve sağ, 8 düz ve sol
     vec2 k = vKose; if (vTur > 7.5) k.y = -k.y;
     float e = max(fwidth(k.x), 0.01), f = max(fwidth(k.y), 0.02);
     float govde = (1.0 - smoothstep(0.09, 0.09 + f, abs(k.y))) * step(k.x, 0.5);
