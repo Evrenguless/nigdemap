@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik on bir yer var:
+Şimdilik on iki yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -83,6 +83,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
   FLO'dan Prenses'e üst katlar, mavi'nin ve on katlı komşusunun cephesi, tabelaların tam yeri ve bütün arka cepheler tahmindir. Kültür Merkezi, İŞKUR ve arada elle yazılmamış birkaç bina temsilî kalır.
 - **Postane ve Postane Sokak:** PTT ve sokağın karşı yakasındaki apartmanlar: köşedeki alçak dükkânlardan Uzunkoç İş Merkezi'ne ve kahverengi apartmana kadar. Boylar ve cepheler Wikimedia Commons'taki Nisan 2026 meydan fotoğraflarından ([1](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_1.jpg), [2](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_2.jpg); Codas, CC BY-SA 4.0) ölçüldü, taban uydudan; binaların sırası daha yeni bir uydu görüntüsüyle gözle denetlendi.
   Sokağın yeri [Overture](https://overturemaps.org) dükkân adreslerinden bulundu. Ağaç ve bina arkasında kalan cepheler, zemin katlar, köşedeki dükkânların boyu, PTT tabelası ile dükkân tabelalarının yeri tahmindir.
+- **Cumhuriyet Meydanı'nda taşın bittiği yer:** Tek yönden sonra boş kalan yol parçalarına [kaldırım taşı döşendi](https://www.dmchaber.com/nigdede-cumhuriyet-meydaninda-kaldirim-duzenlemesi) (Mart 2026). Dr. Sami Yağız tarafındaki güney ucu Nisan 2026 fotoğrafından ölçüldü, birkaç metre oynayabilir; oradan ötesi asfalt.
 - **Dışarı Camii otoparkı:** temel inşaatı, [2 Kasım 2026 haberindeki](https://nigdeanadoluhaber.com.tr/nigdede-disari-cami-otoparki-insaati-hiz-kesmeden-yukseliyor) hâliyle; arazi düz çizildiği için çukur yerine yarım beton perdeler var.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
