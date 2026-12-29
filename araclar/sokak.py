@@ -164,6 +164,8 @@ def main():
     refuj_agaci = STRtree(refuj)
 
     beton_refuj = unary_union([Polygon(np.array(h).reshape(-1, 2) / 10).buffer(0) for v in kareler_eski.values() for h in v.get("refuj_beton", ())]).buffer(1)
+    plan = json.loads((m.Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))
+    beton_refuj = unary_union([beton_refuj, *(Polygon(h).buffer(1) for h in plan.get("yeni_yol", ()))])  # asfaltlanan eski refüj de boş kalır
     betonda = lambda p: beton_refuj.contains(Point(p))  # dar beton refüje ağaç ve direk dikilmez
 
     def refuj_ortasi(x, y, a, w, t):

@@ -281,7 +281,11 @@ def cizgiler(alan):
     genis = alan.buffer(12)
     gecitte = lambda p: len(G["gecitler"].query(p.buffer(1), predicate="intersects")) > 0
     for x, y, a, l, w, tur in G["kavsak"]:
+        if not G["serit_bolge"].contains(Point(x, y)):
+            ekle(Point(x, y), a, l, w, tur)
+    for x, y, a, l, w, tur in G["elle_cizgi"]:
         ekle(Point(x, y), a, l, w, tur)
+    elle = lambda p: G["serit_bolge"].contains(p)  # çizgileri meydanlar.json'da elle verilen kesim
     for y, g in G["yol"].bul(genis):
         if y.tur not in CIZGILI and G["meydan_alan"].intersects(g):
             continue
@@ -301,13 +305,13 @@ def cizgiler(alan):
                 aralar = [y.en * (i / serit_n - 0.5) for i in range(1, serit_n)]
                 for d in np.arange(3, h.length - 3, 7.5):
                     p = h.interpolate(d)
-                    if genis.contains(p) and not kavsak(g, p, a := yon(h, d)) and not gecitte(p):
+                    if genis.contains(p) and not kavsak(g, p, a := yon(h, d)) and not gecitte(p) and not elle(p):
                         for e in aralar:
                             ekle(yan(p, a, e), a, 3, 0.15, 0)
                 if y.tur in ("primary", "trunk", "motorway") or (y.tek and y.tur == "secondary"):  # kenar çizgisi
                     for d in np.arange(4, h.length - 4, 8):
                         p = h.interpolate(d)
-                        if genis.contains(p) and not kavsak(g, p, a := yon(h, d)) and not gecitte(p):
+                        if genis.contains(p) and not kavsak(g, p, a := yon(h, d)) and not gecitte(p) and not elle(p):
                             for e in (-1, 1):
                                 ekle(yan(p, a, e * (np.interp(d, y.d, y.w) - 0.4)), a, 8.1, 0.12, 0)
     for _, g in G["gecit"].bul(genis):
@@ -436,6 +440,8 @@ def uret(ad):
     dolgu = union_all([kaldirim, bina], grid_size=0.01).buffer(1.4, 4).buffer(-1.4, 4).intersection(kaldirim.buffer(3)).difference(bina)
     kaldirim = union_all([kaldirim, dolgu], grid_size=0.01).buffer(-0.35).buffer(0.35)
     asfalt, kaldirim = yalniz_alan(asfalt), yalniz_alan(kaldirim, asfalt).difference(meydan)
+    ince = kes(G["ince_refuj"])  # iki yönü ayıran dar beton: çevresi bordürlü kaldırım gibi yükselir
+    asfalt = yalniz_alan(asfalt.difference(ince))
     # Refüj ve göbekler: bordürün içi çim, yaya geçidi hizası taş
     refuj = refujler(birlestir([y.asf for y, _ in yol if y.tur in CIZGILI] + ek_yol).buffer(0), asfalt, bina, birlestir(G["cim"].bul_g(genis)))
     gecit = unary_union([G["gecit_yolu"][i] for i in G["gecit_yolu_agaci"].query(genis)])
@@ -569,7 +575,7 @@ def uret(ad):
     veri.update(cizgi=cizgiler(alan) + mezarlar(tasli, x0, y0), duvar=duvar + kareye_dusen(G["meydan_duvar"], alan), kapi=kapi, zemin=zemin,
                 bordur=kareye_dusen(G["bordur"] + [b for _, c, _, var in refuj if var for h in parcala(c) for b in kirik(h.exterior.coords, 2, 2)], alan), cali=kareye_dusen(G["cali"], alan),
                 **{ad_: [[round(v * 10) for q in k.exterior.coords[:-1] for v in q] for k in parcala(c.intersection(alan)) if k.geom_type == "Polygon" and k.area > 8]
-                   for ad_, c in (("refuj", refuj_cim), ("refuj_beton", refuj_beton))})
+                   for ad_, c in (("refuj", refuj_cim), ("refuj_beton", yalniz_alan(refuj_beton, ince)))})
     if not veri["refuj_beton"]:
         del veri["refuj_beton"]
     yol_json.write_text(json.dumps(veri, separators=(",", ":")))
@@ -634,6 +640,10 @@ def hazirla():
     # Meydanların elle çizilmiş planı
     meydanlar = json.loads((Path(__file__).resolve().parent / "meydanlar.json").read_text(encoding="utf-8"))
     plan = meydanlar["meydan"]
+    G["guncel"] += [("yol", Polygon(h)) for h in meydanlar.get("yeni_yol", ())]
+    G["ince_refuj"] = unary_union([Polygon(h) for h in meydanlar.get("ince_refuj", ())])
+    G["serit_bolge"] = unary_union([Polygon(h) for h in meydanlar.get("serit_bolge", ())])
+    G["elle_cizgi"] = meydanlar.get("cizgi", [])
     G["beton_refuj"] = unary_union([Polygon(h) for h in meydanlar.get("beton_refuj", ())])
     G["meydan_sinir"] = [Polygon(p["sinir"]) for p in plan if p["sinir"]]
     G["meydan_tas"] = [p.get("tas", "tas1") for p in plan if p["sinir"]]
