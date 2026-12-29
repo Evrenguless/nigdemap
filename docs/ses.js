@@ -1,0 +1,103 @@
+// Arabanın sesleri: motor, yol, lastik, çarpma ve korna. Kayıt kullanılmaz, hepsi tarayıcıda üretilir.
+const VITES = [0, 5.5, 10, 15, 20.5, 40]; // m/sn; vites geçilen hızlar
+export function sesKur() {
+  let s; // { c, ana, ... }
+  let acik = true;
+  function kur() {
+    const c = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
+    const ana = c.createGain();
+    ana.gain.value = 0;
+    const sikistir = c.createDynamicsCompressor();
+    ana.connect(sikistir).connect(c.destination);
+    const gurultu = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const v = gurultu.getChannelData(0);
+    for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
+    const kazanc = (hedef, g = 0) => { const k = c.createGain(); k.gain.value = g; k.connect(hedef); return k; };
+    const suzgec = (tur, f, q, hedef) => { const k = c.createBiquadFilter(); Object.assign(k, { type: tur }); k.frequency.value = f; k.Q.value = q; k.connect(hedef); return k; };
+    const uguldat = (hedef) => { const k = c.createBufferSource(); k.buffer = gurultu; k.loop = true; k.connect(hedef); k.start(); return k; };
+    // Motor: ateşleme sesi ve katları, alçak geçirgen süzgeçten
+    const motor = kazanc(ana);
+    const govde = suzgec('lowpass', 400, 0.8, motor);
+    const osc = [[0.5, 'triangle', 0.55], [1, 'sawtooth', 0.5], [1.5, 'triangle', 0.2], [2, 'square', 0.12], [3, 'sawtooth', 0.06]].map(([kat, tur, g]) => {
+      const o = c.createOscillator();
+      o.type = tur;
+      o.connect(kazanc(govde, g));
+      o.start();
+      return [kat, o];
+    });
+    const emme = kazanc(ana);
+    const emmeS = suzgec('bandpass', 500, 0.7, emme);
+    uguldat(emmeS);
+    const yol = kazanc(ana);
+    const yolS = suzgec('lowpass', 300, 0.4, yol);
+    uguldat(yolS);
+    const lastik = kazanc(ana);
+    uguldat(suzgec('bandpass', 950, 5, lastik));
+    uguldat(suzgec('bandpass', 1420, 7, lastik));
+    return { c, ana, motor, govde, osc, emme, emmeS, yol, yolS, lastik, gurultu, kazanc, suzgec };
+  }
+  const git = (p, v, t = 0.05) => p.setTargetAtTime(v, s.c.currentTime, t);
+  let devir = 850;
+  return {
+    get acik() { return acik; },
+    basla() {
+      try { s ??= kur(); } catch { return; } // ses desteklenmiyorsa sessiz sürülür
+      s.c.resume?.();
+      git(s.ana.gain, acik ? 0.5 : 0, 0.2);
+    },
+    dur() { if (!s) return; git(s.ana.gain, 0, 0.1); setTimeout(() => { if (s.ana.gain.value < 0.02) s.c.suspend?.(); }, 700); },
+    ayarla(v) { acik = v; if (s) git(s.ana.gain, acik ? 0.5 : 0); },
+    /** Her karede: hız (m/sn), gaz 0-1, kayma 0-1. Döner: devir/dk */
+    adim(hiz, gaz, kayma, dt) {
+      const h = Math.abs(hiz);
+      let g = 1;
+      while (g < 5 && h > VITES[g]) g++;
+      const hedef = h < 0.4 ? 850 + gaz * 1400 : Math.max(950, 1300 + 3300 * ((h - VITES[g - 1] * 0.62) / (VITES[g] - VITES[g - 1] * 0.62)) + gaz * 350);
+      devir += (hedef - devir) * (1 - Math.exp(-dt * 7));
+      if (s) {
+        const f = devir / 30; // dört silindir: turda iki ateşleme
+        for (const [kat, o] of s.osc) git(o.frequency, f * kat, 0.03);
+        git(s.govde.frequency, 220 + devir * 0.12 + gaz * 420);
+        git(s.motor.gain, 0.2 + 0.2 * gaz + devir / 26000);
+        git(s.emme.gain, 0.015 + gaz * 0.05);
+        git(s.emmeS.frequency, 300 + devir * 0.25);
+        git(s.yol.gain, Math.min(h / 25, 1) * 0.3);
+        git(s.yolS.frequency, 180 + h * 32);
+        git(s.lastik.gain, Math.min(kayma, 1) * 0.55, 0.04);
+      }
+      return devir;
+    },
+    carp(guc) {
+      if (!s || !acik) return;
+      const [t, k] = [s.c.currentTime, s.c.createBufferSource()];
+      k.buffer = s.gurultu;
+      const z = s.kazanc(s.ana);
+      z.gain.setValueAtTime(Math.min(1.4, 0.25 + guc * 0.12), t);
+      z.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      k.connect(s.suzgec('lowpass', 500 + guc * 140, 0.6, z));
+      k.start(t, Math.random());
+      k.stop(t + 0.5);
+      const o = s.c.createOscillator();
+      const y = s.kazanc(s.ana);
+      o.frequency.setValueAtTime(95, t);
+      o.frequency.exponentialRampToValueAtTime(38, t + 0.2);
+      y.gain.setValueAtTime(Math.min(1, 0.2 + guc * 0.1), t);
+      y.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.connect(y);
+      o.start(t);
+      o.stop(t + 0.3);
+    },
+    /** guc: 0-1 (uzaktaki araç daha kısık), ton: araca göre */
+    korna(guc = 1, ton = 1, sure = 0.35) {
+      if (!s || !acik) return;
+      const t = s.c.currentTime;
+      const z = s.kazanc(s.ana);
+      z.gain.setValueAtTime(0, t);
+      z.gain.linearRampToValueAtTime(0.32 * guc, t + 0.02);
+      z.gain.setValueAtTime(0.32 * guc, t + sure);
+      z.gain.linearRampToValueAtTime(0, t + sure + 0.05);
+      const f = s.suzgec('lowpass', 800 + 1700 * guc, 0.7, z);
+      for (const q of [415, 523]) { const o = s.c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = q * ton; o.connect(f); o.start(t); o.stop(t + sure + 0.1); }
+    },
+  };
+}

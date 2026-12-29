@@ -328,7 +328,7 @@ layout(location=0) in vec3 yer; layout(location=1) in vec3 yon; layout(location=
 layout(location=3) in vec4 konum; layout(location=4) in vec4 boya; // boya.x: eğim
 vec3 yerlestir(vec3 v) { float c = cos(konum.w), s = sin(konum.w); return vec3(v.x * c - v.y * s, v.x * s + v.y * c, v.z + v.x * boya.x); }`;
 export const ESYA_VS = `${BASLIK}${ESYA_YER}
-uniform mat4 matris;
+uniform mat4 matris; uniform vec3 goz; uniform float yakinKes; // bundan yakın arabaları ayrıntılı model çizer
 out vec2 vUv; out vec3 vRenk; out vec3 vYon; flat out vec2 vOlcu; flat out float vTur; flat out float vTohum;
 out vec3 vYer; out float vW;
 void main() {
@@ -340,6 +340,7 @@ void main() {
   vUv = vec2(0.0, 5.0); vOlcu = vec2(0.0); vTohum = 0.0;
   gl_Position = matris * vec4(vYer, 1.0);
   vW = gl_Position.w;
+  if (distance(konum.xy, goz.xy) < yakinKes) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 export const GOLGE_ESYA_VS = `${BASLIK}${ESYA_YER}
 uniform mat4 golgeM;
@@ -704,21 +705,206 @@ void main() {
   cikti = vec4(puslu(aydinlat(c, n, golgede(vYer, n)), vW) * a, a);
 }`;
 
-// Sürülen arabanın yerdeki gölgesi ve gece farlarının aydınlattığı yer
-export const LEKE_VS = `#version 300 es
-layout(location=0) in vec3 yer; layout(location=1) in vec2 kose;
-uniform mat4 matris; out vec2 vK;
-void main() { vK = kose; gl_Position = matris * vec4(yer, 1.0); }`;
-export const LEKE_FS = `#version 300 es
-precision highp float;
-in vec2 vK; uniform float far; out vec4 cikti;
+// Araçlar (docs/arabamodel.js): boya, cam ve ışıklar. Yansıyan gökyüzü ve bina çizgisi temsilîdir.
+export const ARABA_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in vec3 yon; layout(location=2) in vec3 loc; layout(location=3) in vec2 tur;
+layout(location=4) in vec4 konum; layout(location=5) in vec4 durus; // eğim, yana yatma, direksiyon, tekerin dönüşü
+layout(location=6) in vec4 boya; layout(location=7) in vec4 isik; // fren, sinyal (-1 sağ, 1 sol), far, kir
+uniform mat4 matris; uniform vec3 gobek; uniform vec3 kay;
+out vec3 vYer; out vec3 vYon; out vec3 vLoc; out vec2 vTur; flat out vec4 vBoya; flat out vec4 vIsik; out float vW;
 void main() {
-  if (far > 0.5) { // iki huni; vK.x: 0 arabada, 1 en uzakta
+  vec3 p = yer, n = yon;
+  if (tur.x > 7.5 && tur.x < 8.5) { // direksiyon simidi
+    float a = durus.z * 7.0, c = cos(a), s = sin(a);
+    p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); n = vec3(n.x, n.y * c - n.z * s, n.y * s + n.z * c);
+    p = vec3(p.x * 0.906 + p.z * 0.423, p.y, -p.x * 0.423 + p.z * 0.906) + gobek; n = vec3(n.x * 0.906 + n.z * 0.423, n.y, -n.x * 0.423 + n.z * 0.906);
+  }
+  if (durus.w != 0.0) { float c = cos(durus.w), s = sin(durus.w); p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); n = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c); }
+  p.z += p.x * durus.x + p.y * durus.y; n.xy -= n.z * durus.xy;
+  float c = cos(konum.w), s = sin(konum.w);
+  vYer = konum.xyz + kay + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
+  vYon = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  vLoc = loc; vTur = tur; vBoya = boya; vIsik = isik;
+  gl_Position = matris * vec4(vYer, 1.0); vW = gl_Position.w;
+}`;
+export const ARABA_FS = `${BASLIK}
+in vec3 vYer; in vec3 vYon; in vec3 vLoc; in vec2 vTur; flat in vec4 vBoya; flat in vec4 vIsik; in float vW;
+uniform float icerden; uniform float zaman; uniform vec2 gosterge; uniform sampler2D plaka;
+out vec4 cikti;
+${ORTAK}
+float rast(float k) { return fract(sin(k * 12.9898) * 43758.5453); }
+// Boyaya vuran çevre: gökyüzü ve ufukta sokaktaki binalar; araç ilerledikçe kayar
+vec3 cevre(vec3 r) {
+  vec3 gok = mix(vec3(0.88, 0.90, 0.92), vec3(0.34, 0.51, 0.78), smoothstep(0.0, 0.75, r.z));
+  float k = atan(r.y, r.x) * 5.0 + dot(vYer.xy, vec2(0.11, 0.083)), e = fwidth(k) + 0.02;
+  float b = floor(k), f = fract(k), h = mix(0.12 + 0.34 * rast(b), 0.12 + 0.34 * rast(b + 1.0), smoothstep(1.0 - min(e, 0.5), 1.0, f));
+  vec3 bina = mix(vec3(0.66, 0.60, 0.52), vec3(0.40, 0.38, 0.37), rast(b + 7.0)) * 0.85;
+  float bosluk = smoothstep(h - 0.05, h + 0.05, r.z);
+  vec3 c = mix(vec3(0.20, 0.20, 0.205), mix(bina, gok, bosluk), smoothstep(-0.10, 0.03, r.z));
+  vec3 g = mix(vec3(0.03, 0.035, 0.05), mix(vec3(0.045, 0.045, 0.065) + vec3(0.55, 0.40, 0.20) * step(0.72, rast(b + 3.0)) * step(0.0, r.z) * (1.0 - bosluk), vec3(0.05, 0.07, 0.14), bosluk), smoothstep(-0.1, 0.03, r.z));
+  return mix(c, g, gece);
+}
+float k4(vec2 p, vec2 a, vec2 b, vec2 e) { vec2 k = smoothstep(a - e, a + e, p) * (1.0 - smoothstep(b - e, b + e, p)); return k.x * k.y; }
+float cz(float x, float yari, float e) { return (1.0 - smoothstep(yari, yari + e, abs(x))) * min(1.0, yari * 2.0 / e); }
+void main() {
+  float t = vTur.x;
+  vec3 bak = normalize(goz - vYer), n = normalize(vYon);
+  bool arka = dot(n, bak) < 0.0;
+  if (arka) n = -n;
+  vec3 e = fwidth(vLoc) + 1e-4, c = vBoya.rgb, isikli = vec3(0.0);
+  float cila = 1.0, cam = 0.0, mat = 0.0;
+  float yanip = step(0.5, fract(zaman * 1.4));
+  if (t < 0.5) { // gövde sacı
+    vec3 p = vLoc;
+    float ay = abs(p.y), satir = floor(vBoya.a * 7.99);
+    if (icerden > 0.5 && (arka || (p.x < 0.98 && p.x > -1.9))) discard;
+    bool yanYuz = ay > 0.8 && p.z < 0.93;
+    if (yanYuz) {
+      float z = smoothstep(0.27, 0.33, p.z) * (1.0 - smoothstep(0.90, 0.93, p.z));
+      float d = max(max(cz(p.x - 0.86 + 0.05 * smoothstep(0.6, 0.3, p.z), 0.006, e.x), cz(p.x + 0.17, 0.006, e.x)), cz(p.x + 1.03 - 0.16 * smoothstep(0.75, 0.45, p.z), 0.006, e.x)) * z;
+      d = max(d, cz(p.z - 0.305, 0.005, e.z) * step(-0.87, p.x) * step(p.x, 0.81));
+      c *= 1.0 - 0.8 * d; cila *= 1.0 - d;
+      float kol = max(k4(p.xz, vec2(-0.10, 0.795), vec2(0.08, 0.825), e.xz), k4(p.xz, vec2(-0.98, 0.795), vec2(-0.80, 0.825), e.xz));
+      c = mix(c, c * 0.55 + 0.12, kol);
+      n.z += 0.35 * (smoothstep(0.70, 0.735, p.z) - smoothstep(0.735, 0.80, p.z)) * step(ay, 2.0) * sign(1.0); // yandaki kıvrım
+      float etek = 1.0 - smoothstep(0.285, 0.295, p.z);
+      mat = max(mat, etek); c = mix(c, vec3(0.05), etek);
+      float yan = k4(p.xz, vec2(1.02, 0.60), vec2(1.13, 0.63), e.xz);
+      c = mix(c, vec3(0.9, 0.5, 0.1), yan); isikli += vec3(1.0, 0.45, 0.05) * yan * yanip * step(0.5, vIsik.y * sign(p.y));
+    }
+    if (p.x > 1.75) { // ön
+      float far = step(p.x, 9.0) * k4(vec2(ay, p.z), vec2(0.43, 0.575 + 0.05 * smoothstep(0.4, 0.8, ay)), vec2(0.84, 0.675 + 0.05 * smoothstep(0.4, 0.85, ay)), e.yz + 0.004) * smoothstep(1.86, 1.89, p.x);
+      vec2 m = vec2(mod(ay - 0.46, 0.17) - 0.085, p.z - 0.645);
+      float goz1 = 1.0 - smoothstep(0.045, 0.055, length(m));
+      c = mix(c, mix(vec3(0.20, 0.21, 0.23), vec3(0.85, 0.88, 0.9), goz1), far);
+      isikli += far * vIsik.z * (vec3(1.0, 0.95, 0.82) * (0.5 + 1.3 * goz1));
+      isikli += far * smoothstep(0.70, 0.74, ay) * vec3(1.0, 0.45, 0.05) * yanip * step(0.5, vIsik.y * sign(p.y));
+      float gun = far * (1.0 - smoothstep(0.012, 0.02, abs(p.z - 0.595 - 0.05 * smoothstep(0.4, 0.8, ay)))); isikli += gun * step(0.05, vIsik.z) * vec3(0.8, 0.85, 0.9) * (1.0 - 0.4 * gece);
+      float ug = step(1.95, p.x), izg = ug * k4(vec2(ay, p.z), vec2(-1.0, 0.545), vec2(0.41, 0.635), e.yz + 0.004), alt = ug * k4(vec2(ay, p.z), vec2(-1.0, 0.30), vec2(0.58 - 0.25 * (p.z - 0.3), 0.40), e.yz + 0.004);
+      float tel = smoothstep(0.3, 0.7, abs(fract(p.z / 0.022) - 0.5) * 2.0) * step(e.z, 0.012);
+      c = mix(c, vec3(0.03 + 0.05 * tel), max(izg, alt)); mat = max(mat, max(izg, alt) * 0.8);
+      float kr = ug * (k4(vec2(ay, p.z), vec2(-1.0, 0.632), vec2(0.42, 0.642), e.yz)); c = mix(c, vec3(0.75), kr);
+      float sis = ug * (1.0 - smoothstep(0.035, 0.042, length(vec2(ay - 0.68, p.z - 0.36)))); c = mix(c, vec3(0.6), sis); isikli += sis * vIsik.z * 0.5;
+      float P = ug * k4(p.yz, vec2(-0.26, 0.425), vec2(0.26, 0.525), e.yz);
+      c = mix(c, texture(plaka, vec2(0.5 + p.y / 0.52, (satir + clamp(1.0 - (p.z - 0.425) / 0.10, 0.02, 0.98)) / 8.0)).rgb * 0.92, P); cila *= 1.0 - 0.8 * P; mat = max(mat * (1.0 - P), 0.0);
+    } else if (p.x > 0.98) { // kaput aralığı
+      float d = cz(ay - 0.735 + 0.05 * (p.x - 1.0), 0.005, e.y) * step(0.7, n.z);
+      c *= 1.0 - 0.75 * d;
+      n.xy += normalize(vYon.xy + 1e-5) * 0.0;
+    }
+    if (p.x < -1.75) { // arka
+      float ug = step(p.x, -1.96);
+      float s = k4(vec2(ay, p.z), vec2(0.50, 0.70), vec2(0.92, 0.845), e.yz + 0.004) * (1.0 - smoothstep(-1.90, -1.87, p.x));
+      float geri = s * k4(vec2(ay, p.z), vec2(0.50, 0.70), vec2(0.62, 0.755), e.yz), sin1 = s * k4(vec2(ay, p.z), vec2(0.62, 0.70), vec2(1.0, 0.755), e.yz);
+      float dilim = 0.75 + 0.25 * smoothstep(0.2, 0.6, abs(fract(p.z / 0.03) - 0.5) * 2.0);
+      vec3 cr = mix(mix(vec3(0.50, 0.02, 0.03) * dilim, vec3(0.8), geri), vec3(0.62, 0.22, 0.04), sin1);
+      c = mix(c, cr, s);
+      isikli += s * (1.0 - geri) * (1.0 - sin1) * vec3(1.0, 0.06, 0.05) * (vIsik.x * 1.0 + 0.45 * vIsik.z * gece);
+      isikli += sin1 * vec3(1.0, 0.45, 0.05) * yanip * step(0.5, vIsik.y * sign(p.y));
+      float bag = ug * max(cz(p.z - 0.60, 0.005, e.z) * step(ay, 0.8), cz(ay - 0.80, 0.005, e.y) * step(0.6, p.z) * step(p.z, 0.70));
+      c *= 1.0 - 0.8 * bag;
+      float alt = ug * (1.0 - smoothstep(0.37, 0.38, p.z)); c = mix(c, vec3(0.055), alt); mat = max(mat, alt);
+      float ref = ug * k4(vec2(ay, p.z), vec2(0.6, 0.40), vec2(0.78, 0.425), e.yz); c = mix(c, vec3(0.6, 0.03, 0.03), ref);
+      float egz = ug * k4(vec2(p.y, p.z), vec2(0.45, 0.29), vec2(0.6, 0.33), e.yz + 0.004); c = mix(c, vec3(0.5), egz);
+      float P = ug * k4(p.yz, vec2(-0.26, 0.715), vec2(0.26, 0.815), e.yz);
+      c = mix(c, texture(plaka, vec2(0.5 - p.y / 0.52, (satir + clamp(1.0 - (p.z - 0.715) / 0.10, 0.02, 0.98)) / 8.0)).rgb * 0.92, P); cila *= 1.0 - 0.8 * P;
+      isikli += P * gece * 0.25;
+      float kr = ug * k4(vec2(ay, p.z), vec2(-1.0, 0.835), vec2(0.36, 0.85), e.yz); c = mix(c, vec3(0.72), kr);
+    }
+    float kir = vIsik.w * (1.0 - smoothstep(0.25, 0.62, p.z)) * (0.5 + 0.7 * texture(gurultu, vec2(p.x * 0.7, p.z * 1.4) + vBoya.a).r) * step(abs(n.z), 0.8);
+    c = mix(c, vec3(0.43, 0.38, 0.31), clamp(kir, 0.0, 0.5)); cila *= 1.0 - 0.8 * clamp(kir, 0.0, 1.0);
+  } else if (t < 1.5) { // kabinin yanı: v = vLoc.z, çerçeve uzaklığı = vTur.y
+    float x = vLoc.x, v = vLoc.z, ev = e.z;
+    float ic = smoothstep(0.075 - e.x, 0.075 + e.x, vTur.y) * smoothstep(0.05, 0.05 + ev, v) * (1.0 - smoothstep(-1.42, -1.42 + 0.03, -1.0 * x - 2.84 + 0.0));
+    ic *= smoothstep(-1.36, -1.34, x);
+    float orta = 1.0 - smoothstep(0.035, 0.035 + e.x, abs(x + 0.17)), ince = 1.0 - smoothstep(0.012, 0.012 + e.x, abs(x + 0.98));
+    float seffaf = ic * (1.0 - max(orta, ince));
+    float bant = ic * max(orta, ince) + (1.0 - ic) * smoothstep(0.045, 0.05, vTur.y) * smoothstep(-1.40, -1.38, x);
+    if (icerden > 0.5) { if (seffaf > 0.5) discard; c = vec3(0.42, 0.41, 0.39); cila = 0.0; }
+    else { c = mix(c, vec3(0.025), bant); mat = max(mat, bant * 0.7); cam = seffaf; }
+  } else if (t < 2.5) { // tavan ve camlar
+    float w = vLoc.x, seffaf = 0.0;
+    if (w > 1.0) seffaf = smoothstep(0.055, 0.055 + e.y, vTur.y) * smoothstep(1.03, 1.03 + e.x, w);
+    else if (w < 0.0) seffaf = smoothstep(0.09, 0.09 + e.y, vTur.y) * (1.0 - smoothstep(-0.05, -0.05 + e.x, w)) * smoothstep(-0.96, -0.94, w);
+    float cerceve = (w > 1.0 || w < 0.0) ? smoothstep(0.03, 0.035, vTur.y) * (1.0 - seffaf) : 0.0;
+    if (icerden > 0.5) { if (seffaf > 0.5) discard; c = vec3(0.50, 0.49, 0.46); cila = 0.0; }
+    else {
+      c = mix(c, vec3(0.025), cerceve); mat = max(mat, cerceve * 0.6); cam = seffaf;
+      if (w < 0.0) c = mix(c, c * 0.5, seffaf * step(abs(fract(w * 9.0) - 0.5), 0.03));
+      if (w < 0.0 && w > -0.16) isikli += seffaf * step(abs(vLoc.y), 0.16) * vIsik.x * vec3(1.0, 0.05, 0.04); // üçüncü fren lambası
+    }
+  } else if (t < 3.5) { c = vec3(0.035); cila = 0.0; mat = 1.0; }
+  else if (t < 4.5) { c = vec3(0.045 + 0.02 * vIsik.w); cila = 0.0; mat = 1.0; }
+  else if (t < 5.5) { // beş kollu jant
+    float r = length(vLoc.xz), a = atan(vLoc.z, vLoc.x), d = abs(mod(a, 1.2566) - 0.6283) * r;
+    float kol = max(1.0 - smoothstep(0.10 + 0.05 * r, 0.13 + 0.05 * r, d), max(smoothstep(0.86, 0.90, r), 1.0 - smoothstep(0.2, 0.23, r)));
+    float disk = (1.0 - smoothstep(0.66, 0.68, r)) * 0.22;
+    c = mix(vec3(0.03 + disk), vec3(0.62, 0.63, 0.65), kol); cila = 0.6 * kol; mat = 1.0 - kol;
+  } else if (t < 6.5) { if (icerden > 0.5) cila = 0.4; }
+  else if (t < 7.5) { c = mix(vec3(0.27, 0.265, 0.26), vec3(0.16, 0.16, 0.165), smoothstep(0.80, 0.93, vLoc.z)) * (0.85 + 0.3 * texture(gurultu, vYer.xy * 9.0).g); cila = 0.0; mat = 0.6; }
+  else if (t < 8.5) { c = vec3(0.13); cila = 0.12; }
+  else if (t < 9.5) { // gösterge: solda devir, sağda hız; ortadaki ekranda ince çizgiler
+    vec2 p = vLoc.xy; c = vec3(0.015); cila = 0.1;
+    if (vLoc.z < 0.5) for (int i = 0; i < 2; i++) {
+      vec2 m = (p - vec2(i == 0 ? 0.26 : 0.74, 0.46)) * vec2(2.55, 1.0);
+      float r = length(m), a = atan(m.x, m.y), v = i == 0 ? gosterge.y : gosterge.x, ib = -2.2 + 4.4 * clamp(v, 0.0, 1.0);
+      float tik = smoothstep(0.30, 0.31, r) * (1.0 - smoothstep(0.39, 0.40, r)) * step(abs(a), 2.25) * (1.0 - smoothstep(0.02, 0.05, abs(fract((a + 2.2) / 0.44 + 0.5) - 0.5)));
+      vec2 u = vec2(sin(ib), cos(ib));
+      float ibre = (1.0 - smoothstep(0.012, 0.022, abs(m.x * u.y - m.y * u.x))) * step(-0.04, dot(m, u)) * step(r, 0.34);
+      isikli += tik * vec3(0.8, 0.85, 0.9) + ibre * vec3(1.0, 0.18, 0.08) + (1.0 - smoothstep(0.008, 0.02, abs(r - 0.42))) * vec3(0.12, 0.2, 0.3);
+    } else {
+      float yol = 1.0 - smoothstep(0.02, 0.035, abs(p.x - 0.5 - 0.06 * sin(p.y * 5.0)));
+      isikli += vec3(0.05, 0.07, 0.10) + yol * vec3(0.10, 0.32, 0.62) + 0.05 * step(0.96, max(fract(p.x * 4.0 + zaman * 0.0), fract(p.y * 3.0 + vYer.x * 0.05)));
+    }
+  } else { c = vec3(0.02); cila = 0.0; isikli += cevre(normalize(vec3(-bak.xy, 0.06 + (vYer.z - goz.z) * 0.6))) * 0.7; }
+  n = normalize(n);
+  float s = golgede(vYer + GUNES * 2.4, n); // kendi kaba gölgesinin dışından bak
+  if (icerden > 0.5 && t > 6.5) s *= 0.55;
+  vec3 r = reflect(-bak, n), yan = cevre(r);
+  float fr = pow(1.0 - max(dot(n, bak), 0.0), 5.0);
+  float alt = 0.62 + 0.38 * smoothstep(-0.6, 0.4, n.z); // yere bakan yüz koyulaşır
+  vec3 son = aydinlat(c, n, s) * alt;
+  float parla = pow(max(dot(r, GUNES), 0.0), 380.0) * s * (1.0 - gece);
+  if (cam > 0.0) {
+    // Koyu iç mekân, üstünde güçlü yansıma
+    vec3 ic = mix(vec3(0.07, 0.08, 0.085), vec3(0.012, 0.014, 0.02), gece);
+    son = mix(son, mix(ic, yan, 0.26 + 0.74 * fr) + parla * 2.0, cam);
+    cila *= 1.0 - cam;
+  }
+  float guc = cila * (0.09 + 0.75 * fr);
+  son = mix(son, yan, guc) + vec3(1.0, 0.96, 0.88) * parla * cila * 1.6 + mat * 0.03 * yan * (0.3 + fr);
+  son += isikli * mix(0.85, 1.0, gece);
+  cikti = vec4(puslu(min(son, vec3(1.3)), vW), 1.0);
+}`;
+
+// Araçların yerdeki gölgesi (güneş yönünde gövde ve kabin kutularının izi) ve gece farlarının aydınlattığı yer
+export const LEKE_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in vec2 kose; layout(location=2) in vec2 gunes; layout(location=3) in vec3 govde; layout(location=4) in vec4 kabin;
+uniform mat4 matris; out vec2 vK; out vec3 vYer; flat out vec2 vG; flat out vec3 vGovde; flat out vec4 vKabin;
+void main() { vK = kose; vYer = yer; vG = gunes; vGovde = govde; vKabin = kabin; gl_Position = matris * vec4(yer, 1.0); }`;
+export const LEKE_FS = `${BASLIK}
+in vec2 vK; in vec3 vYer; flat in vec2 vG; flat in vec3 vGovde; flat in vec4 vKabin; out vec4 cikti;
+${ORTAK}
+float dik(vec2 p, vec2 y, float e) { vec2 k = smoothstep(y + e, y - e, abs(p)); return k.x * k.y; }
+void main() {
+  if (vGovde.x < 0.0) { // far: iki huni; vK.x: 0 arabada, 1 en uzakta
     float u = clamp(vK.x, 0.0, 1.0), w = 0.12 + 0.55 * u;
     float k = max(1.0 - abs(vK.y - 0.2) / w, 0.0) + max(1.0 - abs(vK.y + 0.2) / w, 0.0);
-    cikti = vec4(vec3(1.0, 0.92, 0.72) * k * smoothstep(0.0, 0.12, u) * pow(1.0 - u, 1.2) * 0.85, 0.0);
-  } else {
-    vec2 q = smoothstep(vec2(1.0), vec2(0.55), abs(vK));
-    cikti = vec4(0.0, 0.0, 0.0, 0.62 * q.x * q.y);
+    cikti = vec4(vec3(1.0, 0.92, 0.72) * k * smoothstep(0.0, 0.12, u) * pow(1.0 - u, 1.2) * 0.75, 0.0);
+    return;
   }
+  // vGovde: orta x, yarı boy, bel; vKabin: orta x, yarı boy, yarı en, tavan
+  float g = 0.0;
+  if (gece < 0.5) {
+    for (int i = 0; i < 5; i++) {
+      float h = mix(0.22, vGovde.z, float(i) / 4.0);
+      g = max(g, dik(vK + vG * h - vec2(vGovde.x, 0.0), vec2(vGovde.y, 0.87), 0.02 + 0.05 * h));
+      h = mix(vGovde.z, vKabin.w, float(i) / 4.0);
+      float u = float(i) / 4.0;
+      g = max(g, dik(vK + vG * h - vec2(vKabin.x, 0.0), vec2(vKabin.y + 0.55 * (1.0 - u) * (1.0 - u), mix(0.82, vKabin.z, u)), 0.02 + 0.05 * h));
+    }
+    g *= golgede(vYer, vec3(0.0, 0.0, 1.0));
+  }
+  float ao = dik(vK - vec2(vGovde.x, 0.0), vec2(vGovde.y - 0.05, 0.78), 0.34);
+  cikti = vec4(0.0, 0.0, 0.0, 1.0 - (1.0 - 0.52 * g) * (1.0 - 0.72 * ao));
 }`;

@@ -158,8 +158,15 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
 
 "Araba sür" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. Ok tuşları ya da W A S D ile sürülür,
 boşluk el freni, C bakışı değiştirir (arkadan, içeriden, yukarıdan), Esc indirir; telefonda ekranda gaz, fren ve direksiyon düğmeleri çıkar.
-Sürüşü, kamerayı ve çarpışmayı `docs/araba.js` yapar; çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır.
-Trafik kuralı yoktur, trafikte başka araba da yoktur. Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.
+H korna çalar. Sürüşü, kamerayı ve çarpışmayı `docs/araba.js` yapar; çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır.
+
+- **Araçlar:** ağları `docs/arabamodel.js` üretir, boya, cam ve ışıkları `docs/golgelendirici.js` çizer. Belli bir marka değildir, plakalar uydurmadır; boyaya vuran bina ve gökyüzü temsilîdir.
+  Yakındaki park etmiş arabalar da aynı modelle, uzaktakiler sade çizilir.
+- **Trafik:** `docs/trafik.js`. Yolların yeri ve eni ölçülmüş yollardan, tek yönler Overture'dan (`araclar/trafik.py`, `docs/veri/trafik.json`); Dr. Sami Yağız Caddesi'nin tek yönü elle verildi.
+  Araçların sayısı, yeri ve hızı temsilîdir, canlı trafik verisi değildir. Trafik ışığına uymazlar, kavşakta sırayla yol verirler.
+- **Ses:** `docs/ses.js` hepsini tarayıcıda üretir, kayıt kullanılmaz.
+
+Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.
 
 ## Meydanlar ve bulvarlar
 

@@ -591,46 +591,26 @@ function yolaOturt(yollar) {
   return sonuc;
 }
 /* ---- Araba sürme (docs/araba.js) ---- */
-// Noktaya en yakın yol parçası; ceza(özellikler): sayılacak fazladan uzaklık (m)
-function enYakinYol([lng, lat], katman, ceza, suzgec) {
+// Noktanın üstünde olduğu caddenin adı
+function yolAdi([lng, lat]) {
   const kx = 111320 * Math.cos((lat * Math.PI) / 180);
-  let sonuc = { uzak: Infinity };
-  for (const { geometry: g, properties: o } of harita.querySourceFeatures('osm', { sourceLayer: katman, filter: suzgec })) {
-    const ek = ceza(o);
+  let [en, ad] = [22, ''];
+  for (const { geometry: g, properties: o } of harita.querySourceFeatures('osm', { sourceLayer: 'transportation_name', filter: ['has', 'name'] })) {
     for (const hat of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) {
       for (let i = 1; i < hat.length; i++) {
         const [ax, ay] = [(hat[i - 1][0] - lng) * kx, (hat[i - 1][1] - lat) * 110950];
         const [dx, dy] = [(hat[i][0] - hat[i - 1][0]) * kx, (hat[i][1] - hat[i - 1][1]) * 110950];
-        const boy = dx * dx + dy * dy;
-        if (boy < 1) continue;
-        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / boy));
-        const uzak = Math.hypot(ax + t * dx, ay + t * dy) + ek;
-        if (uzak < sonuc.uzak) sonuc = { uzak, o, yon: (Math.atan2(dx, dy) * 180) / Math.PI, yer: [lng + (ax + t * dx) / kx, lat + (ay + t * dy) / 110950] };
+        const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+        const uzak = Math.hypot(ax + t * dx, ay + t * dy);
+        if (uzak < en) [en, ad] = [uzak, o['name:tr'] ?? o.name];
       }
     }
   }
-  return sonuc;
+  return ad;
 }
-// Arabanın başlayacağı yol. Uzaktan bakılırken caddeler yeğlenir; çift yönlüyse bakılan yöne gider
-function aracYolu(uzaktan) {
-  const { lng, lat } = harita.getCenter();
-  const bakis = harita.getBearing();
-  const { o, yon, yer } = enYakinYol([lng, lat], 'transportation',
-    ({ class: c, brunnel }) => (brunnel === 'tunnel' ? 1e4 : c === 'service' ? 40 : 0) + (uzaktan ? { minor: 500, service: 500, tertiary: 200 }[c] ?? 0 : 0),
-    ['in', ['get', 'class'], ['literal', ARACLI]]);
-  if (!yer) return { center: [lng, lat], bearing: bakis, tek: true };
-  const ters = o.oneway === -1 || (!o.oneway && Math.cos(((yon - bakis) * Math.PI) / 180) < 0);
-  return { center: yer, bearing: yon + (ters ? 180 : 0), tek: !!o.oneway };
-}
-function yolAdi(yer) {
-  const { uzak, o } = enYakinYol(yer, 'transportation_name', () => 0, ['has', 'name']);
-  return uzak < 22 ? o['name:tr'] ?? o.name : '';
-}
-let uzaktan = false;
 const araba = arabaKur({
-  harita, o: [34.6775, 37.9675], sinir: VERI_SINIRI, sehir: () => sehir, duyur, yolBul: () => aracYolu(uzaktan), yolAdi,
+  harita, o: [34.6775, 37.9675], sinir: VERI_SINIRI, sehir: () => sehir, duyur, yolAdi,
   async bekle() {
-    uzaktan = harita.getZoom() < 17;
     if (harita.getZoom() < 15) harita.jumpTo({ zoom: 16 }); // uzaktan bakarken yolların hepsi inmez
     await new Promise((r) => { setTimeout(r, 100); });
     await araziyiBekle();
