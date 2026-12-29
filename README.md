@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik dokuz yer var:
+Şimdilik on yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -73,9 +73,14 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 - **Atatürk Bulvarı, Shell'den Derbent mezarlığına:** Mondihome ve arkasındaki apartman, üniversitenin taş kaplı binası, Temapark AVM, altın hilalli göbek, Hayat Hastanesi,
   şehitlik burcu, dikey bahçeli mezarlık duvarı, Civil/Özden (Çetintürk), ebebek/Sporjinal ikizleri ve üç koyu kule. Temapark'ın eldeki uyduda yalnız temel çukuru göründüğü için
   tabanı o çukurdan, biçimi inşaat hâlindeki sokak görüntüsünden alındı; duvardaki reklam panoları ve park eden arabalar temsilîdir.
-- **Dr. Sami Yağız Caddesi, Derbent'ten yaklaşık 300 metre:** iki yakada on yedi bina ve caddenin Ekim 2025'teki tek yön düzeni (dar beton ayırıcı, yan yol, park şeridi). Ekim 2025 tarihli
+- **Dr. Sami Yağız Caddesi, Derbent'ten yaklaşık 300 metre:** iki yakada on altı bina, Ekim 2026'da yıkılmış görünen bir bina yerine tahta perdeli arsa ve caddenin Ekim 2025'teki tek yön düzeni (dar beton ayırıcı, yan yol, park şeridi). Ekim 2025 tarihli
   [havadan haber fotoğrafına](https://www.marmarisyenisayfa.com/haber/nigde-de-trafikte-yeni-donem-basliyor-556139.html) (İHA) gözle bakılarak yazıldı; fotoğraf projede yoktur. Taban ölçüleri uydudan, boylar fotoğrafın çekim noktası hesaplanarak ölçüldü.
   Uzaktaki gri bloklar, koyu camlı ve beyaz binanın cephe ayrıntısı, bütün arka cepheler, park eden arabalar tahmindir.
+  Süleyman Fethi köşesi [Kasım 2025 yakın fotoğrafından](https://www.aksiyon.com.tr/nigde-de-tek-yon-projesi-yeni-park-kurallari-ve-denetim-tedbirleri-221028), yıkılan bina [Ekim 2026 fotoğrafından](https://www.dmchaber.com/nigdede-otomobil-motosiklete-carpti-1-yarali-3).
+- **Dr. Sami Yağız Caddesi, gri bloklardan Dışarı Camii'nin ötesine:** iki yakada on altı bina, yol ayırıcısının üstündeki siyah kazık çit, duraklar ve cami bahçesinin duvarı.
+  Haber fotoğraflarına gözle bakılarak yazıldı, fotoğraflar projede yoktur: [kaldırım](https://www.dmchaber.com/nigdede-dr-sami-yagiz-caddesinde-kaldirim-duzenlemesi) (Edeler, camlı iş hanı, Madame Coco), [yangın](https://www.marmarisyenisayfa.com/haber/nigde-de-apartman-dairesindeki-ofiste-yangin-cikti-612992.html) (Pardole sırası),
+  [kanalizasyon](https://www.dmchaber.com/nigdede-kanalizasyon-arizasi-nedeniyle-park-yerine-giris-kapatildi) (Yeni Parti ve Beykoza sırası), [otobüs durağı](https://www.dmchaber.com/nigdede-otobus-duragi-calismalari-suruyor) (çit ve duraklar), [Haziran 2026 cadde fotoğrafı](https://www.dmchaber.com/nigdede-zincirleme-trafik-kazasi-1) (mavi ve D'Bella). Yer ve boylar uydudan.
+  FLO'dan Prenses'e üst katlar, mavi'nin ve on katlı komşusunun cephesi, tabelaların tam yeri ve bütün arka cepheler tahmindir. Kültür Merkezi, İŞKUR ve arada elle yazılmamış birkaç bina temsilî kalır.
 - **Dışarı Camii otoparkı:** temel inşaatı, [2 Kasım 2026 haberindeki](https://nigdeanadoluhaber.com.tr/nigdede-disari-cami-otoparki-insaati-hiz-kesmeden-yukseliyor) hâliyle; arazi düz çizildiği için çukur yerine yarım beton perdeler var.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.

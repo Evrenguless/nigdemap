@@ -403,6 +403,17 @@ export function esyaOrguleri() {
       }
       cubuk(A, [0, 0, -0.3], [0, 0, 1.6], 1.1, 0.7, BETON);
     }),
+    kur(({ yuz }) => { // yolu ayıran siyah kazık çit: 3 metrelik parça, kazıklar bir uzun bir kısa
+      const [SIYAH, TEPE] = [[40, 44, 50], [70, 76, 84]];
+      for (let i = 0; i < 15; i++) {
+        const [a, b, w, z] = [-1.5 + i * 0.2, -1.39 + i * 0.2, 0.035, i % 2 ? 1.02 : 1.16];
+        yuz([[a, -w, 0], [b, -w, 0], [b, -w, z], [a, -w, z]], SIYAH, DUZ);
+        yuz([[b, w, 0], [a, w, 0], [a, w, z], [b, w, z]], SIYAH, DUZ);
+        yuz([[b, -w, 0], [b, w, 0], [b, w, z], [b, -w, z]], SIYAH, DUZ);
+        yuz([[a, w, 0], [a, -w, 0], [a, -w, z], [a, w, z]], SIYAH, DUZ);
+        yuz([[a, -w, z], [b, -w, z], [b, w, z], [a, w, z]], TEPE, DUZ);
+      }
+    }),
   ];
 }
 
@@ -425,7 +436,7 @@ const rast = (x, y, k = 0) => { const s = Math.sin(x * 12.9898 + y * 78.233 + k 
 
 /** Karenin eşyaları türe göre sıralı: { yer: Float32Array, adet: [tür başına] } */
 export function esyaKur(e, kapi, zemin) {
-  const tur = Array.from({ length: 28 }, () => []);
+  const tur = Array.from({ length: 29 }, () => []);
   e = e.slice();
   for (let i = 0; i < kapi.length; i += 3) e.push(kapi[i], kapi[i + 1], kapi[i + 2], 8);
   for (let i = 0; i < e.length; i += 4) {

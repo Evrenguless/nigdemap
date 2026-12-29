@@ -28,9 +28,9 @@ from anit_modelle import VERI, metre, rakim
 from sehir_detay import KARE
 from veri_indir import sorgu
 
-LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF, SEHITLER, YUVARLAK, BAYRAK, CAM, KEMER, GRI_LAMBA, KAVIS, KAYA, CALI, HEYKEL, HILAL = range(28)  # KAPI'ları sehir_zemin.py yazar
+LAMBA, KISA_LAMBA, BANK, COP, ISIK, SEDAN, KASA, MINIBUS, KAPI, MASA, CUKUR, CIFT_LAMBA, SAKSI, GOLGELIK, BEYAZ, ANIT, MOTIF, SEHITLER, YUVARLAK, BAYRAK, CAM, KEMER, GRI_LAMBA, KAVIS, KAYA, CALI, HEYKEL, HILAL, CIT = range(29)  # KAPI'ları sehir_zemin.py yazar
 REFUJ_AGACI = 99
-MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER, "sedan": SEDAN, "kasa": KASA, "minibus": MINIBUS, "gri": GRI_LAMBA, "kavis": KAVIS, "kaya": KAYA, "cali": CALI, "heykel": HEYKEL, "hilal": HILAL}
+MEYDAN = {"bank": BANK, "lamba": KISA_LAMBA, "cop": COP, "saksi": SAKSI, "golgelik": GOLGELIK, "kameriye": GOLGELIK, "beyaz": BEYAZ, "anit": ANIT, "motif": MOTIF, "sehitler": SEHITLER, "yuvarlak": YUVARLAK, "bayrak": BAYRAK, "cam": CAM, "kemer": KEMER, "sedan": SEDAN, "kasa": KASA, "minibus": MINIBUS, "gri": GRI_LAMBA, "kavis": KAVIS, "kaya": KAYA, "cali": CALI, "heykel": HEYKEL, "hilal": HILAL, "cit": CIT}
 ANA = ("motorway", "trunk", "primary", "secondary", "tertiary")
 MAHALLE = ("residential", "living_street", "unclassified")
 KAT = 3.2
@@ -413,7 +413,7 @@ def main():
         f.write_text(json.dumps(v, separators=(",", ":")))
         k = kareler.get(f.stem, {"e": [], "t": [], "c": []})
         (klasor / f.name).write_text(json.dumps(k, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba", "Şehitler Anıtı", "yuvarlak bank", "bayrak", "çam", "kemerli lamba", "kavisli gri lamba", "refüj direği", "kaya", "renkli çalı", "ayakta heykel", "altın hilaller")
+    adlar = ("lamba", "kısa lamba", "bank", "çöp kutusu", "trafik ışığı", "sedan", "kasa", "minibüs", "kapı", "masa", "sıra ağaç", "çift lamba", "saksı", "gölgelik", "beyaz gölgelik", "anıt", "motifli lamba", "Şehitler Anıtı", "yuvarlak bank", "bayrak", "çam", "kemerli lamba", "kavisli gri lamba", "refüj direği", "kaya", "renkli çalı", "ayakta heykel", "altın hilaller", "kazık çit")
     print({adlar[k] if isinstance(k, int) else k: v for k, v in say.items()})
     print(f"sokak: {sum(f.stat().st_size for f in klasor.glob('*.json')) / 1e6:.1f} MB, en çok tabela", max((len(k["t"]), a) for a, k in kareler.items()))
 
