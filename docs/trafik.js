@@ -36,7 +36,7 @@ export class Trafik {
     const ad = k.no * 2 + yon + (zorla ? 0.5 : 0);
     if (this.serit.has(ad)) return this.serit.get(ad);
     const p = yon ? [...k.p].reverse() : k.p;
-    if (!zorla && p.some(([x, y]) => !this.engel.hazir(x, y))) return null; // çarpışma verisi daha inmedi
+    if (!zorla && p.some(([x, y]) => !this.engel.hazir(x, y))) { this.eksik = true; return null; } // çarpışma verisi daha inmedi
     let sonuc = null;
     const sag = k.tek ? (k.en > 6.5 ? (k.no % 2 ? 1 : -1) * k.en * 0.22 : 0) : Math.min(Math.max(k.en / 4, 0.9), 2.6);
     const kaylar = [sag, sag * 0.7, sag - 1.2, sag * 0.3, sag * 1.55, k.tek ? -sag : 0, ...(k.tek || zorla ? [-sag * 1.55] : [])];
@@ -66,9 +66,18 @@ export class Trafik {
 
   /** Arabanın başlayacağı yol: { x, y, yon, tek, k: yol, i: parçası }. Uzaktan bakılırken caddeler yeğlenir; çift yönlüyse bakılan yöne gider */
   enYakin(x, y, bakis, uzaktan, yaya = false) {
+    // Önce çevredeki 100 m'lik gözlere bak; en az 100 m içinde bulunan kesin en yakındır
+    const [gx, gy] = [Math.floor(x / 100), Math.floor(y / 100)];
+    const yakin = new Set();
+    if (!uzaktan) for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) for (const k of this.goz.get(`${gx + i},${gy + j}`) ?? []) yakin.add(k);
+    const s = this.enYakinda(yakin, x, y, bakis, uzaktan, yaya);
+    return s && s.uzak < 100 ? s : this.enYakinda(this.kenar, x, y, bakis, uzaktan, yaya);
+  }
+
+  enYakinda(kenarlar, x, y, bakis, uzaktan, yaya) {
     let en = Infinity;
     let sonuc;
-    for (const k of this.kenar) {
+    for (const k of kenarlar) {
       const { p, sinif, tek } = k;
       if (sinif === YAYA && !yaya) continue;
       const ceza = uzaktan ? [0, 0, 0, 200, 500][sinif] : 0;
@@ -79,7 +88,7 @@ export class Trafik {
         if (uzak >= en) continue;
         en = uzak;
         const yon = Math.atan2(dy, dx);
-        sonuc = { k, i, x: x + ax + t * dx, y: y + ay + t * dy, tek, yon: !tek && Math.cos(yon - bakis) < 0 ? yon + Math.PI : yon };
+        sonuc = { uzak, k, i, x: x + ax + t * dx, y: y + ay + t * dy, tek, yon: !tek && Math.cos(yon - bakis) < 0 ? yon + Math.PI : yon };
       }
     }
     return sonuc;
@@ -111,11 +120,29 @@ export class Trafik {
     return adaylar;
   }
 
+  // Buradan en az n yol daha gidilebiliyor mu (çıkmaza sapmamak için)
+  canli(y, n = 5) {
+    if (!n) return true;
+    this.canlilar ??= new Map();
+    const ad = (y.k.no * 2 + y.yon) * 8 + n;
+    const bilinen = this.canlilar.get(ad);
+    if (bilinen !== undefined) return bilinen;
+    const once = this.eksik;
+    this.eksik = false;
+    const c = this.adaylar(y).some(([s]) => this.canli(s, n - 1));
+    const eksik = this.eksik;
+    this.eksik ||= once;
+    if (eksik) return true; // ilerideki yolların verisi inmedi: karar verme, akılda da tutma
+    this.canlilar.set(ad, c);
+    return c;
+  }
+
   sonraki(y, plan) {
-    if (plan) return this.plandaki(plan, plan.i + 1);
+    if (plan) return plan.acik && plan.i + 1 >= plan.dizi.length ? undefined : this.plandaki(plan, plan.i + 1); // acik: sonunda durur
     let adaylar = this.adaylar(y);
     // Çıkmaza girmemeyi yeğler
-    const acik = adaylar.filter(([s]) => this.adaylar(s).length);
+    let acik;
+    for (let n = 5; n > 0 && !acik?.length; n--) acik = adaylar.filter(([s]) => this.canli(s, n));
     if (acik.length) adaylar = acik;
     let r = Math.random() * adaylar.reduce((t, [, w]) => t + w, 0);
     return adaylar.find(([, w]) => (r -= w) <= 0)?.[0];
@@ -130,7 +157,7 @@ export class Trafik {
     const k = gozdeki.find((q) => q.sinif !== YAYA && (s -= AGIRLIK[q.sinif]) <= 0);
     if (!k) return;
     const y = this.yol(k, k.tek ? 0 : Math.round(Math.random()));
-    if (!y || y.uzun < 8 || !this.adaylar(y).length) return;
+    if (!y || y.uzun < 8 || !this.canli(y)) return;
     const u = Math.random() * (y.uzun - 6);
     const [x, z, yon] = this.nokta(y, u);
     const uzak = Math.hypot(x - o.x, z - o.y);
@@ -161,8 +188,8 @@ export class Trafik {
       if (p < 0 || p > bak + 6) continue;
       const fark = Math.abs(aci(w.yon - v.yon));
       const yanal = Math.abs(q - (v.teker * p * p) / 6); // direksiyonun döndüğü yöne bak
-      const wl = w === o ? 2.2 : this.modeller[w.tur].boy / 2;
-      const ww = w === o ? 0.9 : this.modeller[w.tur].en / 2;
+      const { boy: wb, en: we } = this.modeller[w.tur ?? 0];
+      const [wl, ww] = [wb / 2, we / 2];
       const [boy, en2] = [Math.abs(Math.cos(fark)) * wl + Math.abs(Math.sin(fark)) * ww, Math.abs(Math.sin(fark)) * wl + Math.abs(Math.cos(fark)) * ww];
       let icerde = yanal < en2 + W + (w === o ? 0.25 : 0);
       if (fark > 2.4 && yanal > ww + W - 0.4) icerde = false; // karşı şerit
@@ -207,7 +234,7 @@ export class Trafik {
   }
 
   kucukAdim(dt, o, korna, m) {
-    this.liste = this.liste.filter((v) => !v.bitti && Math.hypot(v.x - m.x, v.y - m.y) < 330);
+    this.liste = this.liste.filter((v) => v.kalici || (!v.bitti && Math.hypot(v.x - m.x, v.y - m.y) < 330));
     for (let i = 0; i < (this.dolu ? 2 : 12) && this.liste.length < this.adet; i++) this.ekle(m);
     if (this.liste.length >= this.adet * 0.7) this.dolu = true;
     for (const v of this.liste) {
@@ -273,7 +300,7 @@ export class Trafik {
       v.donus = (v.donus + (v.hiz * dt) / 0.33) % (2 * Math.PI);
       const [c, s] = [Math.cos(v.yon) * 1.4, Math.sin(v.yon) * 1.4];
       const [on, ar] = [this.yukseklik(v.x + c, v.y + s), this.yukseklik(v.x - c, v.y - s)];
-      if (on === undefined || ar === undefined) { v.bitti = !v.binili; continue; } // oyuncunun bindiği dolmuş arazi inene dek yüksekliğini korur
+      if (on === undefined || ar === undefined) { v.bitti = !v.binili && !v.kalici; continue; } // oyuncunun bindiği dolmuş arazi inene dek yüksekliğini korur
       v.z = (on + ar) / 2 + 0.03;
       v.yolEgimi = (on - ar) / 2.8;
       v.salla = (v.salla ?? 0) + (Math.max(-0.02, Math.min(0.03, ivme * 0.0045)) - (v.salla ?? 0)) * (1 - Math.exp(-dt * 6));
@@ -328,7 +355,7 @@ export class Trafik {
     if (a.k === b.k && (!a.k.tek || yaya || a.i < b.i || (a.i === b.i && Math.hypot(a.x - a.k.p[a.i - 1][0], a.y - a.k.p[a.i - 1][1]) <= Math.hypot(b.x - a.k.p[a.i - 1][0], b.y - a.k.p[a.i - 1][1])))) {
       const ara = a.i <= b.i ? a.k.p.slice(a.i, b.i) : a.k.p.slice(b.i, a.i).reverse();
       const nokta = [[a.x, a.y], ...ara, [b.x, b.y]];
-      return { nokta, uzun: olc(nokta) };
+      return { nokta, uzun: olc(nokta), dizi: [{ k: a.k, yon: a.i < b.i || (a.i === b.i && Math.hypot(a.x - a.k.p[a.i - 1][0], a.y - a.k.p[a.i - 1][1]) <= Math.hypot(b.x - a.k.p[a.i - 1][0], b.y - a.k.p[a.i - 1][1])) ? 0 : 1 }] };
     }
     for (const uc of a.k.tek && !yaya ? [1] : [1, 0]) it(a.k.uc[uc], olc(parca(a, uc)), null);
     let en = null;
@@ -351,18 +378,20 @@ export class Trafik {
     }
     if (bitis === undefined) return null;
     const govde = [];
+    const dizi = [{ k: b.k, yon: bitis === b.k.uc[1] && b.k.uc[0] !== b.k.uc[1] ? 1 : 0 }];
     let u = bitis;
-    for (let e = once.get(u); e; e = once.get(u)) { govde.unshift(...(e[2] ? [...e[1].p].reverse() : e[1].p)); [u] = e; }
+    for (let e = once.get(u); e; e = once.get(u)) { dizi.unshift({ k: e[1], yon: e[2] }); govde.unshift(...(e[2] ? [...e[1].p].reverse() : e[1].p)); [u] = e; }
+    dizi.unshift({ k: a.k, yon: u === a.k.uc[1] && a.k.uc[0] !== a.k.uc[1] ? 0 : a.k.tek ? 0 : 1 });
     const nokta = [...parca(a, u === a.k.uc[1] && (a.k.uc[0] !== a.k.uc[1]) ? 1 : 0), ...govde, ...parca(b, bitis === b.k.uc[1] ? 1 : 0).reverse()].filter((q, i, t) => !i || Math.hypot(q[0] - t[i - 1][0], q[1] - t[i - 1][1]) > 0.05);
-    return { nokta, uzun: olc(nokta) };
+    return { nokta, uzun: olc(nokta), dizi };
   }
 
-  /** Oyuncunun değdiği araç */
-  degen(x, y, yon) {
+  /** Oyuncunun değdiği araç. boy, en: oyuncunun aracı */
+  degen(x, y, yon, boy = 4.4, en = 1.8) {
     for (const v of this.liste) {
-      if (Math.hypot(v.x - x, v.y - y) > 5.5) continue;
+      if (Math.hypot(v.x - x, v.y - y) > 3.3 + boy / 2) continue;
       const m = this.modeller[v.tur];
-      if (kutular(x, y, yon, 2.2, 0.9, v.x, v.y, v.yon, m.boy / 2, m.en / 2)) return v;
+      if (kutular(x, y, yon, boy / 2, en / 2, v.x, v.y, v.yon, m.boy / 2, m.en / 2)) return v;
     }
     return null;
   }

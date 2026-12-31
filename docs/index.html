@@ -37,8 +37,12 @@
 
 <div id="oyun">
   <canvas id="mini" width="336" height="336" role="img" aria-label="Küçük harita: yukarı, gittiğin yön"></canvas>
-  <div><p><b id="para">0 ₺</b><button id="saat" title="Üç saat ilerlet" aria-label="Oyundaki saat; basınca üç saat ilerler">11:00</button></p><p><span id="elma"></span></p><p id="gorev" role="status"></p></div>
+  <div><button id="defterac">Görevler</button><p><b id="para">0 ₺</b><button id="saat" title="Üç saat ilerlet" aria-label="Oyundaki saat; basınca üç saat ilerler">11:00</button></p><p><span id="elma"></span></p><p id="gorev" role="status"></p></div>
 </div>
+<div id="isbilgi" role="status" hidden></div>
+<div id="flas" aria-hidden="true"></div>
+<section id="konusma" aria-live="polite" hidden></section>
+<section id="defter" aria-label="Görev defteri" hidden></section>
 <div id="surus" hidden>
   <div class="direksiyon"><button data-tus="sol" aria-label="Sola dön">◀</button><button data-tus="sag" aria-label="Sağa dön">▶</button><button data-tus="korna" aria-label="Korna">Korna</button></div>
   <div class="gosterge"><p><b id="hiz">0</b> km/sa<span id="cadde"></span></p><button id="bakis">Bakış: Arkadan</button><button id="sesli">Ses açık</button><button id="in">Arabadan in</button><button id="cik"><span>Oyundan </span>çık</button></div>

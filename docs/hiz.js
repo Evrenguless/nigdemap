@@ -23,7 +23,7 @@ export function araziSeyrelt(harita) {
 }
 
 const YERI = 'nigde-goruntu';
-export const KIPLER = [['oto', 'Görüntü: otomatik'], ['akici', 'Görüntü: akıcı'], ['net', 'Görüntü: net']];
+export const KIPLER = [['oto', 'Otomatik'], ['akici', 'Akıcı'], ['net', 'Net']];
 
 /** Oyunda çözünürlüğü kare süresine göre ayarlar. olay(basamak): 0 en net; yayalar ve uzaklık da buna uyar */
 export class Hiz {
@@ -37,10 +37,8 @@ export class Hiz {
     this.sonOto = dokunmatik ? 1 : 0;
   }
 
-  yaz() { return KIPLER.find(([ad]) => ad === this.kip)[1]; }
-
-  degistir() {
-    this.kip = KIPLER[(KIPLER.findIndex(([ad]) => ad === this.kip) + 1) % KIPLER.length][0];
+  sec(kip) {
+    this.kip = kip;
     try { localStorage.setItem(YERI, this.kip); } catch { /* gizli sekme */ }
     this.basla();
   }

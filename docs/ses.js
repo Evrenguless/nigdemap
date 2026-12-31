@@ -120,6 +120,28 @@ export function sesKur() {
         o.stop(t + 0.45);
       });
     },
+    // Kısa ezgi: [frekans, başlangıç (sn)]
+    ezgi(notalar, tur = 'triangle', sure = 0.35, guc = 0.3) {
+      if (!s || !acik) return;
+      for (const [f, gec] of notalar) {
+        const t = s.c.currentTime + gec;
+        const o = s.c.createOscillator();
+        const z = s.kazanc(s.ana);
+        o.type = tur;
+        o.frequency.value = f;
+        z.gain.setValueAtTime(0.0001, t);
+        z.gain.linearRampToValueAtTime(guc, t + 0.015);
+        z.gain.exponentialRampToValueAtTime(0.001, t + sure);
+        o.connect(z);
+        o.start(t);
+        o.stop(t + sure + 0.05);
+      }
+    },
+    zafer() { this.ezgi([[523, 0], [659, 0.13], [784, 0.26], [1047, 0.4], [784, 0.4], [659, 0.4]], 'triangle', 0.6); },
+    olmadi() { this.ezgi([[392, 0], [349, 0.2], [262, 0.42]], 'triangle', 0.5, 0.25); },
+    kirik() { vurus(0.18, 5200, 0.8); this.ezgi([[2300, 0], [3100, 0.04], [1900, 0.09]], 'square', 0.09, 0.05); },
+    deklansor() { vurus(0.04, 4200, 0.8); setTimeout(() => vurus(0.05, 2800, 0.6), 70); },
+    patla() { vurus(1.1, 260, 1.5); setTimeout(() => vurus(0.7, 3600, 0.25), 60); },
     /** guc: 0-1 (uzaktaki araç daha kısık), ton: araca göre */
     korna(guc = 1, ton = 1, sure = 0.35) {
       if (!s || !acik) return;

@@ -78,12 +78,13 @@ export class Engeller {
   }
 
   // Araba bu duruşta bir şeye değiyor mu
-  degiyor(x, y, yon) {
+  degiyor(x, y, yon, boy = BOY, en = EN) {
     const [c, s] = [Math.cos(yon), Math.sin(yon)];
-    const [L, W] = [BOY / 2, EN / 2];
+    const [L, W] = [boy / 2, en / 2];
+    const pay = Math.hypot(L, W) + 0.7;
     const nokta = [[L, -W], [L, 0], [L, W], [0, W], [-L, W], [-L, 0], [-L, -W], [0, -W]].map(([p, q]) => [x + c * p - s * q, y + s * p + c * q]);
     const bakilan = new Set();
-    for (let i = Math.floor((x - 3) / 16); i <= Math.floor((x + 3) / 16); i++) for (let j = Math.floor((y - 3) / 16); j <= Math.floor((y + 3) / 16); j++) {
+    for (let i = Math.floor((x - pay) / 16); i <= Math.floor((x + pay) / 16); i++) for (let j = Math.floor((y - pay) / 16); j <= Math.floor((y + pay) / 16); j++) {
       for (const e of this.goz.get(`${i},${j}`) ?? []) {
         if (bakilan.has(e)) continue;
         bakilan.add(e);

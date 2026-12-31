@@ -7,6 +7,7 @@ import {
 import { BOYUT, KARE } from './orgu.js';
 import { ESYA_ALAN, esyaOrguleri } from './sokak.js';
 import { BOLUM_ALAN } from './bolum.js';
+import { esyaModeli } from './esya3d.js';
 import { insanModeli, INSAN_ALAN } from './insan.js';
 import { dikmeAgi } from './isik.js';
 import { arabaModelleri, DIREKSIYON, MODEL_ALAN } from './arabamodel.js';
@@ -976,6 +977,32 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
     gl.disable(gl.BLEND);
   }
 
+  /* ---- Oyunun eşyaları (docs/esya3d.js): [{ model, x, y, z, yon, olcek: [x, y, z] }] ---- */
+  function oyunEsyaCiz(gl, esyalar) {
+    G.oyunEsya ??= new Map();
+    const p = G.isaret;
+    kur(gl, p);
+    gl.uniformMatrix4fv(p.matris, false, new Float32Array(kare.matris(dogrusal(kare.goz[1]))));
+    gl.uniform1f(p.isikli, 0);
+    for (const e of esyalar) {
+      let m = G.oyunEsya.get(e.model);
+      if (!m) {
+        const v = esyaModeli(e.model);
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        tampon(gl, gl.ARRAY_BUFFER, v);
+        for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); }
+        G.oyunEsya.set(e.model, (m = { vao, n: v.length / 9 }));
+      }
+      const z = e.z ?? yukseklik(e.x, e.y);
+      if (z === undefined) continue;
+      gl.uniform4f(p.konum, e.x, e.y, z + (e.ust ?? 0), e.yon ?? 0);
+      gl.uniform3f(p.olcek, ...(e.olcek ?? [1, 1, 1]));
+      gl.bindVertexArray(m.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, m.n);
+    }
+  }
+
   /* ---- Işık direkleri ve durak levhaları (docs/isik.js) ---- */
   let isiklar;
   let duraklar = [];
@@ -1139,12 +1166,14 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
       if (isiklar && kare.metre < SINIRLAR.esya * 1.6) dikmeCiz(gl);
       if (araba) { arabaCiz(gl); if (araba.insanlar?.length) insanCiz(gl, araba.insanlar); }
       kur(gl, G.agac);
+      gl.uniform3f(G.agac.bakan, ...kare.goz);
       for (const k of gorunen) {
         gl.uniformMatrix4fv(G.agac.matris, false, k.r);
         const sinirU = kare.metre < 900 ? SINIRLAR.agac + kare.metre : 0;
         if (sinirU) agacCiz(gl, k, true, gorunenler(k.r, sinirU));
         agacCiz(gl, k, false, gorunenler(k.r, Infinity, sinirU));
       }
+      if (araba?.esyalar?.length) oyunEsyaCiz(gl, araba.esyalar);
       if (araba?.isaretler?.length) isaretCiz(gl, araba.isaretler);
       gl.bindVertexArray(null);
       gl.activeTexture(gl.TEXTURE0);

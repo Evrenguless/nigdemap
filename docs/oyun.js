@@ -1,4 +1,4 @@
-// Oyun kısmı: taksi işi, para, saklı elmalar ve mini harita. Yerler docs/veri/oyun.json (araclar/oyun.py). İlerleme yalnızca bu tarayıcıda saklanır.
+// Oyun kısmı: taksi çağrıları, para, saklı elmalar, rota ve mini harita. Hikâye görevleri docs/gorev.js. Yerler docs/veri/oyun.json (araclar/oyun.py). İlerleme yalnızca bu tarayıcıda saklanır.
 const YERI = 'nigde-oyun';
 const [ACILIS, KM, HIZLI] = [35, 30, 0.35]; // ₺; süresinde varınca ücretin bu kadarı bahşiş
 const ALMA = 9; // m: yolcu bu uzaklıktan biner ve iner
@@ -12,7 +12,11 @@ export class Oyun {
     this.$ = (id) => document.getElementById(id);
     let k = {};
     try { k = JSON.parse(localStorage.getItem(YERI)) ?? {}; } catch { /* gizli sekme ya da bozuk kayıt */ }
-    this.kayit = { para: Number(k.para) || 0, is: Number(k.is) || 0, elma: Array.isArray(k.elma) ? k.elma.filter(Number.isInteger) : [] };
+    const nesne = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    this.kayit = {
+      para: Number(k.para) || 0, is: Number(k.is) || 0, elma: Array.isArray(k.elma) ? k.elma.filter(Number.isInteger) : [],
+      xp: Number(k.xp) || 0, biten: nesne(k.biten), rekor: nesne(k.rekor), araclar: Array.isArray(k.araclar) && k.araclar.includes(0) ? k.araclar.filter((t) => t >= 0 && t < 4) : [0], arac: Number(k.arac) || 0, renk: k.renk >= 0 && k.renk < 6 ? k.renk : 0, taksi: Boolean(k.taksi),
+    };
   }
 
   async yukle() {
@@ -37,6 +41,13 @@ export class Oyun {
     this.$('elma').textContent = `Elma ${this.kayit.elma.length}/${this.elma?.length ?? 51}`;
   }
 
+  /** Her şeyi baştan */
+  sifirla() {
+    Object.assign(this.kayit, { para: 0, is: 0, elma: [], xp: 0, biten: {}, rekor: {}, araclar: [0], arac: 0, renk: 0, taksi: false });
+    this.kaydet();
+    this.yaz();
+  }
+
   /** Cebinden öder; döner: ödenebilen tutar */
   ode(tutar) {
     const n = Math.min(tutar, this.kayit.para);
@@ -50,7 +61,7 @@ export class Oyun {
   birak() {
     if (this.is?.kisi) this.yayalar.liste = this.yayalar.liste.filter((p) => p !== this.is.kisi);
     this.is = null;
-    this.rota = null;
+    this.rota = this.gosterilen = this.anlik = null;
     this.$('gorev').textContent = '';
   }
 
@@ -87,7 +98,7 @@ export class Oyun {
   }
 
   /** dt; m: oyuncu { x, y, yon }; ana: araba; yuruyor; bilgi: dolmuş ya da durak yazısı. Döner: çizilecek işaretler */
-  adim(dt, m, ana, yuruyor, bilgi = '') {
+  adim(dt, m, ana, yuruyor, bilgi = '', gorevde = false) {
     if (!this.yer) return this.isaretler;
     // Elmalar
     const alinan = this.kayit.elma;
@@ -104,7 +115,7 @@ export class Oyun {
     // Taksi işi
     if (!this.is) {
       this.ara -= dt;
-      if (this.ara <= 0 && !yuruyor) this.yolcuCikar(m);
+      if (this.ara <= 0 && !yuruyor && !gorevde && this.kayit.taksi) this.yolcuCikar(m);
     } else {
       const { is } = this;
       const [hx, hy] = is.asama === 'al' ? [is.x, is.y] : [is.hedef.x, is.hedef.y];
@@ -117,17 +128,60 @@ export class Oyun {
       } else is.bekle = 0;
       if (this.is && is.asama === 'al' && Math.hypot(is.x - m.x, is.y - m.y) > 1100) { this.birak(); this.ara = 5; this.duyur('Yolcu başka taksiye bindi.'); }
       if (this.is) {
-        this.rotaZamani -= dt;
-        if (this.rotaZamani <= 0) { this.rotaZamani = 2.5; const h = is.asama === 'al' ? is : is.hedef; this.rota = this.ag.rota([m.x, m.y], [h.x, h.y], yuruyor) ?? this.rota; }
+        const h = is.asama === 'al' ? is : is.hedef;
+        this.yolCiz(dt, m, { x: h.x, y: h.y, renk: is.asama === 'al' ? '#e2a21c' : '#2f9e55' }, yuruyor);
         const kalan = uzaklikYaz(this.rota?.uzun ?? uzak);
         const yazi = uzak < ALMA && !yuruyor && Math.abs(ana.hiz) >= 1 ? (is.asama === 'al' ? 'Yolcu burada, dur' : 'Geldin, dur') : is.asama === 'al' ? `Yolcuya ${kalan}` : `${is.hedef.ad}, ${kalan}, ${is.sure > 0 ? saat(is.sure) : 'geç kaldın'}`;
         if (!bilgi) this.gorevYaz(yazi);
       }
     }
     if (bilgi || !this.is) this.gorevYaz(bilgi);
+    return this.isaretler;
+  }
+
+  /** Görevlerden sonra: hedef { x, y, renk } ya da null */
+  bitir(dt, m, ana, yuruyor, hedef) {
+    if (!this.is) { if (hedef) this.yolCiz(dt, m, hedef, yuruyor && !hedef.arabayla); else { this.rota = null; this.gosterilen = null; } }
     this.cizim -= dt;
     if (this.cizim <= 0) { this.cizim = this.dokunmatik ? 0.2 : 0.1; this.haritaCiz(m, ana, yuruyor); }
-    return this.isaretler;
+  }
+
+  // Hedefe rota: 2,5 saniyede bir ya da hedef yer değiştirince. Uzaktaki takip aracında da yeterince sık
+  yolCiz(dt, m, hedef, yuruyor) {
+    const g = this.gosterilen;
+    if (!g || Math.hypot(g.x - hedef.x, g.y - hedef.y) > 25) this.rotaZamani = Math.min(this.rotaZamani ?? 0, g ? 0.4 : 0);
+    this.gosterilen = { ...hedef, x: g && this.rotaZamani > 0 ? g.x : hedef.x, y: g && this.rotaZamani > 0 ? g.y : hedef.y };
+    this.anlik = hedef;
+    this.rotaZamani -= dt;
+    if (this.rotaZamani > 0) return;
+    this.rotaZamani = 2.5;
+    this.gosterilen = { ...hedef };
+    this.rota = this.ag.rota([m.x, m.y], [hedef.x, hedef.y], yuruyor) ?? this.rota;
+  }
+
+  /** Rotada m'den [metre, ...] kadar ilerideki noktalar: [[x, y, yön], ...]; hedefi geçenler verilmez */
+  onundeki(m, metreler) {
+    const h = this.anlik;
+    if (!h) return [];
+    const p = this.rota?.nokta ?? [[m.x, m.y], [h.x, h.y]];
+    let [en, i0, t0] = [Infinity, 1, 0];
+    for (let i = 1; i < p.length; i++) {
+      const [ax, ay, dx, dy] = [p[i - 1][0] - m.x, p[i - 1][1] - m.y, p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]];
+      const t = Math.min(1, Math.max(0, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      const u = Math.hypot(ax + t * dx, ay + t * dy);
+      if (u < en) [en, i0, t0] = [u, i, t];
+    }
+    // Yolun sonundan hedefe kadar olan parça düz gidilir
+    const yol = [[p[i0 - 1][0] + (p[i0][0] - p[i0 - 1][0]) * t0, p[i0 - 1][1] + (p[i0][1] - p[i0 - 1][1]) * t0], ...p.slice(i0), [h.x, h.y]];
+    const cikti = [];
+    let gidilen = 0;
+    for (let i = 1, n = 0; i < yol.length && n < metreler.length; i++) {
+      const [dx, dy] = [yol[i][0] - yol[i - 1][0], yol[i][1] - yol[i - 1][1]];
+      const l = Math.hypot(dx, dy);
+      for (; n < metreler.length && metreler[n] <= gidilen + l && l > 0; n++) { const t = (metreler[n] - gidilen) / l; cikti.push([yol[i - 1][0] + dx * t, yol[i - 1][1] + dy * t, Math.atan2(dy, dx)]); }
+      gidilen += l;
+    }
+    return cikti;
   }
 
   gorevYaz(yazi) { if (this.$('gorev').textContent !== yazi) this.$('gorev').textContent = yazi; }
@@ -143,7 +197,7 @@ export class Oyun {
 
   indir(ana) {
     const { is } = this;
-    const ucret = Math.round((ACILIS + (is.uzun / 1000) * KM) / 5) * 5;
+    const ucret = Math.round(((ACILIS + (is.uzun / 1000) * KM) * (this.carpan ?? 1)) / 5) * 5;
     const bahsis = is.sure > 0 ? Math.round((ucret * HIZLI) / 5) * 5 : 0;
     this.kayit.para += ucret + bahsis;
     this.kayit.is++;
@@ -193,10 +247,11 @@ export class Oyun {
       g.lineWidth = en;
       g.stroke();
     }
-    if (this.is && this.rota) {
+    const hedef = this.gosterilen && this.anlik;
+    if (hedef && this.rota) {
       g.beginPath();
       cizgi(this.rota.nokta);
-      g.strokeStyle = this.is.asama === 'al' ? '#e2a21c' : '#2f9e55';
+      g.strokeStyle = hedef.renk;
       g.lineWidth = 5 / Math.max(olcek, 0.5);
       g.stroke();
     }
@@ -234,7 +289,17 @@ export class Oyun {
       g.restore();
     }
     for (const e of this.isaretler) if (e.tur === 'elma') nokta(yer(e.x, e.y), 5, '#cf2a26');
-    if (this.is) nokta(yer(...(this.is.asama === 'al' ? [this.is.x, this.is.y] : [this.is.hedef.x, this.is.hedef.y]), true), 9, this.is.asama === 'al' ? '#e2a21c' : '#2f9e55');
+    // Görev verenler: sarı ünlem
+    for (const [vx, vy] of this.verenler ?? []) {
+      if (Math.abs(vx - m.x) > S || Math.abs(vy - m.y) > S) continue;
+      const [p, q] = yer(vx, vy);
+      nokta([p, q], 10, '#e2a21c');
+      g.fillStyle = '#241a08';
+      g.font = 'bold 15px sans-serif';
+      g.textAlign = 'center';
+      g.fillText('!', p, q + 5);
+    }
+    if (hedef) nokta(yer(hedef.x, hedef.y, true), 9, hedef.renk);
     if (yuruyor) nokta(yer(ana.x, ana.y, true), 7, '#1f4fa3');
     const [p, q] = yer(m.x, m.y);
     g.beginPath();

@@ -181,6 +181,14 @@ Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve par
   Para ve bulunan elmalar yalnızca o tarayıcıda saklanır. `trafik.json` yenilenince sırayla `isik.py` ve `oyun.py` de yeniden çalıştırılır.
 - **Ses:** `docs/ses.js` hepsini tarayıcıda üretir, kayıt kullanılmaz.
 
+### Görevler, garaj ve hız ayarı
+
+- **Görevler:** haritadaki ünlemlere git ya da G ile (telefonda "Görevler" düğmesi) defteri aç. Birbirini açan 11 görev var: yolcu ve ekmek taşıma, tarihi yapıları fotoğraflama, kırılacak yük, elma toplama, kovalamaca, dolmuş sürme, gece yarışı, gizli takip, ilaç yetiştirme ve meydanda şenlik.
+  Metinler ve yerler `docs/gorevler.js`, işleyiş `docs/gorev.js`, pencereler `docs/oyunekran.js` içinde. Kişiler, tezgâhlar, konuşmalar ve yarış uydurmadır; gidilen kurumlar ve tarihi yapılar gerçektir.
+- **Garaj:** kazanılan parayla araba ve boya alınır; her arabanın hızı, tutuşu ve taşıma özelliği başkadır. Telefonla gelen taksi işleri defterden açılıp kapanır.
+- **Eşyalar:** tezgâhlar, yükler, yarış kapıları, yoldaki oklar, sahne ve havai fişekler `docs/esya3d.js` ile üretilir.
+- **Akıcılık:** `docs/bolum.js` kareleri 125 metrelik parçalara böler, görünmeyenler çizilmez. `docs/hiz.js` cihaz yavaşlarsa çözünürlüğü kendiliğinden düşürür; Defter, Ayarlar, Görüntü bölümünden elle de seçilir.
+
 Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.
 
 ## Meydanlar ve bulvarlar

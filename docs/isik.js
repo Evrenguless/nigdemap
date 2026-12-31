@@ -36,7 +36,7 @@ export class Isiklar {
 }
 
 // Köşe: yer (3), yön (3), renk (3). Kırmızısı 5'ten büyük renkler kendiliğinden parlar (docs/golgelendirici.js ISARET_FS)
-class Dikme {
+export class Dikme {
   constructor() { this.v = []; }
 
   // (x, y, z) noktasında, +p ekseni `yon`a bakan yerel çerçeve

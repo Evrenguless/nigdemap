@@ -379,7 +379,7 @@ vec3 bicim(float s) {
   return vec3(mat2(cos(a), sin(a), -sin(a), cos(a)) * yer.xy * en, yer.z);
 }`;
 export const AGAC_VS = `${BASLIK}${AGAC_YER}
-uniform mat4 matris;
+uniform mat4 matris; uniform vec3 bakan;
 out vec3 vRenk; out vec3 vYon; out vec3 vYer; out vec3 vIc; out float vW;
 void main() {
   float s = tohumu();
@@ -391,6 +391,7 @@ void main() {
   vIc = d * boyu() + s * 40.0;
   gl_Position = matris * vec4(vYer, 1.0);
   vW = gl_Position.w;
+  if (distance(bakan, agac.xyz + vec3(0.0, 0.0, boyu() * 0.6)) < boyu() * 0.45) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // kamera tacın içinde
 }`;
 export const AGAC_FS = `${BASLIK}
 in vec3 vRenk; in vec3 vYon; in vec3 vYer; in vec3 vIc; in float vW;
@@ -986,6 +987,7 @@ void main() {
     float omuz = A * 0.9 * sin(f), dirsek = 0.16 + A * 0.5 + 1.15 * kosu + A * 0.3 * sin(f);
     if (poz > 0.5 && poz < 1.5 && sag > 0.5) { omuz = 2.75 + 0.1 * sin(z * 7.0); dirsek = 0.35 + 0.4 * sin(z * 7.0); }
     else if (poz > 1.5 && poz < 2.5 && sag > 0.5) { omuz = 0.55; dirsek = 1.55; }
+    else if (poz > 3.5) { omuz = 0.62 + A * 0.05 * sin(f); dirsek = 0.98; } // önünde yük taşır
     else if (poz > 2.5) { float k = max(sin(z * 0.7 + sag * 2.5), 0.0); omuz += k * 0.35; dirsek += k * (1.1 + 0.25 * sin(z * 5.0)); }
     don(p, n, vec2(0.0, 1.11), dirsek * (1.0 - smoothstep(1.06, 1.16, yer.z)));
     don(p, n, vec2(0.0, 1.41), omuz * (1.0 - smoothstep(1.36, 1.45, yer.z) * 0.6));
