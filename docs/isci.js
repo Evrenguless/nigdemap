@@ -1,5 +1,6 @@
 // Arka plan işçisi: karenin dosyalarını indirir, ağlarını kurar ve resmini böler. Ana sayfa takılmaz.
-import { kareyiKur } from './orgu.js';
+import { BOYUT, kareyiKur } from './orgu.js';
+import { agBolumle, agacBolumle } from './bolum.js';
 
 const PAY = 4; // m; araclar/sehir_zemin.py ile aynı
 const EN = 1000 + 2 * PAY;
@@ -25,6 +26,9 @@ onmessage = async ({ data: { ad, istek } }) => {
     ]);
     veri.sokak = sokak;
     const cikti = kareyiKur(...ad.split('_').map(Number), veri, a, c, istek);
+    const [i, j] = ad.split('_').map(Number);
+    for (const [k, adim] of [[cikti.ana, BOYUT], [cikti.ince, BOYUT], [cikti.cizgi, 36]]) if (k) agBolumle(Object.assign(k, { i, j }), adim);
+    if (cikti.agac) { const { agac, bolum } = agacBolumle(cikti.agac); Object.assign(cikti, { agac, agacBolum: bolum }); }
     if (resim) {
       const kes = (x, y, n) => createImageBitmap(resim, x, y, n, n, SECENEK);
       cikti.yuzey = await Promise.all([kes(0, 0, EN), kes(0, 2 * EN, EN / 2), kes(0, EN, EN), kes(EN / 2, 2 * EN, EN / 2)]);

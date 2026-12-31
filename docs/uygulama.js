@@ -2,6 +2,7 @@ import { arabaKur } from './araba.js';
 import * as maplibregl from './lib/maplibre-gl.mjs';
 import { sehirKatmanlari } from './sehir.js';
 import { Isiklar } from './isik.js';
+import { araziSeyrelt } from './hiz.js';
 import { MAPTILER_ANAHTARI } from './ayar.js';
 
 const $ = (id) => document.getElementById(id);
@@ -253,6 +254,7 @@ const harita = new maplibregl.Map({
   pixelRatio: Math.min(devicePixelRatio, matchMedia('(pointer: coarse)').matches ? 1.75 : 2),
 });
 window.harita = harita;
+araziSeyrelt(harita);
 harita.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
 harita.addControl(new maplibregl.GeolocateControl({ trackUserLocation: true }), 'top-right');
 harita.addControl(new maplibregl.ScaleControl(), 'bottom-right');

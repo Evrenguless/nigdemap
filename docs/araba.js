@@ -7,6 +7,7 @@ import { OYUNCU } from './insan.js';
 import { Oyun } from './oyun.js';
 import { Isiklar, RENK } from './isik.js';
 import { Dolmuslar, UCRET } from './dolmus.js';
+import { Hiz, katmanGizle } from './hiz.js';
 
 const DINGIL = 2.7; // m
 const EN_HIZLI = 25; // m/sn (90 km/sa)
@@ -47,6 +48,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   let kisi; // arabadan inildiyse oyuncunun kendisi
   const dokunmatik = matchMedia('(pointer: coarse)').matches;
   const ses = sesKur();
+  const hiz = new Hiz(harita, dokunmatik);
   const sesliydi = (() => { try { return localStorage.getItem('nigde-araba-ses') !== '0'; } catch { return true; } })();
   let onceki = 0;
   let adZamani = 0;
@@ -271,6 +273,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   function adim(t) {
     if (!durum.suruyor || !a) return;
     const dt = Math.min(Math.max((t - onceki) / 1000, 0), 0.25);
+    hiz.kare(t - onceki);
     onceki = t;
     const ben = kisi ?? a;
     engel.iste(ben.x, ben.y, 270);
@@ -371,6 +374,8 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     oyun.basla();
     [saat, saatHedef] = [geceMi() ? 21 : 11, 0];
     harita.setMaxZoom(24);
+    katmanGizle(harita, true, dokunmatik);
+    hiz.basla();
     onceki = performance.now();
     requestAnimationFrame(adim);
     duyur(dokunmatik ? 'Sağdaki düğmeler gaz ve fren, soldakiler direksiyon. Parmağını sürükleyerek etrafa bak.' : 'W A S D ya da ok tuşlarıyla sür. E: in ve bin, Boşluk: el freni, C: bakış, H: korna, Esc: çık.');
@@ -389,6 +394,8 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     sehir()?.araba(null);
     if (isiklar) sehir()?.dikmeler(isiklar);
     gunes(null);
+    katmanGizle(harita, false, dokunmatik);
+    hiz.bitir();
     const ben = kisi ?? a;
     const merkez = ben && [o[0] + ben.x / kx, o[1] + ben.y / ky];
     a = kisi = undefined;
