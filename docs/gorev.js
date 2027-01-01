@@ -1,5 +1,5 @@
 // Görev motoru: görev verenler, adımlar, süre ve yük, sonuç. Hikâye docs/gorevler.js; ekrandaki kutular docs/oyunekran.js.
-import { ARACLAR, BOYA_PARA, DOLMUS_ARAC, GOREVLER, KISILER, RENKLER, SEVIYELER } from './gorevler.js';
+import { ARACLAR, BOYA_PARA, GELISTIRME_PARA, TAMIR_PARA, DOLMUS_ARAC, GOREVLER, KISILER, RENKLER, SEVIYELER } from './gorevler.js';
 import { aci, yuruyusAdimi } from './yaya.js';
 
 const uz = (a, x, y) => Math.hypot(a[0] - x, a[1] - y);
@@ -97,6 +97,7 @@ export class Gorevler {
     const k = this.kayit;
     k.para += para;
     if (ilk) k.xp += g.xp;
+    this.say?.('gorev', 1);
     k.biten[g.id] = Math.max(k.biten[g.id] ?? 0, yildiz);
     if (a.gecen && (!k.rekor[g.id] || a.gecen < k.rekor[g.id])) k.rekor[g.id] = Math.round(a.gecen * 10) / 10;
     this.temizle();
@@ -166,7 +167,7 @@ export class Gorevler {
         const bitti = this[`${a.s.tur}Adim`](a.s, a.d, dt, m, ana, kisi, a);
         if (this.aktif !== a) return undefined; // kaybedildi
         if (a.kir && a.yuk && !kisi) { // sert viraj ve fren
-          const yanal = Math.abs((ana.hiz * ana.hiz * Math.tan(ana.teker)) / this.arac.dingil);
+          const yanal = Math.abs(ana.yanal ?? (ana.hiz * ana.hiz * Math.tan(ana.teker)) / this.arac.dingil); // fizikten gelen yanal ivme
           if (yanal > 6.5) this.hasar((yanal - 6.5) * dt * 3.2);
           if (this.aktif !== a) return undefined;
         }
@@ -204,7 +205,7 @@ export class Gorevler {
       if ((kisi ? uzak < 3.2 : uzak < 10 && Math.abs(ana.hiz) < 1) && !kisi?.dolmus) yakinda = { v, g };
       if (this.reddedilen === v.id && uzak > 24) this.reddedilen = null;
     }
-    if (this.konusuyor || aktif) return;
+    if (this.konusuyor || aktif || (this.ekran.acik && !this.teklifte)) return;
     if (yakinda && !this.oyun.is && this.reddedilen !== yakinda.v.id) {
       if (this.teklifte === yakinda.g.id) return;
       const { v, g } = yakinda;
@@ -417,7 +418,7 @@ export class Gorevler {
     d.kapi = d.kapi.filter((k) => Math.hypot(k.x - son.x, k.y - son.y) > 60);
     d.kapi.push({ x: son.x, y: son.y, yon: Math.atan2(q[1] - p[1], q[0] - p[0]), bitis: true });
     for (const k of d.kapi) { const y = this.ag.enYakin(k.x, k.y, k.yon, false); Object.assign(k, { en: Math.max(6, y.k.en + 0.8) }); }
-    Object.assign(d, { no: 0, gecen: 0, uzun, sureler: [uzun / 10.5, uzun / 8.5, uzun / 6].map((v) => Math.round(v)) });
+    Object.assign(d, { no: 0, gecen: 0, uzun, sureler: [uzun / 12.5, uzun / 10, uzun / 7].map((v) => Math.round(v)) });
   }
 
   kapilarAdim(s, d, dt, m, ana, kisi, a) {
@@ -520,6 +521,34 @@ export class Gorevler {
     this.dis.arac(tur, RENKLER[k.renk][1]);
     this.oyun.kaydet();
     this.oyun.yaz();
+    return undefined;
+  }
+
+  /** Arabanın geliştirme basamakları */
+  gelisme(tur = this.kayit.arac) { return this.gecici ? {} : this.kayit.gel[tur] ?? {}; }
+
+  gelistir(ad) {
+    const k = this.kayit;
+    if (this.aktif) return 'Görev sürerken atölye kapalı.';
+    const g = (k.gel[k.arac] ??= {});
+    const fiyat = GELISTIRME_PARA[g[ad] ?? 0];
+    if (!fiyat) return undefined;
+    if (k.para < fiyat) return `${(fiyat - k.para).toLocaleString('tr-TR')} ₺ daha lazım.`;
+    k.para -= fiyat;
+    g[ad] = (g[ad] ?? 0) + 1;
+    this.ses.zafer?.();
+    this.dis.arac(k.arac, RENKLER[k.renk][1]);
+    this.oyun.kaydet();
+    this.oyun.yaz();
+    return undefined;
+  }
+
+  tamirParasi() { return Math.ceil((this.dis.araba()?.hasar ?? 0) * TAMIR_PARA); }
+  tamir() {
+    const p = this.tamirParasi();
+    if (this.kayit.para < p) return `Tamir ${p} ₺.`;
+    this.oyun.ode(p);
+    this.dis.tamir?.();
     return undefined;
   }
 

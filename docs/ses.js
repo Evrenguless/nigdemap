@@ -1,4 +1,6 @@
 // Oyunun sesleri: motor, yol, lastik, çarpma, korna, ayak sesi, kapı ve şehir uğultusu. Kayıt kullanılmaz, hepsi tarayıcıda üretilir.
+import { radyoKur } from './radyo.js';
+
 const VITES = [0, 5.5, 10, 15, 20.5, 40]; // m/sn; vites geçilen hızlar
 export function sesKur() {
   let s; // { c, ana, ... }
@@ -37,7 +39,18 @@ export function sesKur() {
     // Uzaktan gelen şehir uğultusu
     const sehir = kazanc(ana, 0.05);
     uguldat(suzgec('lowpass', 260, 0.3, sehir));
-    return { c, ana, motor, govde, osc, emme, emmeS, yol, yolS, lastik, gurultu, kazanc, suzgec };
+    // Siren, yağmur, nitro
+    const siren = kazanc(ana);
+    const sirenO = c.createOscillator();
+    sirenO.type = 'sawtooth';
+    sirenO.connect(suzgec('lowpass', 1900, 0.8, siren));
+    sirenO.start();
+    const yagmur = kazanc(ana);
+    uguldat(suzgec('highpass', 1800, 0.3, yagmur));
+    const nitro = kazanc(ana);
+    const nitroS = suzgec('bandpass', 1600, 0.9, nitro);
+    uguldat(nitroS);
+    return { siren, sirenO, yagmur, nitro, nitroS, radyo: radyoKur(c, ana, gurultu), c, ana, motor, govde, osc, emme, emmeS, yol, yolS, lastik, gurultu, kazanc, suzgec };
   }
   const git = (p, v, t = 0.05) => p.setTargetAtTime(v, s.c.currentTime, t);
   let devir = 850;
@@ -60,13 +73,13 @@ export function sesKur() {
     },
     dur() { if (!s) return; git(s.ana.gain, 0, 0.1); setTimeout(() => { if (s.ana.gain.value < 0.02) s.c.suspend?.(); }, 700); },
     ayarla(v) { acik = v; if (s) git(s.ana.gain, acik ? 0.5 : 0); },
-    /** Her karede: hız (m/sn), gaz 0-1, kayma 0-1. Döner: devir/dk */
-    adim(hiz, gaz, kayma, dt, calisiyor = true) {
+    /** Her karede: hız (m/sn), gaz 0-1, kayma 0-1; ek: { devir, nitro, siren 0-1, yagmur 0-1, gergin } Döner: devir/dk */
+    adim(hiz, gaz, kayma, dt, calisiyor = true, ek = {}) {
       const h = Math.abs(hiz);
       let g = 1;
       while (g < 5 && h > VITES[g]) g++;
       const hedef = h < 0.4 ? 850 + gaz * 1400 : Math.max(950, 1300 + 3300 * ((h - VITES[g - 1] * 0.62) / (VITES[g] - VITES[g - 1] * 0.62)) + gaz * 350);
-      devir += (hedef - devir) * (1 - Math.exp(-dt * 7));
+      devir = ek.devir ?? devir + (hedef - devir) * (1 - Math.exp(-dt * 7));
       if (s) {
         const f = devir / 30; // dört silindir: turda iki ateşleme
         for (const [kat, o] of s.osc) git(o.frequency, f * kat, 0.03);
@@ -76,7 +89,14 @@ export function sesKur() {
         git(s.emmeS.frequency, 300 + devir * 0.25);
         git(s.yol.gain, Math.min(h / 25, 1) * 0.3);
         git(s.yolS.frequency, 180 + h * 32);
-        git(s.lastik.gain, Math.min(kayma, 1) * 0.55, 0.04);
+        git(s.lastik.gain, Math.min(kayma, 1) * 0.55 * (1 - 0.7 * (ek.yagmur ?? 0)), 0.04);
+        const z = s.c.currentTime;
+        git(s.siren.gain, (ek.siren ?? 0) * 0.16, 0.1);
+        git(s.sirenO.frequency, 760 + 330 * Math.sin(z * 2.1) * (Math.floor(z / 7) % 2 ? 1 : 0) + 330 * Math.sin(z * 17) * (Math.floor(z / 7) % 2 ? 0 : 1), 0.02);
+        git(s.yagmur.gain, (ek.yagmur ?? 0) * 0.09, 0.3);
+        git(s.nitro.gain, ek.nitro ? 0.34 : 0, 0.06);
+        git(s.nitroS.frequency, 1300 + h * 40);
+        if (acik) s.radyo.adim(Boolean(ek.gergin), ek.radyo ?? 'kapali');
       }
       return devir;
     },
@@ -100,6 +120,11 @@ export function sesKur() {
       o.start(t);
       o.stop(t + 0.3);
     },
+    /** Devrilen eşya: kutu boğuk, teneke çınlar */
+    devril(ad, guc) { const teneke = ['varil', 'copkutusu', 'bariyer'].includes(ad); vurus(teneke ? 0.3 : 0.14, teneke ? 2600 : 900, Math.min(1, 0.25 + guc * 0.05)); if (teneke) this.ezgi([[310 + Math.random() * 90, 0], [470 + Math.random() * 120, 0.01]], 'square', 0.22, 0.05); },
+    say(son) { this.ezgi([[son ? 1046 : 523, 0]], 'square', son ? 0.7 : 0.22, 0.14); },
+    kombo(n) { this.ezgi([[440 * 2 ** (Math.min(n, 14) / 12), 0]], 'triangle', 0.18, 0.2); },
+    vin() { vurus(0.32, 1500, 0.55); },
     /** Ayak sesi: kısa, boğuk bir tıkırtı */
     ayak(guc = 0.5) { vurus(0.09, 700 + Math.random() * 500, guc * 0.5); },
     kapi() { vurus(0.16, 420, 1.1); setTimeout(() => vurus(0.05, 1800, 0.35), 90); },

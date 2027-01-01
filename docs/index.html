@@ -41,12 +41,15 @@
 </div>
 <div id="isbilgi" role="status" hidden></div>
 <div id="flas" aria-hidden="true"></div>
+<div id="kombo" role="status" hidden><b></b><em></em><span></span></div>
+<div id="arananlar" role="status" hidden></div>
+<div id="buyuk" aria-hidden="true"></div>
 <section id="konusma" aria-live="polite" hidden></section>
 <section id="defter" aria-label="Görev defteri" hidden></section>
 <div id="surus" hidden>
-  <div class="direksiyon"><button data-tus="sol" aria-label="Sola dön">◀</button><button data-tus="sag" aria-label="Sağa dön">▶</button><button data-tus="korna" aria-label="Korna">Korna</button></div>
-  <div class="gosterge"><p><b id="hiz">0</b> km/sa<span id="cadde"></span></p><button id="bakis">Bakış: Arkadan</button><button id="sesli">Ses açık</button><button id="in">Arabadan in</button><button id="cik"><span>Oyundan </span>çık</button></div>
-  <div class="pedal"><button data-tus="fren" aria-label="Fren ve geri">Fren</button><button data-tus="gaz" aria-label="Gaz">Gaz</button></div>
+  <div class="direksiyon"><div id="kol" aria-label="Direksiyon: parmağını sağa sola kaydır"><i></i></div><button data-tus="korna" aria-label="Korna">Korna</button></div>
+  <div class="gosterge"><p><b id="hiz">0</b> km/sa<span id="cadde"></span><span id="nitro" title="Nitro"><i></i></span><span id="hasar" hidden></span></p><button id="bakis">Bakış: Arkadan</button><button id="sesli">Ses açık</button><button id="in">Arabadan in</button><button id="cik"><span>Oyundan </span>çık</button></div>
+  <div class="pedal"><div><button data-tus="nitro" aria-label="Nitro">Nitro</button><button data-tus="el" aria-label="El freni">El freni</button></div><button data-tus="fren" aria-label="Fren ve geri">Fren</button><button data-tus="gaz" aria-label="Gaz">Gaz</button></div>
 </div>
 <div id="yon" hidden>
   <button data-tus="sol" aria-label="Sola dön">↺</button>

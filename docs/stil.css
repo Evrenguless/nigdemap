@@ -51,7 +51,15 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 #surus .pedal [data-tus]{font-size:15px}
 #surus .pedal [data-tus=gaz]{height:96px}
 #surus .pedal{align-items:flex-end}
-#surus .direksiyon{flex-wrap:wrap-reverse;width:136px}
+#surus .direksiyon{flex-wrap:wrap-reverse;width:132px;justify-content:center}
+#kol{width:124px;height:124px;border-radius:50%;box-sizing:border-box;background:color-mix(in srgb,var(--zemin) 55%,transparent);border:2px solid var(--cizgi);display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+#kol i{width:54px;height:54px;border-radius:50%;background:var(--zemin);border:2px solid var(--soluk);box-sizing:border-box;pointer-events:none}
+#surus .pedal>div{display:flex;flex-direction:column;gap:8px}
+#surus .pedal>div [data-tus]{height:52px;font-size:13px}
+#surus .pedal [hidden]{display:none}
+#nitro{display:block;height:5px;border-radius:3px;background:var(--cizgi);overflow:hidden;margin-top:4px}
+#nitro i{display:block;height:100%;background:#2b7fe0;transition:width .12s linear}
+#hasar{display:block;color:#c5362c;font-size:12px}
 #surus [data-tus=korna]{width:100%;height:40px;font-size:14px}
 #surus .gosterge{align-items:center;background:var(--zemin);border:1px solid var(--cizgi);border-radius:10px;padding:6px 6px 6px 14px}
 #surus .gosterge p{margin:0;white-space:nowrap;color:var(--soluk)}
@@ -122,3 +130,31 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 @media (max-height:480px){#oyun{width:118px;padding:5px}#oyun p{font-size:12px;margin:3px 2px 0}#konusma{bottom:10px}}
 .seyir :is(#oyun,#isbilgi,#surus .direksiyon,#surus .pedal){visibility:hidden}
 @media (min-width:621px) and (max-width:1000px){#konusma{left:auto;right:14px;transform:none;width:min(520px,calc(100% - 232px))}}
+/* Kombo, geri sayım, aranma */
+#kombo{position:absolute;z-index:3;top:20%;right:5%;text-align:right;color:#fff;text-shadow:0 2px 6px rgb(0 0 0/.65),0 0 2px rgb(0 0 0/.8);pointer-events:none;font-variant-numeric:tabular-nums}
+#kombo[hidden]{display:none}
+#kombo b{font-size:40px;line-height:1;font-weight:800}
+#kombo em{display:inline-block;font-style:normal;font-weight:800;font-size:28px;margin-left:10px;color:#ffcf3f}
+#kombo span{display:block;font-size:17px;font-weight:600;margin-top:4px}
+#kombo::after{content:"";display:block;margin:7px 0 0 auto;height:5px;border-radius:3px;background:#ffcf3f;width:calc(150px*var(--kalan,0));box-shadow:0 1px 4px rgb(0 0 0/.5)}
+#kombo.az::after{background:#ff6b4a}
+#kombo.yandi b{color:#ff8f7a;font-size:28px}
+#kombo.bitti b{color:#9df0b0;font-size:32px}
+#kombo em.at{animation:at .3s ease-out}
+@keyframes at{0%{transform:scale(1.7)}100%{transform:scale(1)}}
+#buyuk{position:absolute;z-index:4;left:0;right:0;top:30%;text-align:center;font-size:72px;font-weight:800;color:#fff;text-shadow:0 3px 12px rgb(0 0 0/.6);opacity:0;pointer-events:none}
+#buyuk.yan{animation:buyuk 1s ease-out}
+@keyframes buyuk{0%{opacity:0;transform:scale(1.6)}18%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+#arananlar{position:absolute;z-index:3;right:14px;top:14px;padding:8px 13px;border-radius:10px;background:#182a5c;color:#fff;font-size:15px;font-weight:600}
+#arananlar[hidden]{display:none}
+#defter .gelis{justify-content:space-between;align-items:center;flex-wrap:nowrap}
+#defter .gelis small{display:block;color:var(--soluk);font-size:13px}
+#defter article .bar{margin-top:8px;flex-wrap:nowrap}
+#defter article .bar span{white-space:normal;flex:2;font-size:14px}
+body:not(.suruyor) :is(#kombo,#arananlar,#buyuk){display:none}
+@media (max-width:620px){#kombo{top:auto;bottom:252px;right:14px}#kombo b{font-size:30px}#kombo em{font-size:22px}#kombo span{font-size:15px}#arananlar{top:auto;bottom:212px;left:12px;right:auto;font-size:13px;padding:5px 10px}#buyuk{font-size:52px}#defter nav{gap:4px;padding:0 8px 8px}#defter nav button{font-size:13px;padding:4px 5px}}
+@media (max-height:480px){#kombo{top:16%}#arananlar{top:auto;bottom:128px;right:auto;left:50%;transform:translateX(-50%);font-size:13px;padding:5px 10px}#kombo b{font-size:30px}}
+/* Yatay tutulan telefon */
+@media (max-height:480px) and (pointer:coarse){.suruyor #oyun{display:flex;gap:7px;width:236px}#oyun canvas{width:104px;flex:none}#oyun>div{flex:1;min-width:0}#surus{bottom:12px;gap:6px}#surus .direksiyon{flex-wrap:nowrap;width:auto;align-items:flex-end;gap:6px}#kol{width:112px;height:112px}#surus [data-tus=korna]{width:52px;height:46px;font-size:12px}#surus .gosterge{gap:5px;padding:5px 5px 5px 10px}#surus .gosterge button{font-size:12px;line-height:1.2;padding:4px 6px}#cik span{display:none}#surus .pedal{gap:6px}#surus .pedal>div{gap:6px}}
+.seyir :is(#kombo,#arananlar){display:none}
+@media (prefers-reduced-motion:reduce){#buyuk.yan,#kombo em.at{animation-duration:.01s}#buyuk.yan{animation-duration:1s}}

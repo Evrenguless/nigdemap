@@ -204,12 +204,15 @@ function halinde(h, f) {
 let uygulanan; // son boyanan karanlık
 let iki; // [gündüz, gece] biçemi
 /** t: 0-1; null: Gece düğmesindeki hâline dön */
-function gunes(t) {
+let bulut = 0; // oyunda yağmur havası
+function gunes(t, kapali = 0) {
   const dugme = $('gece').getAttribute('aria-pressed') === 'true';
   karanlik = t ?? Number(dugme);
   gece = karanlik > 0.5;
   if (document.body.classList.contains('gece') !== gece) document.body.classList.toggle('gece', gece);
   const adim = Math.round(karanlik * 32) / 32;
+  const yeniBulut = Math.round(kapali * 10) / 10;
+  if (yeniBulut !== bulut) { bulut = yeniBulut; if (adim === uygulanan) gokYaz(adim); }
   if (adim === uygulanan || !harita.getLayer('zemin')) return; // biçem yenileniyor
   iki ??= [false, true].map((h) => halinde(h, stil));
   const [g, n] = iki;
@@ -222,11 +225,13 @@ function gunes(t) {
       if (JSON.stringify(yeni) !== JSON.stringify(harita.getPaintProperty(k.id, ad))) harita.setPaintProperty(k.id, ad, yeni, { validate: false });
     }
   }
-  const arada = (a, b) => Object.fromEntries(Object.keys(a).map((k) => [k, karistir(a[k], b[k], adim)]));
-  harita.setSky(arada(g.sky, n.sky));
-  harita.setLight(arada(g.light, n.light));
+  harita.setLight(arada(g.light, n.light, adim));
+  gokYaz(adim);
   uygulanan = adim;
 }
+const arada = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => [k, karistir(a[k], b[k], t)]));
+const griye = (c) => karistir(c, karistir('#939ca3', '#1b1f27', karanlik), bulut * 0.85);
+function gokYaz(t) { harita.setSky(Object.fromEntries(Object.entries(arada(iki[0].sky, iki[1].sky, t)).map(([k, v]) => [k, bulut && RENKLI.test(v) ? griye(v) : v]))); if (harita.getLayer('uydu')) { harita.setPaintProperty('uydu', 'raster-brightness-max', (1 - 0.65 * t) * (1 - 0.35 * bulut)); harita.setPaintProperty('uydu', 'raster-saturation', -0.4 * t - 0.45 * bulut * (1 - t)); } }
 
 function uyduKaynagi() {
   if (netUydu) {
@@ -288,7 +293,7 @@ async function dokulariAl() {
 }
 Promise.all([dokulariAl(), new Promise((bitti) => { harita.once('style.load', bitti); })]).then(([dokular]) => {
   sehir = sehirKatmanlari({ o: [34.6775, 37.9675], sinir: VERI_SINIRI, dokular }, () => ({
-    gece: karanlik, gorunur: ayrintili(), pus: ikiHal(() => onaltilik(ufuk(renk()))), zemin: !uydu ? 2 : netUydu ? 0 : 1,
+    gece: karanlik, gorunur: ayrintili(), pus: bulut ? onaltilik(griye(ikiHal(() => ufuk(renk())))) : ikiHal(() => onaltilik(ufuk(renk()))), zemin: !uydu ? 2 : netUydu ? 0 : 1,
     foto: (uydu && netUydu && harita.getSource('uydu')?.tiles?.[0]) || '',
   }), (kareler) => { hazirKareler = kareler; kutulariAyarla(); });
   harita.sehirBekleyen = sehir.bekleyen; // deneme betikleri için

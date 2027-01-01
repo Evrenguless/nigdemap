@@ -103,6 +103,69 @@ export class Engeller {
     }
     return false;
   }
+
+  /** Aracın değdiği engeller: [{ px, py, nx, ny, derin, daire }], n engelden araca. L, W: yarı boy ve yarı en; z: aracın altı (alçak engelin üstündeyse değmez) */
+  temaslar(x, y, yon, L, W, z = -Infinity) {
+    const [c, s] = [Math.cos(yon), Math.sin(yon)];
+    const pay = Math.hypot(L, W) + 0.5;
+    const bakilan = new Set();
+    const son = [];
+    const ekle = (p, q, n, m, derin, daire) => son.push({ px: x + c * p - s * q, py: y + s * p + c * q, nx: c * n - s * m, ny: s * n + c * m, derin, daire });
+    for (let i = Math.floor((x - pay) / 16); i <= Math.floor((x + pay) / 16); i++) for (let j = Math.floor((y - pay) / 16); j <= Math.floor((y + pay) / 16); j++) {
+      for (const e of this.goz.get(`${i},${j}`) ?? []) {
+        if (bakilan.has(e)) continue;
+        bakilan.add(e);
+        if (z > e.ust || e.icinde?.(x, y)) continue; // rampanın üstünden geçiyor
+        if (!e.h) {
+          const [p, q] = [(e.x - x) * c + (e.y - y) * s, (e.y - y) * c - (e.x - x) * s];
+          const [kp, kq] = [Math.min(L, Math.max(-L, p)), Math.min(W, Math.max(-W, q))];
+          const uz = Math.hypot(p - kp, q - kq);
+          if (uz >= e.r) continue;
+          if (uz > 1e-4) ekle(kp, kq, (kp - p) / uz, (kq - q) / uz, e.r - uz, true);
+          else if (L - Math.abs(p) < W - Math.abs(q)) ekle(p, q, -Math.sign(p) || 1, 0, L - Math.abs(p) + e.r, true); else ekle(p, q, 0, -Math.sign(q) || 1, W - Math.abs(q) + e.r, true);
+          continue;
+        }
+        const h = e.h;
+        for (let k = 0; k < h.length; k += 2) {
+          const n = (k + 2) % h.length;
+          const [ax, ay, bx, by] = [h[k] - x, h[k + 1] - y, h[n] - x, h[n + 1] - y];
+          if (Math.min(ax, bx) > pay || Math.max(ax, bx) < -pay || Math.min(ay, by) > pay || Math.max(ay, by) < -pay) continue;
+          const t = kenarTemasi(ax * c + ay * s, ay * c - ax * s, bx * c + by * s, by * c - bx * s, L, W);
+          if (t) ekle(...t);
+        }
+      }
+    }
+    return son;
+  }
+
+  /** İki nokta arasında bina var mı */
+  goruyor(x, y, x1, y1) { const u = Math.hypot(x1 - x, y1 - y); return this.bosluk(x, y, Math.atan2(y1 - y, x1 - x), u) >= u - 0.6; }
+}
+// Duvar kenarı (a-b) ile ortası sıfırdaki dikdörtgen: [p, q, n, m, derin] ya da null
+function kenarTemasi(ax, ay, bx, by, L, W) {
+  if (!kesiyor(ax, ay, bx, by, L, W)) return null;
+  const l = Math.hypot(bx - ax, by - ay);
+  if (l < 1e-6) return null;
+  // Kenarın dikmesi: arabanın ortasının bulunduğu yana
+  let [n, m] = [-(by - ay) / l, (bx - ax) / l];
+  let d = -(ax * n + ay * m);
+  if (d < 0) { n = -n; m = -m; d = -d; }
+  const yari = L * Math.abs(n) + W * Math.abs(m);
+  let en = [0, 0, n, m, yari - d];
+  // Kenarın ucu arabaya saplanıyorsa arabanın kendi yüzü daha sığ olabilir
+  for (const [e, a1, b1, w] of [[0, ax, bx, L], [1, ay, by, W]]) {
+    const [alt, ust] = [Math.min(a1, b1), Math.max(a1, b1)];
+    const [u, v] = [w - alt, ust + w]; // + yüzden ve - yüzden girme
+    const derin = Math.min(u, v);
+    if (derin < en[4] - 0.02) en = e ? [0, 0, 0, u < v ? -1 : 1, derin] : [0, 0, u < v ? -1 : 1, 0, derin];
+  }
+  // Değme noktası: kenarın dikdörtgen içinde kalan parçasının ortası, arabanın yüzüne itilmiş
+  let [t0, t1] = [0, 1];
+  for (const [p, q, w] of [[ax, bx - ax, L], [ay, by - ay, W]]) { if (Math.abs(q) < 1e-9) continue; const [u, v] = [(-w - p) / q, (w - p) / q]; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+  const t = (t0 + t1) / 2;
+  en[0] = ax + (bx - ax) * t;
+  en[1] = ay + (by - ay) * t;
+  return en;
 }
 function icinde(h, x, y) {
   let ic = false;

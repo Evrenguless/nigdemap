@@ -216,6 +216,33 @@ const MODEL = {
     v.forEach((p, i) => { const q = v[(i + 1) % 6]; const l = Math.hypot(q[0] - p[0], q[1] - p[1]); d.yuz([[...p, ust(p) - 0.09], [...q, ust(q) - 0.09], [...q, ust(q)], [...p, ust(p)]], [(q[1] - p[1]) / l, -(q[0] - p[0]) / l, 0], k); });
   },
   unlem: (d) => { for (const [r, a, k] of [[PARLAK(1, 0.78, 0.1), 0, 1]]) { d.torna(0, a, [[0, 0.001, r], [0.02, 0.07 * k, r], [0.12, 0.08 * k, r], [0.16, 0.001, r]], 8); d.torna(0, a, [[0.24, 0.05, r], [0.62, 0.11, PARLAK(1, 0.85, 0.25)], [0.7, 0.001, PARLAK(1, 0.9, 0.4)]], 8); } },
+  // Devrilebilenler: ortası ağırlık merkezinde (docs/fizik.js KATILAR ile aynı ölçüde)
+  duba: (d) => { const T = [0.9, 0.3, 0.05]; d.kutu([-0.2, -0.2, -0.2], [0.2, 0.2, -0.16], T); d.torna(0, 0, [[-0.16, 0.15, T], [0.08, 0.1, T], [0.08, 0.1, BEYAZ], [0.28, 0.066, BEYAZ], [0.28, 0.066, T], [0.55, 0.025, T], [0.56, 0.001, T]], 10); },
+  varil: (d) => { const T = [0.12, 0.3, 0.5]; d.torna(0, 0, [[-0.45, 0.001, T], [-0.45, 0.29, T], [-0.16, 0.29, T], [-0.15, 0.3, T], [-0.13, 0.29, T], [0.14, 0.29, BEYAZ], [0.15, 0.3, T], [0.17, 0.29, T], [0.45, 0.29, T], [0.43, 0.26, DEMIR], [0.43, 0.001, DEMIR]], 12); },
+  koli: (d) => { const K = [0.56, 0.4, 0.24]; d.kutu([-0.3, -0.25, -0.25], [0.3, 0.25, 0.25], K); d.kutu([-0.303, -0.04, -0.253], [0.303, 0.04, 0.253], [0.72, 0.6, 0.42]); d.kutu([-0.18, 0.25, -0.05], [0.02, 0.253, 0.12], BEYAZ); },
+  copkutusu: (d) => { const Y = [0.1, 0.32, 0.17]; d.kutu([-0.38, -0.56, -0.45], [0.38, 0.56, 0.45], Y); d.kutu([-0.43, -0.61, 0.43], [0.43, 0.61, 0.5], Y.map((v) => v * 0.8)); d.yuz([[-0.42, -0.6, 0.5], [0.42, -0.6, 0.5], [0.3, -0.5, 0.6], [-0.3, -0.5, 0.6]], [0, -0.7, 0.7], Y); d.kutu([-0.3, -0.5, 0.5], [0.3, 0.5, 0.6], Y); for (const x of [-0.3, 0.3]) for (const y of [-0.45, 0.45]) d.teker(x, y, -0.52, 0.08, 0.03); },
+  sandalye: (d) => { const M = [0.16, 0.36, 0.55]; d.kutu([-0.22, -0.22, -0.02], [0.22, 0.22, 0.03], M); d.kutu([-0.24, -0.22, 0.1], [-0.2, 0.22, 0.42], M); for (const x of [-0.2, 0.2]) for (const y of [-0.2, 0.2]) d.kutu([x - 0.02, y - 0.02, -0.42], [x + 0.02, y + 0.02, x < 0 ? 0.12 : -0.02], M); },
+  masacik: (d) => { d.torna(0, 0, [[0.33, 0.001, AHSAP], [0.33, 0.45, KOYU], [0.37, 0.45, AHSAP], [0.37, 0.001, AHSAP]], 14); d.boru([0, 0, -0.34], [0, 0, 0.33], 0.035, DEMIR); d.torna(0, 0, [[-0.37, 0.28, DEMIR], [-0.33, 0.24, DEMIR], [-0.31, 0.03, DEMIR]], 10); },
+  bariyer: (d) => { for (const z of [0.22, -0.12]) { d.kutu([-0.03, -0.75, z - 0.11], [0.03, 0.75, z + 0.11], BEYAZ); for (let i = 0; i < 5; i++) d.kutu([-0.034, -0.72 + i * 0.3, z - 0.112], [0.034, -0.57 + i * 0.3, z + 0.112], KIRMIZI); } for (const y of [-0.62, 0.62]) for (const s of [-1, 1]) d.boru([s * 0.18, y, -0.5], [0, y, 0.34], 0.022, DEMIR); for (const y of [-0.6, 0.6]) d.torna(0, y, [[0.33, 0.06, DEMIR], [0.36, 0.07, PARLAK(1, 0.6, 0.05)], [0.48, 0.05, PARLAK(1, 0.6, 0.05)], [0.5, 0.001, DEMIR]], 8); },
+  kasacik: (d) => { d.kasa(0, 0, -0.16, AHSAP, [0.6, 0.4, 0.3]); for (let i = 0; i < 12; i++) { const [p, q] = [-0.21 + (i % 4) * 0.14, -0.12 + Math.floor(i / 4) * 0.12]; d.torna(p, q, [[0.02, 0.03, KIRMIZI], [0.07, 0.06, KIRMIZI], [0.13, 0.03, [0.7, 0.16, 0.08]]], 6); } },
+  // Atlama rampası: tahta yüzey, demir iskelet. Eğrisi docs/dunya.js RAMPA ile aynı
+  rampa: (d) => {
+    const [L, W, H, n] = [3.5, 1.8, 1.05, 10];
+    const z = (t) => H * t * (0.45 + 0.55 * t);
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [i / n, (i + 1) / n];
+      const [xa, xb, za, zb] = [-L + a * 2 * L, -L + b * 2 * L, z(a), z(b)];
+      const l = Math.hypot(xb - xa, zb - za);
+      const m = [-(zb - za) / l, 0, (xb - xa) / l];
+      d.yuz([[xa, -W, za + 0.02], [xb, -W, zb + 0.02], [xb, W, zb + 0.02], [xa, W, za + 0.02]], m, i % 2 ? AHSAP : AHSAP.map((v) => v * 0.86));
+      for (const s of [-1, 1]) { const q = [s * W - 0.2, s * W + 0.2]; d.yuz([[xa, q[0] - s * 0.2, za + 0.03], [xb, q[0] - s * 0.2, zb + 0.03], [xb, q[1] - s * 0.2, zb + 0.03], [xa, q[1] - s * 0.2, za + 0.03]], m, i % 2 ? SARI : LASTIK); d.yuz([[xa, s * W, 0], [xb, s * W, 0], [xb, s * W, zb + 0.02], [xa, s * W, za + 0.02]], [0, s, 0], i % 2 ? [0.3, 0.2, 0.12] : KOYU); }
+    }
+    d.yuz([[L, -W, -0.1], [L, W, -0.1], [L, W, H], [L, -W, H]], [1, 0, 0], KOYU);
+    for (let i = 0; i < 3; i++) { const t = 0.25 + i * 0.25; const [x, u] = [-L + t * 2 * L, 0.55]; for (const s of [-1, 1]) d.yuz([[x + 0.5, 0, z(t + 0.07) + 0.035], [x - 0.1, s * u, z(t - 0.014) + 0.035], [x - 0.4, s * u, z(Math.max(0, t - 0.057)) + 0.035], [x + 0.2, 0, z(t + 0.028) + 0.035]], [0, 0, 1], PARLAK(1, 0.72, 0.1)); }
+  },
+  radar: (d) => { d.boru([0, 0, 0], [0, 0, 2.6], 0.05, DEMIR); d.kutu([-0.22, -0.2, 2.5], [0.18, 0.2, 2.95], BEYAZ); d.daire(0.185, 0, 2.8, 0.09, [0.05, 0.08, 0.12]); d.kutu([0.18, -0.15, 2.55], [0.19, 0.15, 2.66], PARLAK(1, 0.6, 0.1)); d.levha('RADAR', 0.06, 2.15, 1.1, 0.34, SARI, LASTIK); },
+  // Polis arabasının tepesi, yazıları ve şeridi; sedanın üstüne oturur
+  polis0: (d) => polisUstu(d, 0), polis1: (d) => polisUstu(d, 1),
   sahne: (d) => {
     d.kutu([-2.4, -3.2, 0], [0, 3.2, 0.5], KOYU);
     d.kutu([-2.4, -3.2, 0.5], [0, 3.2, 0.55], AHSAP);
@@ -228,6 +255,16 @@ const MODEL = {
     d.torna(-0.9, 0, [[1.95, 0.03, DEMIR], [2.05, 0.05, DEMIR], [2.1, 0.001, DEMIR]], 7);
   },
 };
+function polisUstu(d, yanan) {
+  const [M, K, S] = [[0.1, 0.25, 1], [1, 0.1, 0.08], 0.22];
+  d.kutu([-0.5, -0.5, 1.44], [-0.28, 0.5, 1.49], LASTIK);
+  d.kutu([-0.48, -0.5, 1.49], [-0.3, -0.08, 1.59], PARLAK(...K.map((v) => v * (yanan ? 1 : S))));
+  d.kutu([-0.48, 0.08, 1.49], [-0.3, 0.5, 1.59], PARLAK(...M.map((v) => v * (yanan ? S : 1))));
+  d.kutu([-0.48, -0.08, 1.49], [-0.3, 0.08, 1.57], DEMIR);
+  for (const y of [-0.915, 0.915]) { d.kutu([-1.5, y - 0.012, 0.56], [1.45, y + 0.012, 0.7], LACI); d.kutu([-1.5, y - 0.011, 0.53], [1.45, y + 0.011, 0.555], KIRMIZI); }
+  for (const s of [-1, 1]) { d.yerlestir(-0.05, 0, 0, (s * Math.PI) / 2); d.yazi('POLİS', 0.93, 0, 0.63, 0.1, BEYAZ); }
+  d.yerlestir(0, 0, 0, 0);
+}
 // Havai fişek: birim kürenin yüzeyinde parlak taneler; büyütülerek açılır
 [[1, 0.3, 0.2], [1, 0.8, 0.25], [0.35, 0.75, 1], [0.5, 1, 0.45]].forEach((c, no) => {
   MODEL[`fisek${no}`] = (d) => {

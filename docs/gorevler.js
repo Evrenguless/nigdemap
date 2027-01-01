@@ -138,15 +138,19 @@ export const GOREVLER = [
   },
 ];
 
-export const SEVIYELER = [[0, 'Acemi'], [120, 'Çırak'], [330, 'Şoför'], [600, 'Usta şoför'], [900, 'Kaptan'], [1300, 'Niğde\'nin tanıdığı']];
+export const SEVIYELER = [[0, 'Acemi'], [120, 'Çırak'], [330, 'Şoför'], [600, 'Usta şoför'], [900, 'Kaptan'], [1300, 'Niğde\'nin tanıdığı'], [1900, 'Gece kuşu'], [2700, 'Asfaltın hâkimi'], [3800, 'Efsane']];
 
-// tur: docs/arabamodel.js sırası; ivme m/sn², enHizli m/sn, dingil m; kirilma: yükün sarsıntıdan etkilenmesi, ucret: taksi ücretinin katı
+// tur: docs/arabamodel.js sırası (gücü, hızı ve tutuşu docs/fizik.js); dingil m; kirilma: yükün sarsıntıdan etkilenmesi, ucret: taksi ücretinin katı
 export const ARACLAR = [
-  { tur: 0, ad: 'Sedan', ozet: 'İlk göz ağrın', para: 0, ivme: 6, enHizli: 25, dingil: 2.7, kirilma: 1, ucret: 1 },
-  { tur: 1, ad: 'Küçük araba', ozet: 'Çevik ve hızlı', para: 1200, seviye: 1, ivme: 7.2, enHizli: 28, dingil: 2.5, kirilma: 1, ucret: 1 },
-  { tur: 3, ad: 'Hafif ticari', ozet: 'Yükü az sarsar', para: 2000, seviye: 2, ivme: 5.6, enHizli: 24, dingil: 2.75, kirilma: 0.55, ucret: 1.1 },
-  { tur: 2, ad: 'Minibüs', ozet: 'Taksi ücreti bir buçuk kat', para: 3500, seviye: 3, ivme: 5, enHizli: 23, dingil: 3.4, kirilma: 0.9, ucret: 1.5 },
+  { tur: 0, ad: 'Sedan', ozet: 'İlk göz ağrın', para: 0, dingil: 2.8, kirilma: 1, ucret: 1 },
+  { tur: 1, ad: 'Küçük araba', ozet: 'Çevik, önden çekişli, hızlı', para: 1200, seviye: 1, dingil: 2.6, kirilma: 1, ucret: 1 },
+  { tur: 3, ad: 'Hafif ticari', ozet: 'Yükü az sarsar', para: 2000, seviye: 2, dingil: 2.78, kirilma: 0.55, ucret: 1.1 },
+  { tur: 2, ad: 'Minibüs', ozet: 'Taksi ücreti bir buçuk kat', para: 3500, seviye: 3, dingil: 3.5, kirilma: 0.9, ucret: 1.5 },
 ];
-export const DOLMUS_ARAC = { tur: 4, ad: 'Dolmuş', ivme: 4.2, enHizli: 19, dingil: 3.9, kirilma: 1, ucret: 1 };
+export const DOLMUS_ARAC = { tur: 4, ad: 'Dolmuş', dingil: 3.9, kirilma: 1, ucret: 1 };
 export const RENKLER = [['Mavi', [0.09, 0.24, 0.52]], ['Sarı', [0.9, 0.62, 0.05]], ['Kırmızı', [0.55, 0.05, 0.06]], ['Beyaz', [0.88, 0.88, 0.87]], ['Siyah', [0.06, 0.062, 0.07]], ['Yeşil', [0.07, 0.27, 0.15]]];
 export const BOYA_PARA = 150;
+// Her araba için ayrı ayrı, üç basamak
+export const GELISTIRME = [['motor', 'Motor', 'Daha güçlü çekiş ve son hız'], ['lastik', 'Lastik', 'Virajda daha çok tutuş'], ['fren', 'Fren', 'Daha kısa duruş'], ['nitro', 'Nitro', 'Daha büyük tüp']];
+export const GELISTIRME_PARA = [350, 900, 2000];
+export const TAMIR_PARA = 1.5; // ₺, hasarın her yüzdesi

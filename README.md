@@ -165,7 +165,7 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
 ## Oyun: araba, yürüyüş, dolmuş ve taksi
 
 "Oyna" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. E ile arabadan inilir, yürünür ve yeniden binilir; Esc oyundan çıkar.
-Ok tuşları ya da W A S D sürer ve yürütür, C bakışı değiştirir, sürüklemek etrafa baktırır. Arabada boşluk el freni, H korna; yürürken Shift koşu, boşluk zıplama. Telefonda düğmeler ekrandadır.
+Ok tuşları ya da W A S D sürer ve yürütür, C bakışı değiştirir, sürüklemek etrafa baktırır. Arabada boşluk el freni, Shift nitro, R yola dönüş, M radyo, H korna; yürürken Shift koşu, boşluk zıplama. Telefonda yuvarlak direksiyon ve düğmeler ekrandadır, oyun kolu da çalışır.
 Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır, `docs/engel.js` yoklar.
 
 - **Araçlar:** ağları `docs/arabamodel.js` üretir, boya, cam ve ışıkları `docs/golgelendirici.js` çizer. Belli bir marka değildir, plakalar uydurmadır; boyaya vuran bina ve gökyüzü temsilîdir.
@@ -189,7 +189,16 @@ Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve par
 - **Eşyalar:** tezgâhlar, yükler, yarış kapıları, yoldaki oklar, sahne ve havai fişekler `docs/esya3d.js` ile üretilir.
 - **Akıcılık:** `docs/bolum.js` kareleri 125 metrelik parçalara böler, görünmeyenler çizilmez. `docs/hiz.js` cihaz yavaşlarsa çözünürlüğü kendiliğinden düşürür; Defter, Ayarlar, Görüntü bölümünden elle de seçilir.
 
-Açık verideki yol ile bina çakıştığı için birkaç dar sokakta geçiş kapalı kalabilir.
+### Fizik, meydan okumalar ve polis
+
+- **Fizik:** `docs/fizik.js` her arabanın ağırlığını, motorunu, vitesini, dört tekerinin süspansiyonunu ve lastik tutuşunu hesaplar; el freniyle savrulur, rampadan uçar, yağmurda kayar. `docs/dunya.js` çarpılan trafiği ve yol kenarındaki duba, varil, koli gibi eşyaları aynı kurallarla savurur.
+- **Meydan okumalar:** `docs/etkinlik.js`. Rakipli yarış, savrulma, kurye serisi, kaçak kovalama, radar ve atlama rampası; üçer yıldız, rekor ve her gün değişen üç hedef. Haritadaki renkli işaretlerden ya da defterdeki "Meydan okuma" sayfasından açılır.
+- **Kombo ve nitro:** `docs/akis.js`. Savrulma, kıl payı geçiş ve atlayış kombo yapar, kombo nitroyu doldurur ve para verir; çarpınca yanar.
+- **Polis:** `docs/polis.js`. Çarpıp kaçmak ya da kırmızıda geçmek polisi peşine takar; gözden kaybolunca vazgeçer. Ayarlardan kapatılabilir.
+- **Garajda atölye:** motor, lastik, fren ve nitro üç kademe geliştirilir, hasar tamir edilir.
+- **Hava, etkiler ve radyo:** yağmur, lastik izi, duman ve kıvılcım `docs/efekt.js`; tarayıcıda üretilen müzik kanalları `docs/radyo.js`.
+
+Rakipler, polis, rampalar ve meydan okumalar oyun için uydurulmuştur; yollar ve binalar haritanınkidir. Açık veride bir bina yolu bütünüyle kapatıyorsa orası geçilebilir sayılır (`docs/gecit.js`).
 
 ## Meydanlar ve bulvarlar
 

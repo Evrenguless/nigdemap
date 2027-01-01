@@ -13,6 +13,7 @@ precision mediump sampler2DArray;
 const ORTAK = `
 const vec3 GUNES = vec3(-0.405, -0.579, 0.707);
 uniform float gece;
+uniform float kapali; // bulut: yağmurda 1
 uniform vec4 pus; // renk, kameranın baktığı noktaya uzaklık
 uniform vec3 goz; // kameranın yeri, metre
 uniform sampler2DShadow golge; uniform mat4 golgeM; uniform float golgeAdim;
@@ -28,8 +29,9 @@ float golgede(vec3 p, vec3 n) {
   return mix(1.0, t / float((2 * YUMUSAK + 1) * (2 * YUMUSAK + 1)), ic);
 }
 vec3 aydinlat(vec3 c, vec3 n, float s) {
-  float g = max(dot(n, GUNES), 0.0);
-  vec3 gunduz = c * (vec3(0.47, 0.53, 0.64) * (0.78 + 0.22 * n.z) + vec3(0.78, 0.70, 0.55) * g * s);
+  float g = max(dot(n, GUNES), 0.0) * (1.0 - 0.82 * kapali);
+  c *= 1.0 - 0.1 * kapali;
+  vec3 gunduz = c * (mix(vec3(0.47, 0.53, 0.64), vec3(0.62, 0.65, 0.70), kapali) * (0.78 + 0.22 * n.z) + vec3(0.78, 0.70, 0.55) * g * s);
   vec3 geceC = c * vec3(0.20, 0.23, 0.36) * (0.70 + 0.45 * g * s);
   return mix(gunduz, geceC, gece) * mix(vec3(1.0), vec3(1.16, 0.96, 0.84), 2.4 * gece * (1.0 - gece)); // gün batarken sıcak
 }
@@ -73,7 +75,7 @@ vec3 kabart(vec3 n, vec3 p, float h) {
   vec3 g = sign(d) * (dFdx(h) * r1 + dFdy(h) * r2);
   return normalize(max(abs(d), 1e-7) * n - g);
 }
-vec3 puslu(vec3 c, float w) { return mix(c, pus.rgb, 0.75 * smoothstep(2.0, 14.0, w / pus.a)); }`;
+vec3 puslu(vec3 c, float w) { return mix(c, pus.rgb, mix(0.75, 0.9, kapali) * smoothstep(2.0 - 1.2 * kapali, 14.0 - 6.0 * kapali, w / pus.a)); }`;
 
 export const BINA_VS = `${BASLIK}
 layout(location=0) in vec3 yer; layout(location=1) in vec2 uv; layout(location=2) in vec4 yon;
@@ -428,7 +430,7 @@ const DERINLIK = `
 uniform vec4 derin; // izdüşümün iki sabiti, metre başına w, görünürlük
 void derinlik() {
   float w = 1.0 / gl_FragCoord.w;
-  float k = min(1.2 * derin.z + 0.03 * w, 0.5 * w);
+  float k = derin.z < 0.0 ? 0.0 : min(1.2 * derin.z + 0.03 * w, 0.5 * w); // eksi: yer kendi derinliğini yazıyor
   // MapLibre derinlik aralığını daraltır; gl_FragDepth'e bunu elle uygula
   gl_FragDepth = clamp(gl_DepthRange.near + gl_DepthRange.diff * (0.5 + 0.5 * (derin.x + derin.y / (w - k))), 0.0, 1.0);
 }`;
@@ -442,7 +444,7 @@ export const ZEMIN_FS = `${BASLIK}
 in vec3 vYer; in vec4 vRenk; in vec3 vYon; in float vW;
 // yuzey1: asfalt, kaldırım; yuzey2: yeşil, taş, saha; yuzey3: yerin türü ve tonu, kaldırım döşemesi; yuzey4: bina, toprak yol, su (araclar/sehir_zemin.py)
 uniform sampler2D yuzey1; uniform sampler2D yuzey2; uniform sampler2D yuzey3; uniform sampler2D yuzey4;
-uniform vec4 alan; uniform vec4 sinir; uniform vec3 odak; uniform float yalnizGolge;
+uniform vec4 alan; uniform vec4 sinir; uniform vec3 odak; uniform float yalnizGolge; uniform float islak;
 out vec4 cikti;
 ${ORTAK}
 ${DERINLIK}
@@ -663,6 +665,16 @@ void main() {
     vec3 suC = mix(vec3(0.13, 0.22, 0.22), vRenk.rgb * 0.55, 0.35) * mix(vec3(1.0), vec3(0.16, 0.20, 0.34), gece);
     vec3 gokC = mix(vec3(0.62, 0.74, 0.86), vec3(0.05, 0.07, 0.15), gece);
     son = mix(son, mix(suC, gokC, yans) * (0.6 + 0.4 * s), su);
+  }
+  if (islak > 0.01) { // yağmurda yer koyulaşır, asfaltta gök ve ışıklar parlar
+    float yol = max(asf, kal * 0.55);
+    son *= 1.0 - islak * (0.16 + 0.24 * yol);
+    vec3 bak = normalize(goz - vYer);
+    float birikinti = smoothstep(0.42, 0.72, genis.b * 0.55 + iri.b * 0.55) * asf;
+    vec3 sn = normalize(mix(n, vec3(0.0, 0.0, 1.0), birikinti) + vec3((ince.r - 0.5) * 0.10 * (1.0 - birikinti), (ince.g - 0.5) * 0.10 * (1.0 - birikinti), 0.0) * yakin);
+    float yans = (0.05 + 0.95 * pow(1.0 - max(dot(bak, sn), 0.0), 5.0)) * yol * (0.45 + 0.55 * birikinti);
+    vec3 gokC = mix(vec3(0.58, 0.64, 0.70), vec3(0.10, 0.10, 0.15) + vec3(0.28, 0.17, 0.07) * iri.r, gece);
+    son = mix(son, gokC, clamp(yans * islak * 0.85, 0.0, 0.8));
   }
   derinlik();
   cikti = vec4(puslu(son, vW) * a, a);
@@ -1058,10 +1070,10 @@ void main() {
 // Oyundaki işaretler: gidilecek yerin ışık sütunu ve toplanan elmalar
 export const ISARET_VS = `${BASLIK}
 layout(location=0) in vec3 yer; layout(location=1) in vec3 yon; layout(location=2) in vec3 renk;
-uniform mat4 matris; uniform vec4 konum; uniform vec3 olcek; out vec3 vYer; out vec3 vYon; out vec3 vRenk; out float vZ; out float vW;
+layout(location=3) in vec3 eksenX; layout(location=4) in vec3 eksenY; layout(location=5) in vec3 eksenZ; layout(location=6) in vec3 konum; // duruşu: dönüş ve ölçek
+uniform mat4 matris; out vec3 vYer; out vec3 vYon; out vec3 vRenk; out float vZ; out float vW;
 void main() {
-  float c = cos(konum.w), s = sin(konum.w); vec3 p = yer * olcek;
-  vYer = konum.xyz + vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z); vYon = vec3(yon.x * c - yon.y * s, yon.x * s + yon.y * c, yon.z);
+  vYer = konum + eksenX * yer.x + eksenY * yer.y + eksenZ * yer.z; vYon = normalize(eksenX) * yon.x + normalize(eksenY) * yon.y + normalize(eksenZ) * yon.z;
   vRenk = renk; vZ = yer.z; gl_Position = matris * vec4(vYer, 1.0); vW = gl_Position.w;
 }`;
 export const ISARET_FS = `${BASLIK}
@@ -1081,3 +1093,39 @@ void main() {
   vec3 c = vRenk * (0.85 + 0.3 * texture(gurultu, vec2(atan(n.y, n.x) * 0.5, n.z * 0.2)).r);
   cikti = vec4(puslu(min(aydinlat(c, n, 1.0) + par * 0.7 * (1.0 - gece) + c * 0.22 * (1.0 - 0.6 * gece), vec3(1.2)), vW), 1.0);
 }`;
+
+// Lastik izleri, duman, kıvılcım ve yağmur (docs/efekt.js)
+export const IZ_VS = `${BASLIK}
+layout(location=0) in vec3 yer; layout(location=1) in float koyu; uniform mat4 matris; uniform vec3 goz; out float vK; out float vW;
+void main() { gl_Position = matris * vec4(yer, 1.0); vW = distance(yer, goz); vK = koyu; }`;
+export const IZ_FS = `${BASLIK}
+in float vK; in float vW; out vec4 cikti;
+void main() { cikti = vec4(0.0, 0.0, 0.0, vK * (1.0 - smoothstep(60.0, 150.0, vW))); }`;
+export const TOZ_VS = `${BASLIK}
+layout(location=0) in vec2 kose; layout(location=1) in vec4 yer; layout(location=2) in vec4 renk; layout(location=3) in vec4 ek; // boy | saydamlık | dönüş, ışıma, uzama
+uniform mat4 matris; uniform vec3 goz; uniform vec3 sag; uniform vec3 ust; out vec2 vK; out vec4 vRenk; out float vIsima; out float vW;
+void main() {
+  float c = cos(ek.x), s = sin(ek.x); vec2 k = vec2(kose.x, kose.y * (1.0 + ek.z)); k = vec2(k.x * c - k.y * s, k.x * s + k.y * c) * yer.w;
+  gl_Position = matris * vec4(yer.xyz + sag * k.x + ust * k.y, 1.0); vK = kose; vRenk = renk; vIsima = ek.y; vW = distance(yer.xyz, goz);
+}`;
+export const TOZ_FS = `${BASLIK}
+in vec2 vK; in vec4 vRenk; in float vIsima; in float vW; out vec4 cikti;
+${ORTAK}
+void main() {
+  float r = dot(vK, vK); if (r > 1.0) discard;
+  float l = vIsima > 0.5 ? 1.0 : 0.72 + 0.5 * texture(gurultu, vK * 0.23 + vRenk.xy).r;
+  float a = vRenk.a * (1.0 - r) * (vIsima > 0.5 ? 1.0 - r * 0.5 : l);
+  vec3 c = vRenk.rgb * (vIsima > 0.5 ? 1.6 : mix(1.0, 0.24, gece) * (0.8 + 0.2 * vK.y));
+  cikti = vec4(puslu(c, vW) * a, vIsima > 0.5 ? a * 0.15 : a);
+}`;
+export const YAGMUR_VS = `${BASLIK}
+layout(location=0) in vec4 damla; uniform mat4 matris; uniform vec3 goz; uniform float zaman; uniform vec3 akis; out float vA;
+void main() {
+  vec3 kutu = vec3(26.0, 26.0, 13.0);
+  vec3 p = mod(damla.xyz * kutu + akis * zaman * (0.85 + 0.3 * fract(damla.x * 91.0)) - goz, kutu) - kutu * 0.5 + goz + vec3(0.0, 0.0, 2.0);
+  p -= akis * damla.w * 0.022; vA = 1.0 - damla.w * 0.8;
+  gl_Position = matris * vec4(p, 1.0);
+}`;
+export const YAGMUR_FS = `${BASLIK}
+in float vA; uniform float gece; uniform float yagis; out vec4 cikti;
+void main() { float a = vA * yagis * 0.55; cikti = vec4(mix(vec3(0.82, 0.86, 0.92), vec3(0.42, 0.46, 0.58), gece) * a, a); }`;

@@ -16,6 +16,7 @@ export class Oyun {
     this.kayit = {
       para: Number(k.para) || 0, is: Number(k.is) || 0, elma: Array.isArray(k.elma) ? k.elma.filter(Number.isInteger) : [],
       xp: Number(k.xp) || 0, biten: nesne(k.biten), rekor: nesne(k.rekor), araclar: Array.isArray(k.araclar) && k.araclar.includes(0) ? k.araclar.filter((t) => t >= 0 && t < 4) : [0], arac: Number(k.arac) || 0, renk: k.renk >= 0 && k.renk < 6 ? k.renk : 0, taksi: Boolean(k.taksi),
+      kombo: Number(k.kombo) || 0, etk: nesne(k.etk), gel: nesne(k.gel), gunluk: Array.isArray(k.gunluk?.sec) && Array.isArray(k.gunluk?.say) ? k.gunluk : null, hasar: nesne(k.hasar), polis: k.polis !== false, radyo: typeof k.radyo === 'string' ? k.radyo : 'oto',
     };
   }
 
@@ -43,7 +44,7 @@ export class Oyun {
 
   /** Her şeyi baştan */
   sifirla() {
-    Object.assign(this.kayit, { para: 0, is: 0, elma: [], xp: 0, biten: {}, rekor: {}, araclar: [0], arac: 0, renk: 0, taksi: false });
+    Object.assign(this.kayit, { para: 0, is: 0, elma: [], xp: 0, biten: {}, rekor: {}, araclar: [0], arac: 0, renk: 0, taksi: false, kombo: 0, etk: {}, gel: {}, gunluk: null, hasar: {} });
     this.kaydet();
     this.yaz();
   }
@@ -156,7 +157,7 @@ export class Oyun {
     if (this.rotaZamani > 0) return;
     this.rotaZamani = 2.5;
     this.gosterilen = { ...hedef };
-    this.rota = this.ag.rota([m.x, m.y], [hedef.x, hedef.y], yuruyor) ?? this.rota;
+    this.rota = hedef.yol ? { nokta: hedef.yol, uzun: hedef.yol.length * 4 } : this.ag.rota([m.x, m.y], [hedef.x, hedef.y], yuruyor) ?? this.rota;
   }
 
   /** Rotada m'den [metre, ...] kadar ilerideki noktalar: [[x, y, yön], ...]; hedefi geçenler verilmez */
@@ -189,18 +190,30 @@ export class Oyun {
   bindir() {
     const { is } = this;
     this.yayalar.liste = this.yayalar.liste.filter((p) => p !== is.kisi);
-    Object.assign(is, { asama: 'git', kisi: null, bekle: 0, sure: Math.round(is.uzun / 7.5 + 30) });
+    Object.assign(is, { asama: 'git', kisi: null, bekle: 0, keyif: 1, sure: Math.round(is.uzun / 7.5 + 30) });
     this.rotaZamani = 0;
     this.ses.kapi();
     this.duyur(`${is.hedef.ad}, lütfen. ${saat(is.sure)} içinde varırsan bahşiş var.`);
   }
 
+  /** Yolcu varken çarpma ve savrulma; hiz m/sn */
+  sarsildi(hiz) {
+    const { is } = this;
+    if (is?.asama !== 'git') return;
+    is.keyif = Math.max(0, is.keyif - Math.min(0.35, hiz * 0.03));
+    if (this.soylendi > performance.now()) return;
+    this.soylendi = performance.now() + 6000;
+    const soz = hiz > 8 ? ['Ne yapıyorsun, canımıza mı kastın?', 'Aman Allah\'ım, indir beni!', 'Ehliyeti nereden aldın sen?'] : ['Biraz yavaş evladım.', 'Arabaya yazık, yavaş.', 'Acelemiz yok kardeşim.'];
+    this.duyur(`Yolcu: "${soz[Math.floor(Math.random() * 3)]}"`);
+  }
+
   indir(ana) {
     const { is } = this;
     const ucret = Math.round(((ACILIS + (is.uzun / 1000) * KM) * (this.carpan ?? 1)) / 5) * 5;
-    const bahsis = is.sure > 0 ? Math.round((ucret * HIZLI) / 5) * 5 : 0;
+    const bahsis = is.sure > 0 ? Math.round((ucret * HIZLI * (is.keyif ?? 1) * 1.3) / 5) * 5 : 0;
     this.kayit.para += ucret + bahsis;
     this.kayit.is++;
+    this.say?.('taksi', 1);
     this.kaydet();
     this.birak();
     this.yaz();
@@ -299,6 +312,27 @@ export class Oyun {
       g.textAlign = 'center';
       g.fillText('!', p, q + 5);
     }
+    // Meydan okumalar ve polis
+    for (const e of this.noktalar ?? []) {
+      if (Math.abs(e.x - m.x) > S || Math.abs(e.y - m.y) > S) continue;
+      const [p, q] = yer(e.x, e.y);
+      g.save();
+      g.translate(p, q);
+      g.rotate(Math.PI / 4);
+      g.fillStyle = e.renk;
+      g.strokeStyle = '#fff';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.rect(-9, -9, 18, 18);
+      g.fill();
+      g.stroke();
+      g.restore();
+      g.fillStyle = '#fff';
+      g.font = 'bold 13px sans-serif';
+      g.textAlign = 'center';
+      g.fillText(e.harf, p, q + 5);
+    }
+    for (const v of this.ag.liste) if (v.hedef && v.surucu) nokta(yer(v.x, v.y, true), v.polis ? 8 : 7, v.polis ? (Math.floor(performance.now() / 200) % 2 ? '#1b46e0' : '#e0261b') : '#d9731a');
     if (hedef) nokta(yer(hedef.x, hedef.y, true), 9, hedef.renk);
     if (yuruyor) nokta(yer(ana.x, ana.y, true), 7, '#1f4fa3');
     const [p, q] = yer(m.x, m.y);
