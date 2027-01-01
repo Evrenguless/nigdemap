@@ -94,7 +94,12 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 - **Tarihî taş yapılar:** Göncü Konağı, E. Efe Yavaşcan'ın [makalesindeki](https://dergipark.org.tr/tr/download/article-file/4060943) ölçülü plan ve görünüşlerden;
   çevresindeki altı Cullaz Sokak evi [sokak fotoğraflarından](https://aile.gov.tr/nigde/haberler/tarihi-nigde-evleri/), ev ev eşleştirilemediği için cepheleri örnektir.
   [Dumlupınar (Prodromos Rum Okulu)](https://nigdedumlupinar.meb.k12.tr/meb_iys_dosyalar/51/01/339504/resimler/2016_10/17152031_dsc_0713.jpg) ile yanındaki eski erkek ve kız mektepleri [Rum okulları makalesi](https://dergipark.org.tr/tr/download/article-file/1931897) ve fotoğraflardan;
-  Öğretmenevi Kültür Portalı ve haritane.com fotoğraflarından. Arka cepheler tahmindir. Kadıoğlu Konağı'nın fotoğrafı bulundu ama kesin yeri doğrulanamadığı için modellenmedi.
+  Öğretmenevi Kültür Portalı ve haritane.com fotoğraflarından. Arka cepheler tahmindir.
+- **Kalan kamu binaları:** taban uydudan, cephe ve boylar fotoğraflara gözle bakılarak. Eğitim ve Araştırma Hastanesi'nin eski binaları ile yeni ana bloğu, SGK, İl Özel İdaresi ve kapısı,
+  Ömer Halisdemir Üniversitesi'nin kapısı ve Bankalar Caddesi'ndeki [eski Emniyet binasına taşınan](https://www.borhaber.net/nigde-defterdarligi-yeni-binasina-tasindi) Defterdarlık (önceden yanlışlıkla "BANKA" yazıyordu).
+  Yeni hastane bloğu uyduda hâlâ şantiye olduğu için çevresindeki yollar ve kat boyları yaklaşıktır. Defterdarlık'ın yan blokları, hastanenin avluları ve bütün arka cepheler tahmindir.
+- **Kadıoğlu Konağı (1861):** yeri [Wiki Loves Monuments kaydından](https://vikianitlariseviyor.toolforge.org/monuments/Q139425013), taban uydudan; sokağa bakan iki cephesi fotoğraflara göre.
+  Sokağın ucundaki dilimli kemerli kapı cephesinin yeri sokak fotoğrafındaki bakıştan çıkarıldı, kesin değildir.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):
@@ -202,6 +207,8 @@ Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve par
 ### Fizik, meydan okumalar ve polis
 
 - **Fizik:** `docs/fizik.js` her arabanın ağırlığını, motorunu, vitesini, dört tekerinin süspansiyonunu ve lastik tutuşunu hesaplar; el freniyle savrulur, rampadan uçar, yağmurda kayar. `docs/dunya.js` çarpılan trafiği ve yol kenarındaki duba, varil, koli gibi eşyaları aynı kurallarla savurur.
+- **Vites ve motor sesi:** otomatik vites gaza göre değiştirir, sakin sürüşte motor 2.000-3.000 devirde kalır. Ses hazır kayıt değildir: `docs/motor.js` silindirlerin ateşleme vuruşlarından üretir, devre ve gaza göre değişir; her araç türünün motoru ayrıdır.
+- **Kuvvetli coupe:** sekiz silindirli, 415 beygirlik, arkadan itişli araç; garajda hazır ve ücretsizdir. Belli bir marka değildir.
 - **Meydan okumalar:** `docs/etkinlik.js`. Rakipli yarış, savrulma, kurye serisi, kaçak kovalama, radar ve atlama rampası; üçer yıldız, rekor ve her gün değişen üç hedef. Haritadaki renkli işaretlerden ya da defterdeki "Meydan okuma" sayfasından açılır.
 - **Kombo ve nitro:** `docs/akis.js`. Savrulma, kıl payı geçiş ve atlayış kombo yapar, kombo nitroyu doldurur ve para verir; çarpınca yanar.
 - **Polis:** `docs/polis.js`. Çarpıp kaçmak ya da kırmızıda geçmek polisi peşine takar; gözden kaybolunca vazgeçer. Ayarlardan kapatılabilir.

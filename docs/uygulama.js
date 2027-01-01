@@ -75,7 +75,7 @@ function stil() {
   const ara = sinif('tertiary', 'minor', 'service');
   const ad = ['coalesce', ['get', 'name:tr'], ['get', 'name']];
   const yazi = { 'text-color': r.yazi, 'text-halo-color': r.hale, 'text-halo-width': 1.6 };
-  const kutu = { 'fill-extrusion-color': binaRengi(r), 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true };
+  const kutu = { 'fill-extrusion-color': binaRengi(r), 'fill-extrusion-base': ['coalesce', ['get', 'b'], 0], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true };
   const anitBoya = {
     'fill-extrusion-color': anitRengi(r), 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true,
   };
@@ -154,7 +154,7 @@ function stil() {
       // Görünmez: ayrıntılı binalara tıklanabilsin diye
       {
         id: 'binalar-secim', type: 'fill-extrusion', source: 'bina', minzoom: 15, filter: ['has', 'd'],
-        paint: { 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 },
+        paint: { 'fill-extrusion-base': ['coalesce', ['get', 'b'], 0], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': 0 },
       },
       { id: 'anitlar-genel', type: 'fill-extrusion', source: 'anit', minzoom: 13, maxzoom: 15, paint: anitBoya },
       { id: 'anitlar-uzak', type: 'fill-extrusion', source: 'anit', minzoom: 15, filter: anitSuzgeci(), paint: anitBoya },

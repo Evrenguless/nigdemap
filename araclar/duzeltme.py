@@ -72,7 +72,7 @@ def main():
             halka = [[round(O[0] + (x + a * h) / KX, 7), round(O[1] + (y + c * h) / KY, 7)] for x, y in k["h"] + k["h"][:1]]
             renk = b["renk"][k.get("cati", {}).get("r", k["r"])]
             oz = {"h": h, "k": 0, "a": round(Polygon(k["h"]).area), "e": 2, "ad": b["ad"], "r": "".join(f"{v:02x}" for v in renk), "u": 1}
-            veri["features"].append({"type": "Feature", "properties": oz | ({"ic": 1} if k["z"][0] else {}), "geometry": {"type": "Polygon", "coordinates": [halka]}})
+            veri["features"].append({"type": "Feature", "properties": oz | ({"ic": 1, "b": k["z"][0]} if k["z"][0] else {}), "geometry": {"type": "Polygon", "coordinates": [halka]}})
     yaz("binalar.geojson", veri)
 
     bilgi = json.loads((CIKTI / "bilgi.json").read_text(encoding="utf-8"))

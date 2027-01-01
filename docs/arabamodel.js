@@ -34,7 +34,7 @@ class Ag {
     if (kapak) for (const [i, ters] of [[0, false], [n - 1, true]]) {
       const h = satir[i];
       const orta = [0, 1, 2].map((e) => h.reduce((t, p) => t + p.yer[e], 0) / m);
-      nokta.push({ yer: orta, loc: [h[0].loc[0], 0, orta[2]], tip: h[0].tip, uz: 0 });
+      nokta.push({ yer: orta, loc: [h[0].loc[0], 0, orta[2]], tip: h[0].tip, uz: h[0].uz });
       for (let j = 0; j < m; j++) { const u = [nokta.length - 1, i * m + ((j + 1) % m), i * m + j]; yuz.push(ters ? u.reverse() : u); }
     }
     this.ekle(nokta, yuz);
@@ -64,7 +64,7 @@ class Ag {
 }
 
 /** Gövde. Ayrıntı koordinatı bütün modellerde binek arabanın ölçüsüne çevrilir: gölgelendirici farı, plakayı aynı yerde bulur. */
-function govde({ bel, en, cati, tavanEn, on, arka, teker, tekerR = 0.33, taban = 0.23 }) {
+function govde({ bel, en, cati, tavanEn, on, arka, teker, tekerR = 0.33, taban = 0.23, spor = 0, ek = [] }) {
   const g = new Ag();
   const [x0, x1] = [bel[0][0], bel[bel.length - 1][0]];
   const loc = ([x, y, z]) => [x > 0 ? (x * 2.2) / x1 : (x * 2.2) / -x0, (y * 0.9) / en[Math.floor(en.length / 2)][1], z];
@@ -87,8 +87,9 @@ function govde({ bel, en, cati, tavanEn, on, arka, teker, tekerR = 0.33, taban =
     const yari = [[w - 0.07, z], [w - 0.012, z + 0.05], [w, z + (s - z) * 0.4], [w - 0.004, z + (s - z) * 0.66], [w - 0.022, s - 0.07], [w - 0.045, s - 0.025], [w - 0.09, s], [w * 0.55, s + 0.022], [0, s + 0.03]];
     const tam = [...yari.map(([y, q]) => [-y, q]), ...yari.slice(0, -1).reverse()];
     // Tampon ortada hafif dışarı taşar
-    return tam.map(([y, q]) => { const yer = [u + uc * 0.05 * Math.sin((Math.PI * (q - z)) / Math.max(s - z, 0.1)) * (1 - 0.4 * (y / w) ** 2), y, q]; return { yer, loc: loc(yer), tip }; });
+    return tam.map(([y, q]) => { const yer = [u + uc * 0.05 * Math.sin((Math.PI * (q - z)) / Math.max(s - z, 0.1)) * (1 - 0.4 * (y / w) ** 2), y, q]; return { yer, loc: loc(yer), tip, uz: spor }; }); // uz: gölgelendirici iki kapılı arabayı bundan tanır
   };
+  for (const [a, b] of ek) g.kutu(a, b, T.alt);
   g.izgara(sira.map((u) => kesit(u)), true);
   // Teker boşluklarının ve altın koyu kaplaması
   const kutu = (a, b) => g.kutu([a, -0.55, taban], [b, 0.55, 0.45], T.alt);
@@ -111,7 +112,7 @@ function govde({ bel, en, cati, tavanEn, on, arka, teker, tekerR = 0.33, taban =
       const ust = k.r - 0.035 * Math.min((k.r - k.s) / 0.1, 1);
       const z = k.s + (ust - k.s) * t;
       const yer = [k.u, y * (k.w + (k.wt - k.w) * t + 0.015 * Math.sin(Math.PI * t)), z];
-      return { yer, loc: [loc(yer)[0], y * 0.8, (z - k.s) / Math.max(ust - k.s, 0.01)], tip: T.yan, uz: (k.r - z) * dik(i) };
+      return { yer, loc: [loc(yer)[0], y * (0.8 + 0.1 * spor), (z - k.s) / Math.max(ust - k.s, 0.01)], tip: T.yan, uz: (k.r - z) * dik(i) };
     }));
     g.izgara(y < 0 ? h : h.map((q) => [...q].reverse()));
   }
@@ -121,7 +122,7 @@ function govde({ bel, en, cati, tavanEn, on, arka, teker, tekerR = 0.33, taban =
       const yer = [k.u, y * k.wt, k.r + z * e];
       // Ayrıntı: x yerine cam üzerindeki yer; ön cam 1..2, tavan 0..1, arka cam -1..0
       const t = k.u > on ? 1 + (k.u - on) / (cati[cati.length - 1][0] - on) : k.u < arka ? (k.u - arka) / (arka - cati[0][0]) : 0.5;
-      return { yer, loc: [t, y, 0], tip: T.ust, uz: (1 - Math.abs(y)) * k.wt };
+      return { yer, loc: [t, y, spor], tip: T.ust, uz: (1 - Math.abs(y)) * k.wt };
     });
   }));
   // Yan aynalar
@@ -222,13 +223,21 @@ export function arabaModelleri() {
     bel: [[-2.15, 0.94], [-2.1, 1.05], [-1.9, 1.06], [0.4, 1.04], [1.05, 1.02], [1.4, 0.98], [1.85, 0.84], [2.12, 0.72], [2.22, 0.6]], en: ON_EN.map(([x, w]) => [x > 0 ? (x * 2.22) / 2.2 : (x * 2.15) / 2.2, x < -1.5 ? Math.min(w * 1.06, 0.9) : w]),
     cati: [[-2.12, 1.06], [-2.02, 1.74], [-1.75, 1.83], [0.1, 1.84], [0.42, 1.76], [1.36, 1.0]], tavanEn: 0.7, on: 0.42, arka: -2.02, teker: [-1.36, 1.42],
   };
+  const kupe = { // kuvvetli, iki kapılı, arkaya akan tavanlı araba
+    bel: [[-2.28, 0.82], [-2.21, 0.97], [-2.02, 1.01], [-1.5, 1.0], [-0.5, 0.94], [0.6, 0.905], [1.0, 0.895], [1.7, 0.825], [2.15, 0.71], [2.34, 0.58]],
+    en: [[-2.28, 0.72], [-2.2, 0.85], [-1.95, 0.935], [-1.4, 0.965], [-0.5, 0.94], [0.3, 0.935], [1.4, 0.955], [1.95, 0.9], [2.22, 0.79], [2.34, 0.66]],
+    cati: [[-2.04, 1.0], [-1.4, 1.19], [-0.8, 1.32], [-0.3, 1.355], [0.05, 1.325], [1.0, 0.89]], tavanEn: 0.59, on: 0.05, arka: -0.8, teker: [-1.4, 1.44], tekerR: 0.35, taban: 0.17, spor: 1,
+    ek: [[[-2.3, -0.8, 1.09], [-2.04, 0.8, 1.115]], [[-2.2, -0.62, 0.95], [-2.1, -0.58, 1.1]], [[-2.2, 0.58, 0.95], [-2.1, 0.62, 1.1]], [[1.05, -0.24, 0.86], [1.42, 0.24, 0.935]],
+      [[2.05, -0.68, 0.16], [2.37, 0.68, 0.18]], ...[-0.66, -0.52, 0.52, 0.66].map((y) => [[-2.34, y - 0.045, 0.24], [-2.1, y + 0.045, 0.32]])], // kanat, kaput girişi, ön etek, egzozlar
+  };
   const tur = (m, r, y, kabin) => {
     const [a, b] = [m.bel[0][0], m.bel[m.bel.length - 1][0]];
     return { ag: govde(m), tekerler: [m.teker[1], m.teker[0], y], r, boy: b - a, en: 1.8 * (m.en[4][1] / 0.9), olcu: [(a + b) / 2, (b - a) / 2 - 0.05, m.bel[3][1], ...kabin] };
   };
   const dolmus = { ag: midibus([-1.75, 2.15], 0.42), tekerler: [2.15, -1.75, 0.95], r: 0.42, buyuk: 0.42 / 0.33, boy: 7.2, en: 2.26, olcu: [0, 3.5, 1.3, -0.05, 3.4, 1.0, 2.75] };
   return {
-    turler: [tur(sedan, 0.33, 0.785, [-0.32, 1.05, 0.68, 1.44]), tur(kasa, 0.33, 0.775, [-0.4, 1.2, 0.68, 1.47]), tur(minibus, 0.35, 0.865, [-0.5, 2.15, 0.9, 2.26]), tur(ticari, 0.33, 0.785, [-0.55, 1.5, 0.76, 1.82]), dolmus],
+    turler: [tur(sedan, 0.33, 0.785, [-0.32, 1.05, 0.68, 1.44]), tur(kasa, 0.33, 0.775, [-0.4, 1.2, 0.68, 1.47]), tur(minibus, 0.35, 0.865, [-0.5, 2.15, 0.9, 2.26]), tur(ticari, 0.33, 0.785, [-0.55, 1.5, 0.76, 1.82]), dolmus,
+      { ...tur(kupe, 0.35, 0.83, [-0.45, 1.15, 0.7, 1.33]), buyuk: 0.35 / 0.33 }],
     teker: tekerlek(0.33, 0.21), ic: icMekan(),
   };
 }

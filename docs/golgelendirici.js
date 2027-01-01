@@ -792,21 +792,24 @@ void main() {
   float yanip = step(0.5, fract(zaman * 1.4));
   if (t < 0.5) { // gövde sacı
     vec3 p = vLoc;
-    float ay = abs(p.y), satir = floor(vBoya.a * 7.99);
+    float ay = abs(p.y), satir = floor(vBoya.a * 7.99), spor = step(0.5, vTur.y);
     if (icerden > 0.5 && (arka || (p.x < 0.98 && p.x > -1.9))) discard;
     bool yanYuz = ay > 0.8 && p.z < 0.93;
     if (yanYuz) {
       float z = smoothstep(0.27, 0.33, p.z) * (1.0 - smoothstep(0.90, 0.93, p.z));
-      float d = max(max(cz(p.x - 0.86 + 0.05 * smoothstep(0.6, 0.3, p.z), 0.006, e.x), cz(p.x + 0.17, 0.006, e.x)), cz(p.x + 1.03 - 0.16 * smoothstep(0.75, 0.45, p.z), 0.006, e.x)) * z;
+      float d = max(max(cz(p.x - 0.86 + 0.05 * smoothstep(0.6, 0.3, p.z), 0.006, e.x), cz(p.x + 0.17 + 0.28 * spor, 0.006, e.x)), cz(p.x + 1.03 - 0.16 * smoothstep(0.75, 0.45, p.z), 0.006, e.x) * (1.0 - spor)) * z;
       d = max(d, cz(p.z - 0.305, 0.005, e.z) * step(-0.87, p.x) * step(p.x, 0.81));
       c *= 1.0 - 0.8 * d; cila *= 1.0 - d;
-      float kol = max(k4(p.xz, vec2(-0.10, 0.795), vec2(0.08, 0.825), e.xz), k4(p.xz, vec2(-0.98, 0.795), vec2(-0.80, 0.825), e.xz));
+      float kol = max(k4(p.xz, vec2(-0.10, 0.795), vec2(0.08, 0.825), e.xz), k4(p.xz, vec2(-0.98, 0.795), vec2(-0.80, 0.825), e.xz) * (1.0 - spor));
       c = mix(c, c * 0.55 + 0.12, kol);
       n.z += 0.35 * (smoothstep(0.70, 0.735, p.z) - smoothstep(0.735, 0.80, p.z)) * step(ay, 2.0) * sign(1.0); // yandaki kıvrım
       float etek = 1.0 - smoothstep(0.285, 0.295, p.z);
       mat = max(mat, etek); c = mix(c, vec3(0.05), etek);
       float yan = k4(p.xz, vec2(1.02, 0.60), vec2(1.13, 0.63), e.xz);
       c = mix(c, vec3(0.9, 0.5, 0.1), yan); isikli += vec3(1.0, 0.45, 0.05) * yan * yanip * step(0.5, vIsik.y * sign(p.y));
+    }
+    if (spor > 0.5 && n.z > 0.5) { // kaput ve bagajda iki şerit
+      float ser = k4(vec2(ay, 0.0), vec2(0.10, -1.0), vec2(0.34, 1.0), e.yz); c = mix(c, dot(c, vec3(0.33)) < 0.09 ? vec3(0.62) : vec3(0.035), ser);
     }
     if (p.x > 1.75) { // ön
       float far = step(p.x, 9.0) * k4(vec2(ay, p.z), vec2(0.43, 0.575 + 0.05 * smoothstep(0.4, 0.8, ay)), vec2(0.84, 0.675 + 0.05 * smoothstep(0.4, 0.85, ay)), e.yz + 0.004) * smoothstep(1.86, 1.89, p.x);
@@ -831,6 +834,7 @@ void main() {
     if (p.x < -1.75) { // arka
       float ug = step(p.x, -1.96);
       float s = k4(vec2(ay, p.z), vec2(0.50, 0.70), vec2(0.92, 0.845), e.yz + 0.004) * (1.0 - smoothstep(-1.90, -1.87, p.x));
+      if (spor > 0.5) s = k4(vec2(ay, p.z), vec2(-1.0, 0.845), vec2(0.90, 0.905), e.yz + 0.004) * (1.0 - smoothstep(-1.90, -1.87, p.x)); // boydan boya ince lamba
       float geri = s * k4(vec2(ay, p.z), vec2(0.50, 0.70), vec2(0.62, 0.755), e.yz), sin1 = s * k4(vec2(ay, p.z), vec2(0.62, 0.70), vec2(1.0, 0.755), e.yz);
       float dilim = 0.75 + 0.25 * smoothstep(0.2, 0.6, abs(fract(p.z / 0.03) - 0.5) * 2.0);
       vec3 cr = mix(mix(vec3(0.50, 0.02, 0.03) * dilim, vec3(0.8), geri), vec3(0.62, 0.22, 0.04), sin1);
@@ -850,16 +854,17 @@ void main() {
     float kir = vIsik.w * (1.0 - smoothstep(0.25, 0.62, p.z)) * (0.5 + 0.7 * texture(gurultu, vec2(p.x * 0.7, p.z * 1.4) + vBoya.a).r) * step(abs(n.z), 0.8);
     c = mix(c, vec3(0.43, 0.38, 0.31), clamp(kir, 0.0, 0.5)); cila *= 1.0 - 0.8 * clamp(kir, 0.0, 1.0);
   } else if (t < 1.5) { // kabinin yanı: v = vLoc.z, çerçeve uzaklığı = vTur.y
-    float x = vLoc.x, v = vLoc.z, ev = e.z;
+    float x = vLoc.x, v = vLoc.z, ev = e.z, spor = step(0.85, abs(vLoc.y));
     float ic = smoothstep(0.075 - e.x, 0.075 + e.x, vTur.y) * smoothstep(0.05, 0.05 + ev, v) * (1.0 - smoothstep(-1.42, -1.42 + 0.03, -1.0 * x - 2.84 + 0.0));
     ic *= smoothstep(-1.36, -1.34, x);
-    float orta = 1.0 - smoothstep(0.035, 0.035 + e.x, abs(x + 0.17)), ince = 1.0 - smoothstep(0.012, 0.012 + e.x, abs(x + 0.98));
+    float orta = 1.0 - smoothstep(0.035, 0.035 + e.x, abs(x + 0.17 + 0.3 * spor)), ince = (1.0 - smoothstep(0.012, 0.012 + e.x, abs(x + 0.98))) * (1.0 - spor);
     float seffaf = ic * (1.0 - max(orta, ince));
     float bant = ic * max(orta, ince) + (1.0 - ic) * smoothstep(0.045, 0.05, vTur.y) * smoothstep(-1.40, -1.38, x);
     if (icerden > 0.5) { if (seffaf > 0.5) discard; c = vec3(0.42, 0.41, 0.39); cila = 0.0; }
     else { c = mix(c, vec3(0.025), bant); mat = max(mat, bant * 0.7); cam = seffaf; }
   } else if (t < 2.5) { // tavan ve camlar
     float w = vLoc.x, seffaf = 0.0;
+    if (vLoc.z > 0.5) { float ser = k4(vec2(abs(vLoc.y) * 0.95, 0.0), vec2(0.16, -1.0), vec2(0.56, 1.0), e.yz); c = mix(c, dot(c, vec3(0.33)) < 0.09 ? vec3(0.62) : vec3(0.035), ser); }
     if (w > 1.0) seffaf = smoothstep(0.055, 0.055 + e.y, vTur.y) * smoothstep(1.03, 1.03 + e.x, w);
     else if (w < 0.0) seffaf = smoothstep(0.09, 0.09 + e.y, vTur.y) * (1.0 - smoothstep(-0.05, -0.05 + e.x, w)) * smoothstep(-0.96, -0.94, w);
     float cerceve = (w > 1.0 || w < 0.0) ? smoothstep(0.03, 0.035, vTur.y) * (1.0 - seffaf) : 0.0;

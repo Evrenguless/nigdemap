@@ -65,7 +65,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   let pad = { x: 0, y: 0, gaz: 0, fren: 0, el: false, nitro: false, kos: false };
   const ekran = new Ekran();
   // Yükün konacağı yer: tavanın yüksekliği ve ortasının aracın ortasından kaç metre geride olduğu
-  const TAVAN = [[1.45, 0.42], [1.48, 0.5], [2.27, 0.6], [1.84, 0.55], [2.75, 1]].map(([ust, geri]) => ({ ust, geri }));
+  const TAVAN = [[1.45, 0.42], [1.48, 0.5], [2.27, 0.6], [1.84, 0.55], [2.75, 1], [1.36, 0.4]].map(([ust, geri]) => ({ ust, geri }));
   let isiklar;
   let dolmus;
   let saat = 11; // oyundaki saat
@@ -306,7 +306,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     const [c, s] = [Math.cos(a.yon), Math.sin(a.yon)];
     Object.assign(a, { gorunur: false, kamera: a.yon });
     // İç mekânı yalnızca sedanın var; öbürlerinde göz ön camın dışında durur
-    const [on, yan, ust] = a.tur ? [trafik.modeller[a.tur].boy / 2 + 0.05, 0, a.tur === 4 ? 2 : 1.35] : [-0.16, 0.36, 1.25];
+    const [on, yan, ust] = a.tur ? [trafik.modeller[a.tur].boy / 2 + 0.05, 0, { 4: 2, 5: 1.12 }[a.tur] ?? 1.35] : [-0.16, 0.36, 1.25];
     gozden(a.x + on * c - yan * s, a.y + on * s + yan * c, a.z + ust, a.yon, yatis);
   }
 
@@ -380,7 +380,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     else if (kisi?.dolmus) kameraDolmus(dt); else if (kisi) kameraYaya(dt); else kamera(dt);
     const gaz = kisi || g.dur ? 0 : a.hiz <= 0 ? Math.max(g.gaz, g.fren) : g.gaz;
     const bindigi = kisi?.dolmus;
-    const devir = ses.adim(bindigi ? bindigi.hiz : a.hiz, bindigi ? Number(bindigi.fren < 0.3 && bindigi.hiz > 0.5) * 0.6 : gaz, Math.max(kisi ? 0 : a.havada ? 0 : a.kayma, a.siyrik ? 0.4 : 0), dt, !yuruyen && !bozuk, { devir: bindigi || yuruyen ? undefined : a.devir, nitro: a.nitroda, siren: polis.siren(m), yagmur: efekt.yagis, gergin: polis.acik || ['yaris', 'kovala', 'kurye'].includes(etkinlik.aktif?.e.tur), radyo: yuruyen ? 'kapali' : oyun.kayit.radyo });
+    const devir = ses.adim(bindigi ? bindigi.hiz : a.hiz, bindigi ? Number(bindigi.fren < 0.3 && bindigi.hiz > 0.5) * 0.6 : gaz, Math.max(kisi ? 0 : a.havada ? 0 : a.kayma, a.siyrik ? 0.4 : 0), dt, !yuruyen && !bozuk, { devir: bindigi || yuruyen ? undefined : a.devir, tur: bindigi ? 4 : a.tur, vitesAra: !bindigi && a.vitesAra > 0, icerden: bindigi ? bakis === 1 : !a.gorunur, yolcu: Boolean(bindigi), nitro: a.nitroda, siren: polis.siren(m), yagmur: efekt.yagis, gergin: polis.acik || ['yaris', 'kovala', 'kurye'].includes(etkinlik.aktif?.e.tur), radyo: yuruyen ? 'kapali' : oyun.kayit.radyo });
     a.siyrik = 0;
     // Kameranın arkasında kalanları çizdirme
     const yon = kisi ? kisi.bak : a.kamera;

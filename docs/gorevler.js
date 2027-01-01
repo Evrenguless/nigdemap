@@ -143,6 +143,7 @@ export const SEVIYELER = [[0, 'Acemi'], [120, 'Çırak'], [330, 'Şoför'], [600
 // tur: docs/arabamodel.js sırası (gücü, hızı ve tutuşu docs/fizik.js); dingil m; kirilma: yükün sarsıntıdan etkilenmesi, ucret: taksi ücretinin katı
 export const ARACLAR = [
   { tur: 0, ad: 'Sedan', ozet: 'İlk göz ağrın', para: 0, dingil: 2.8, kirilma: 1, ucret: 1 },
+  { tur: 5, ad: 'Kuvvetli coupe', ozet: 'Sekiz silindir, 415 beygir, arkadan itişli', para: 0, dingil: 2.84, kirilma: 1.15, ucret: 1 },
   { tur: 1, ad: 'Küçük araba', ozet: 'Çevik, önden çekişli, hızlı', para: 1200, seviye: 1, dingil: 2.6, kirilma: 1, ucret: 1 },
   { tur: 3, ad: 'Hafif ticari', ozet: 'Yükü az sarsar', para: 2000, seviye: 2, dingil: 2.78, kirilma: 0.55, ucret: 1.1 },
   { tur: 2, ad: 'Minibüs', ozet: 'Taksi ücreti bir buçuk kat', para: 3500, seviye: 3, dingil: 3.5, kirilma: 0.9, ucret: 1.5 },

@@ -15,7 +15,8 @@ export class Oyun {
     const nesne = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
     this.kayit = {
       para: Number(k.para) || 0, is: Number(k.is) || 0, elma: Array.isArray(k.elma) ? k.elma.filter(Number.isInteger) : [],
-      xp: Number(k.xp) || 0, biten: nesne(k.biten), rekor: nesne(k.rekor), araclar: Array.isArray(k.araclar) && k.araclar.includes(0) ? k.araclar.filter((t) => t >= 0 && t < 4) : [0], arac: Number(k.arac) || 0, renk: k.renk >= 0 && k.renk < 6 ? k.renk : 0, taksi: Boolean(k.taksi),
+      xp: Number(k.xp) || 0, biten: nesne(k.biten), rekor: nesne(k.rekor), araclar: [...new Set([0, 5, ...(Array.isArray(k.araclar) ? k.araclar.filter((t) => [1, 2, 3].includes(t)) : [])])], arac: k.kupe ? Number(k.arac) || 0 : 5, kupe: true, // kuvvetli araba herkese hediye, ilk açılışta onunla başlanır
+      renk: k.renk >= 0 && k.renk < 6 ? k.renk : 0, taksi: Boolean(k.taksi),
       kombo: Number(k.kombo) || 0, etk: nesne(k.etk), gel: nesne(k.gel), gunluk: Array.isArray(k.gunluk?.sec) && Array.isArray(k.gunluk?.say) ? k.gunluk : null, hasar: nesne(k.hasar), polis: k.polis !== false, radyo: typeof k.radyo === 'string' ? k.radyo : 'oto',
     };
   }
@@ -44,7 +45,7 @@ export class Oyun {
 
   /** Her şeyi baştan */
   sifirla() {
-    Object.assign(this.kayit, { para: 0, is: 0, elma: [], xp: 0, biten: {}, rekor: {}, araclar: [0], arac: 0, renk: 0, taksi: false, kombo: 0, etk: {}, gel: {}, gunluk: null, hasar: {} });
+    Object.assign(this.kayit, { para: 0, is: 0, elma: [], xp: 0, biten: {}, rekor: {}, araclar: [0, 5], arac: 0, renk: 0, taksi: false, kombo: 0, etk: {}, gel: {}, gunluk: null, hasar: {} });
     this.kaydet();
     this.yaz();
   }

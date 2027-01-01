@@ -1,5 +1,7 @@
 // Oyunun fiziği: dört tekerli araç (süspansiyon, lastik tutuşu, ağırlık aktarımı, motor ve vites), çarpışma ve devrilen eşyalar.
 // Saf hesap: çizim ve tarayıcı yok. Metre, saniye, kilogram; +x ileri, +y sol, açılar radyan. Değerler gerçeğe yakın, sürüş kolay olsun diye yardımlıdır.
+import { motoru } from './motor.js';
+
 export const YERCEKIMI = 9.81;
 const aci = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 const sik = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -11,15 +13,16 @@ export const FIZIK = [
   { kutle: 2300, guc: 130e3, enHizli: 33, cekis: 6, arkaPay: 0.9, tutus: 0.92, fren: 8.2, agir: 0.72, yay: 1.5, don: 0.58, teker: [1.75, -1.75, 0.865] },
   { kutle: 1400, guc: 96e3, enHizli: 35, cekis: 7, arkaPay: 0.5, tutus: 1, fren: 9.2, agir: 0.58, yay: 1.65, don: 0.6, teker: [1.42, -1.36, 0.785] },
   { kutle: 5600, guc: 190e3, enHizli: 24, cekis: 4.4, arkaPay: 1, tutus: 0.86, fren: 7.2, agir: 0.95, yay: 1.35, don: 0.68, teker: [2.15, -1.75, 0.95] },
+  { kutle: 1620, guc: 305e3, enHizli: 62, cekis: 11.2, arkaPay: 0.72, tutus: 1.22, fren: 11.8, agir: 0.45, yay: 2.05, don: 0.6, teker: [1.44, -1.4, 0.83], vites: [0.2, 0.32, 0.46, 0.63, 0.83, 1.2], destek: 1 },
 ];
-const VITES = [0.24, 0.4, 0.57, 0.77, 1.06]; // her vitesin en yüksek hızı, aracın en yüksek hızına oranla
+const VITES = [0.24, 0.4, 0.58, 0.8, 1.22]; // her vitesin en yüksek hızı, aracın en yüksek hızına oranla; son vites uzundur, devri düşürür
 const KOSE = [[0, 1], [0, -1], [1, 1], [1, -1]]; // [ön 0 arka 1, sol 1 sağ -1]
 const ADIM = 1 / 120;
 
 /** Sürülebilen araç. Dışarıya: x, y, z, yon, hiz (ileri, m/sn), teker, egim, yatma, tekZ, donus, kayma (0-1), yanal (m/sn²), devir, havada */
 export class Arac {
   constructor(tur = 0, { boy, en } = { boy: 4.4, en: 1.8 }, ayar = {}) {
-    Object.assign(this, { x: 0, y: 0, z: 0, yon: 0, vx: 0, vy: 0, vz: 0, w: 0, teker: 0, egim: 0, yatma: 0, egimH: 0, yatmaH: 0, yolEgimi: 0, donus: 0, devir: 850, vites: 1, vitesAra: 0, kayma: 0, patinaj: 0, yanal: 0, boyuna: 0, havada: false, havaSuresi: 0, drift: 0, hasar: 0, hOnce: null, tekZ: [0, 0, 0, 0], kaygan: 1 });
+    Object.assign(this, { x: 0, y: 0, z: 0, yon: 0, vx: 0, vy: 0, vz: 0, w: 0, teker: 0, egim: 0, yatma: 0, egimH: 0, yatmaH: 0, yolEgimi: 0, donus: 0, devir: 850, vites: 1, vitesAra: 0, istek: 0, kayma: 0, patinaj: 0, yanal: 0, boyuna: 0, havada: false, havaSuresi: 0, drift: 0, hasar: 0, hOnce: null, tekZ: [0, 0, 0, 0], kaygan: 1 });
     this.turKur(tur, { boy, en }, ayar);
   }
 
@@ -110,12 +113,19 @@ export class Arac {
     const gaz = geri ? g.fren : u < -0.6 || g.dur ? 0 : g.gaz;
     const fren = g.dur ? 1 : geri ? 0 : u < -0.6 && g.gaz ? g.gaz : g.fren;
     const oran = Math.abs(u) / f.enHizli;
+    // Otomatik vites: az gazda erken, uzun süre tam gazda ve nitroda geç büyütür
+    const [V, mo] = [f.vites ?? VITES, motoru(this.tur)];
+    const acele = g.nitro && gaz ? 1 : gaz * 0.8;
+    this.istek += (acele - this.istek) * (1 - Math.exp(-dt / (acele > this.istek ? 1.3 : 0.6)));
+    const buyut = 0.42 + 0.46 * this.istek;
     if (this.vitesAra > 0) this.vitesAra -= dt;
-    else if (this.vites < 5 && oran > VITES[this.vites - 1] * 0.96 && !this.kaymaCok) { this.vites++; this.vitesAra = 0.17; }
-    else if (this.vites > 1 && oran < VITES[this.vites - 2] * 0.72) this.vites--;
-    const devirOran = sik(oran / VITES[this.vites - 1] + this.patinaj * 0.35, 0, 1.08);
-    const hedefDevir = 850 + 5400 * (Math.abs(u) < 1.2 && gaz ? 0.25 + gaz * 0.2 + this.patinaj * 0.3 : devirOran);
-    this.devir += (hedefDevir - this.devir) * (1 - Math.exp(-dt * (this.vitesAra > 0 ? 16 : 11)));
+    else if (this.vites < V.length && oran > V[this.vites - 1] * buyut && !this.kaymaCok) { this.vites++; this.vitesAra = 0.2; }
+    else if (this.vites > 1 && oran < V[this.vites - 2] * (buyut - 0.17)) this.vites--;
+    const devirOran = sik(oran / V[this.vites - 1] + this.patinaj * 0.14, 0, 1.03);
+    // Kalkışta debriyaj kaçırır, havada tekerler boşa döner
+    const kavrama = gaz && this.vites === 1 ? mo.rolanti + (mo.enCok * 0.34 - mo.rolanti) * gaz * (0.5 + 0.5 * this.istek) : mo.rolanti;
+    const hedefDevir = havada && gaz ? mo.enCok * 0.85 : Math.max(kavrama, mo.enCok * devirOran);
+    this.devir += (hedefDevir - this.devir) * (1 - Math.exp(-dt * (this.vitesAra > 0 ? 14 : hedefDevir > this.devir ? 7 : 5)));
     const tork = 0.74 + 0.26 * Math.sin(Math.PI * sik(0.12 + devirOran * 0.8, 0, 1)); // düşük ve yüksek devirde zayıflar
     const saglam = 1 - Math.max(0, this.hasar - 40) * 0.006; // ağır hasarda güç düşer
     let Fm = 0;
@@ -152,7 +162,10 @@ export class Arac {
       const yon = Math.sign(bo);
       const durdur = (Math.abs(bo) * N) / YERCEKIMI / dt; // bir adımda durduracak kuvvetten fazlası geri iter
       const direnc = (fren ? fren * m * f.fren * (on ? 0.31 : 0.19) : 0) + (gaz ? 0 : m * (0.22 + Math.abs(u) * 0.014)); // fren ve motor freni
-      const istek = (Fm * (on ? 1 - f.arkaPay : f.arkaPay)) / 2 - yon * Math.min(direnc, durdur);
+      let it = (Fm * (on ? 1 - f.arkaPay : f.arkaPay)) / 2;
+      // Çekiş desteği: virajda gücü kısar, el freniyle savrulurken karışmaz
+      if (f.destek && !this.drift) { const s = D * (0.9 - 0.42 * Math.min(1, Math.abs(g.don) * sik(u / 9, 0, 1))); it = sik(it, -s, s); }
+      const istek = it - yon * Math.min(direnc, durdur);
       let yanPay = 1;
       const kilit = g.el && !on;
       let b = istek;

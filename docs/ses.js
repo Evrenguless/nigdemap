@@ -1,7 +1,8 @@
 // Oyunun sesleri: motor, yol, lastik, çarpma, korna, ayak sesi, kapı ve şehir uğultusu. Kayıt kullanılmaz, hepsi tarayıcıda üretilir.
+import { motorSesi } from './motor.js';
 import { radyoKur } from './radyo.js';
 
-const VITES = [0, 5.5, 10, 15, 20.5, 40]; // m/sn; vites geçilen hızlar
+const VITES = [0, 4, 7.5, 12, 17, 40]; // m/sn; yolcu olunan dolmuşun vites geçtiği hızlar
 export function sesKur() {
   let s; // { c, ana, ... }
   let acik = true;
@@ -17,19 +18,7 @@ export function sesKur() {
     const kazanc = (hedef, g = 0) => { const k = c.createGain(); k.gain.value = g; k.connect(hedef); return k; };
     const suzgec = (tur, f, q, hedef) => { const k = c.createBiquadFilter(); Object.assign(k, { type: tur }); k.frequency.value = f; k.Q.value = q; k.connect(hedef); return k; };
     const uguldat = (hedef) => { const k = c.createBufferSource(); k.buffer = gurultu; k.loop = true; k.connect(hedef); k.start(); return k; };
-    // Motor: ateşleme sesi ve katları, alçak geçirgen süzgeçten
-    const motor = kazanc(ana);
-    const govde = suzgec('lowpass', 400, 0.8, motor);
-    const osc = [[0.5, 'triangle', 0.55], [1, 'sawtooth', 0.5], [1.5, 'triangle', 0.2], [2, 'square', 0.12], [3, 'sawtooth', 0.06]].map(([kat, tur, g]) => {
-      const o = c.createOscillator();
-      o.type = tur;
-      o.connect(kazanc(govde, g));
-      o.start();
-      return [kat, o];
-    });
-    const emme = kazanc(ana);
-    const emmeS = suzgec('bandpass', 500, 0.7, emme);
-    uguldat(emmeS);
+    const motor = motorSesi(c, ana);
     const yol = kazanc(ana);
     const yolS = suzgec('lowpass', 300, 0.4, yol);
     uguldat(yolS);
@@ -50,10 +39,11 @@ export function sesKur() {
     const nitro = kazanc(ana);
     const nitroS = suzgec('bandpass', 1600, 0.9, nitro);
     uguldat(nitroS);
-    return { siren, sirenO, yagmur, nitro, nitroS, radyo: radyoKur(c, ana, gurultu), c, ana, motor, govde, osc, emme, emmeS, yol, yolS, lastik, gurultu, kazanc, suzgec };
+    return { siren, sirenO, yagmur, nitro, nitroS, radyo: radyoKur(c, ana, gurultu), c, ana, motor, yol, yolS, lastik, gurultu, kazanc, suzgec };
   }
   const git = (p, v, t = 0.05) => p.setTargetAtTime(v, s.c.currentTime, t);
-  let devir = 850;
+  let devir = 800;
+  let [calisti, marsSon, onceGaz, patirti] = [false, 0, 0, 0];
   const vurus = (sure, f, guc) => {
     if (!s || !acik) return;
     const [t, k, z] = [s.c.currentTime, s.c.createBufferSource(), s.kazanc(s.ana)];
@@ -73,20 +63,26 @@ export function sesKur() {
     },
     dur() { if (!s) return; git(s.ana.gain, 0, 0.1); setTimeout(() => { if (s.ana.gain.value < 0.02) s.c.suspend?.(); }, 700); },
     ayarla(v) { acik = v; if (s) git(s.ana.gain, acik ? 0.5 : 0); },
-    /** Her karede: hız (m/sn), gaz 0-1, kayma 0-1; ek: { devir, nitro, siren 0-1, yagmur 0-1, gergin } Döner: devir/dk */
+    /** Her karede: hız (m/sn), gaz 0-1, kayma 0-1; ek: { devir, nitro, siren 0-1, yagmur 0-1, gergin, tur: araç, vitesAra: vites değişiyor, icerden, yolcu } Döner: devir/dk */
     adim(hiz, gaz, kayma, dt, calisiyor = true, ek = {}) {
       const h = Math.abs(hiz);
       let g = 1;
       while (g < 5 && h > VITES[g]) g++;
-      const hedef = h < 0.4 ? 850 + gaz * 1400 : Math.max(950, 1300 + 3300 * ((h - VITES[g - 1] * 0.62) / (VITES[g] - VITES[g - 1] * 0.62)) + gaz * 350);
-      devir = ek.devir ?? devir + (hedef - devir) * (1 - Math.exp(-dt * 7));
+      const hedef = h < 0.4 ? 650 : Math.max(800, 2500 * (h / VITES[g]));
+      devir = ek.devir ?? devir + (hedef - devir) * (1 - Math.exp(-dt * 5));
       if (s) {
-        const f = devir / 30; // dört silindir: turda iki ateşleme
-        for (const [kat, o] of s.osc) git(o.frequency, f * kat, 0.03);
-        git(s.govde.frequency, 220 + devir * 0.12 + gaz * 420);
-        git(s.motor.gain, calisiyor ? 0.2 + 0.2 * gaz + devir / 26000 : 0, calisiyor ? 0.05 : 0.15);
-        git(s.emme.gain, calisiyor ? 0.015 + gaz * 0.05 : 0);
-        git(s.emmeS.frequency, 300 + devir * 0.25);
+        const z0 = s.c.currentTime;
+        if (calisiyor && !calisti && !ek.yolcu) { // marş
+          marsSon = z0 + 0.62;
+          for (let i = 0; i < 6; i++) setTimeout(() => vurus(0.1, 900, 0.3), i * 95);
+        }
+        calisti = calisiyor;
+        s.motor.sec(ek.tur ?? 0);
+        s.motor.adim({ devir, yuk: ek.vitesAra ? 0.1 : gaz, calisiyor: calisiyor && z0 > marsSon, icerden: ek.icerden });
+        // Kuvvetli arabada yüksek devirde gaz kesilince egzoz patırdar
+        if (ek.tur === 5 && calisiyor && onceGaz > 0.6 && gaz < 0.1 && devir > 3600) patirti = 0.7;
+        if (patirti > 0) { patirti -= dt; if (Math.random() < dt * 11) vurus(0.07, 380 + Math.random() * 300, 0.35 + Math.random() * 0.4); }
+        onceGaz = gaz;
         git(s.yol.gain, Math.min(h / 25, 1) * 0.3);
         git(s.yolS.frequency, 180 + h * 32);
         git(s.lastik.gain, Math.min(kayma, 1) * 0.55 * (1 - 0.7 * (ek.yagmur ?? 0)), 0.04);
