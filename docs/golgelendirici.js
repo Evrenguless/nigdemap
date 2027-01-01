@@ -242,7 +242,16 @@ void main() {
     float adet = max(1.0, floor(L.x / (bicim < 0.5 ? 0.75 : bicim < 1.5 ? 1.7 : bicim < 2.5 ? 0.6 : 1.3) + 0.5));
     float ara = abs(fract(vUv.x / L.x * adet + 0.5) - 0.5) * L.x / adet;
     float ic = smoothstep(kenar - e.x, kenar + e.x, k.x) * smoothstep(kenar - e.y, kenar + e.y, k.y) * smoothstep(0.0, 0.03 + e.x, ara);
-    if (bicim > 2.5) { // renkli cam korkuluk
+    if (bicim > 3.5) { // renkli cam cephe: cam boyunca ince kayıtlar
+      float sat = max(1.0, floor(L.y / 1.25 + 0.5));
+      float dik = abs(fract(vUv.y / L.y * sat + 0.5) - 0.5) * L.y / sat;
+      ic *= smoothstep(0.0, 0.03 + e.y, dik);
+      vec2 goz2 = floor(vUv / L * vec2(adet, sat));
+      float ton = fract(sin(dot(goz2 + vTohum, vec2(12.9, 78.2))) * 43758.5);
+      c = mix(c * 0.45, c * (0.80 + 0.30 * ton + 0.25 * vUv.y / L.y), ic);
+      yansima = gok * (0.22 + 0.60 * yalama) * ic;
+      parlak += vec3(1.0, 0.80, 0.50) * ic * step(0.66, ton) * 0.6;
+    } else if (bicim > 2.5) { // renkli cam korkuluk
       c = mix(vec3(0.42, 0.44, 0.45), c * (0.75 + 0.25 * k.y), ic);
       yansima = gok * (0.10 + 0.45 * yalama) * ic;
     } else {

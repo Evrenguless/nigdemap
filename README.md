@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik on iki yer var:
+Şimdilik on dört yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -80,11 +80,21 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 - **Dr. Sami Yağız Caddesi, gri bloklardan Dışarı Camii'nin ötesine:** iki yakada on altı bina, yol ayırıcısının üstündeki siyah kazık çit, duraklar ve cami bahçesinin duvarı.
   Haber fotoğraflarına gözle bakılarak yazıldı, fotoğraflar projede yoktur: [kaldırım](https://www.dmchaber.com/nigdede-dr-sami-yagiz-caddesinde-kaldirim-duzenlemesi) (Edeler, camlı iş hanı, Madame Coco), [yangın](https://www.marmarisyenisayfa.com/haber/nigde-de-apartman-dairesindeki-ofiste-yangin-cikti-612992.html) (Pardole sırası),
   [kanalizasyon](https://www.dmchaber.com/nigdede-kanalizasyon-arizasi-nedeniyle-park-yerine-giris-kapatildi) (Yeni Parti ve Beykoza sırası), [otobüs durağı](https://www.dmchaber.com/nigdede-otobus-duragi-calismalari-suruyor) (çit ve duraklar), [Haziran 2026 cadde fotoğrafı](https://www.dmchaber.com/nigdede-zincirleme-trafik-kazasi-1) (mavi ve D'Bella). Yer ve boylar uydudan.
-  FLO'dan Prenses'e üst katlar, mavi'nin ve on katlı komşusunun cephesi, tabelaların tam yeri ve bütün arka cepheler tahmindir. Kültür Merkezi, İŞKUR ve arada elle yazılmamış birkaç bina temsilî kalır.
+  FLO'dan Prenses'e üst katlar, mavi'nin ve on katlı komşusunun cephesi, tabelaların tam yeri ve bütün arka cepheler tahmindir. İŞKUR ve arada elle yazılmamış birkaç bina temsilî kalır.
 - **Postane ve Postane Sokak:** PTT ve sokağın karşı yakasındaki apartmanlar: köşedeki alçak dükkânlardan Uzunkoç İş Merkezi'ne ve kahverengi apartmana kadar. Boylar ve cepheler Wikimedia Commons'taki Nisan 2026 meydan fotoğraflarından ([1](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_1.jpg), [2](https://commons.wikimedia.org/wiki/File:H%C3%BCk%C3%BCmet_Meydan%C4%B1,_Ni%C4%9Fde_2.jpg); Codas, CC BY-SA 4.0) ölçüldü, taban uydudan; binaların sırası daha yeni bir uydu görüntüsüyle gözle denetlendi.
   Sokağın yeri [Overture](https://overturemaps.org) dükkân adreslerinden bulundu. Ağaç ve bina arkasında kalan cepheler, zemin katlar, köşedeki dükkânların boyu, PTT tabelası ile dükkân tabelalarının yeri tahmindir.
 - **Cumhuriyet Meydanı'nda taşın bittiği yer:** Tek yönden sonra boş kalan yol parçalarına [kaldırım taşı döşendi](https://www.dmchaber.com/nigdede-cumhuriyet-meydaninda-kaldirim-duzenlemesi) (Mart 2026). Dr. Sami Yağız tarafındaki güney ucu Nisan 2026 fotoğrafından ölçüldü, birkaç metre oynayabilir; oradan ötesi asfalt.
 - **Dışarı Camii otoparkı:** temel inşaatı, [2 Kasım 2026 haberindeki](https://nigdeanadoluhaber.com.tr/nigdede-disari-cami-otoparki-insaati-hiz-kesmeden-yukseliyor) hâliyle; arazi düz çizildiği için çukur yerine yarım beton perdeler var.
+- **Kamu binaları ve ulaşım:** taban uydudan; cephe, renk ve boylar fotoğraflara gözle bakılarak (fotoğraflar projede yoktur):
+  [Valilik](https://dmchabercom.teimg.com/dmchaber-com/uploads/2025/08/whatsapp-image-2025-06-18-at-094256.jpeg),
+  [Kültür Merkezi](https://nigde.ktb.gov.tr/Resim/451685,grsjpg.png?1), [Adalet Sarayı](https://rayp.adalet.gov.tr/Resimler/222/img-0456jpg29-07-20224-12-pm.jpg),
+  [Niğde Garı](https://rayhaber.com/wp-content/uploads/2021/07/Nigde-Gar.jpg), [Köy Terminali](https://www.karamanhabercisi.com/d/other/2021/08/16/nigde-belediyesi-koy-terminali-hizmete-girdi-003.jpg),
+  Niğde Müzesi (Wikimedia Commons ve İl Kültür ve Turizm Müdürlüğü), İl Emniyet Müdürlüğü (yenibakishaber.com) ve Otogar (neredennereye.com).
+  Valilik hizmet binasının ve gar lojmanının bütün cephesi, öbürlerinin fotoğrafta görünmeyen yan ve arka cepheleri, Emniyet'in uzun cephesindeki pencere sayısı ve müze tabelasının yeri tahmindir.
+- **Tarihî taş yapılar:** Göncü Konağı, E. Efe Yavaşcan'ın [makalesindeki](https://dergipark.org.tr/tr/download/article-file/4060943) ölçülü plan ve görünüşlerden;
+  çevresindeki altı Cullaz Sokak evi [sokak fotoğraflarından](https://aile.gov.tr/nigde/haberler/tarihi-nigde-evleri/), ev ev eşleştirilemediği için cepheleri örnektir.
+  [Dumlupınar (Prodromos Rum Okulu)](https://nigdedumlupinar.meb.k12.tr/meb_iys_dosyalar/51/01/339504/resimler/2016_10/17152031_dsc_0713.jpg) ile yanındaki eski erkek ve kız mektepleri [Rum okulları makalesi](https://dergipark.org.tr/tr/download/article-file/1931897) ve fotoğraflardan;
+  Öğretmenevi Kültür Portalı ve haritane.com fotoğraflarından. Arka cepheler tahmindir. Kadıoğlu Konağı'nın fotoğrafı bulundu ama kesin yeri doğrulanamadığı için modellenmedi.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):

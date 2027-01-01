@@ -8,6 +8,8 @@
     {"neden": "Eski nüfus (aynı haber)", "halka": [[34.675644, 37.970222], [34.675552, 37.970257], [34.675552, 37.970319], [34.675603, 37.970391], [34.67569, 37.970355], [34.675713, 37.970383], [34.67592, 37.970285], [34.675896, 37.970235], [34.675972, 37.970197], [34.675912, 37.970113], [34.675629, 37.9702], [34.675644, 37.970222]]}
   ],
   "yikik": [
+    [34.686115, 37.971814, "köy terminali giriş takı; cepheler.json'da modellendi"],
+    [34.684781, 37.965382, "Gar peronu; uydudan yanlışlıkla bina sanılmış, fotoğraflarda açık peron"],
     [34.662463, 37.962744, "Temapark önündeki eski şantiye barakası; 2025 sokak görüntüsünde yok"],
     [34.665757, 37.963559, "Atatürk Bulvarı: Civil ile ebebek arasındaki alçak dükkân, cepheler.json'da"],
     [34.660622, 37.962408, "Atatürk Blv: Armada yanındaki turuncu çatılı ev, Temmuz 2025te boş arsa ve şantiye"],
@@ -292,6 +294,7 @@
     [34.677768, 37.971802, 5, "Türk Telekom İl Müdürlüğü (OpenStreetMap)"]
   ],
   "kat_tahmin": [
+    [34.672805, 37.968329, 1.4, "Müze bahçesindeki tek katlı kiremitli yapı; kayıtta 5 kat, fotoğraflarda tek kat"],
     [34.676882, 37.969288, 10, "Grand Otel: kayıtta 6 kat; gölgesi 10-12 kat boyunda, konuk yorumlarında 7. kat ve üstü geçiyor"],
     [34.683327, 37.97065, 7, "Gölge boyundan elle okundu"],
     [34.691983, 37.964902, 4, "Gölge boyundan elle okundu"],
@@ -310,7 +313,10 @@
   "kurumlar": [
     ["Ömer Halisdemir Meydanı", 34.675392, 37.969429, "https://www.dmchaber.com/nigdede-yeni-oturma-alanlari-meydani-hareketlendirdi"],
     ["Postane Sokak", 34.674936, 37.969176, "https://www.sondakika.com/guncel/haber-nigde-de-postane-sokakta-yesillendirme-calismasi-6702052/"],
-    ["Niğde Valiliği", 34.673327, 37.970833, "https://www.nigde.gov.tr/iletisim"],
+    ["Niğde Valiliği", 34.673899, 37.970601, "https://www.nigde.gov.tr/iletisim"],
+    ["Niğde Müzesi", 34.672430, 37.968310, "https://nigde.ktb.gov.tr/"],
+    ["Niğde Köy Terminali", 34.686331, 37.972115, "https://www.karamanhabercisi.com/"],
+    ["Göncü Konağı", 34.676714, 37.967112, "https://dergipark.org.tr/tr/download/article-file/4060943"],
     ["Niğde Nüfus Müdürlüğü", 34.674002, 37.970576, "https://www.nigde.gov.tr/il-nufus-ve-vatandaslik-mudurlugu1"],
     ["Niğde Adliyesi", 34.68606, 37.9711, "https://nigde.adalet.gov.tr/iletisim"],
     ["Niğde İl Emniyet Müdürlüğü", 34.7084, 37.97535, "OpenStreetMap, 13.12.2026"],
@@ -387,11 +393,6 @@
     {"h": 16, "r": "f2f6f2", "s": "university", "halka": [[34.628264, 37.943381], [34.628571, 37.943417], [34.628469, 37.943769], [34.628172, 37.943705]]},
     {"h": 16, "r": "f2f6f2", "s": "university", "halka": [[34.628366, 37.942912], [34.62864, 37.942975], [34.628571, 37.943363], [34.628298, 37.943309]]},
     {"h": 9.6, "r": "e8ecea", "s": "university", "halka": [[34.627842, 37.942975], [34.627876, 37.942804], [34.62807, 37.942822], [34.628036, 37.942993]]},
-    {"ad": "Niğde Valiliği", "h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.672892, 37.970832], [34.673536, 37.970561], [34.67371, 37.97082], [34.673066, 37.971091]]},
-    {"ad": "Niğde Valiliği yerleşkesi", "h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.673743, 37.970473], [34.674092, 37.970341], [34.674249, 37.970602], [34.6739, 37.970734]]},
-    {"h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.67393, 37.970743], [34.674167, 37.970654], [34.674233, 37.970764], [34.673996, 37.970853]]},
-    {"h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.673682, 37.970347], [34.673883, 37.970272], [34.673957, 37.970394], [34.673756, 37.97047]]},
-    {"h": 12.8, "r": "3c5f69", "s": "public", "halka": [[34.674078, 37.970433], [34.674202, 37.970387], [34.67429, 37.970533], [34.674167, 37.97058]]},
     {"h": 29.8, "r": "d09678", "halka": [[34.684405, 37.988113], [34.684337, 37.988122], [34.684337, 37.988149], [34.68428, 37.988158], [34.684314, 37.988374], [34.684382, 37.988365], [34.684394, 37.988419], [34.684667, 37.988383], [34.684656, 37.988329], [34.684747, 37.98832], [34.684701, 37.988104], [34.68461, 37.988122], [34.68461, 37.988095], [34.684565, 37.988095], [34.684565, 37.988059], [34.684405, 37.988077]]},
     {"h": 16, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.662709, 37.960575], [34.662914, 37.960575], [34.662914, 37.960737], [34.662709, 37.960737]]},
     {"h": 28.8, "r": "a8503c", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.646908, 37.968879], [34.647164, 37.968762], [34.647278, 37.968918], [34.647021, 37.969035]]},

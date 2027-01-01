@@ -64,8 +64,10 @@ def main():
         halka = k["halka"] + k["halka"][:1]
         oz = {"h": k["h"], "k": 0, "a": round(alan_m2(halka)), "e": 1} | {a: k[a] for a in ("ad", "s", "r", "u") if a in k}
         veri["features"].append({"type": "Feature", "properties": oz, "geometry": {"type": "Polygon", "coordinates": [halka]}})
-    for no, b in enumerate(cephe):
-        for j, k in enumerate(b["kutle"]):
+    for b in cephe:
+        for k in b["kutle"]:
+            if k["z"][0] > 2 and Polygon(k["h"]).area < 1:  # bayrak: uzaktan görünen kutu yerden başladığı için çizilmez
+                continue
             (a, c), h = egiklik.oran(k["h"][0][0]), k["z"][1]
             halka = [[round(O[0] + (x + a * h) / KX, 7), round(O[1] + (y + c * h) / KY, 7)] for x, y in k["h"] + k["h"][:1]]
             renk = b["renk"][k.get("cati", {}).get("r", k["r"])]

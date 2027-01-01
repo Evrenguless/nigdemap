@@ -3,8 +3,9 @@
 import { TUR } from './golgelendirici.js';
 
 // Cam biçimleri (docs/golgelendirici.js): tohumun üst üç biti
-const CAM = { pencere: 0, vitrin: 1, balkon: 2, korkuluk: 3 };
+const CAM = { pencere: 0, vitrin: 1, balkon: 2, korkuluk: 3, giydirme: 4 };
 const on = (v) => Math.round(v * 10) / 10;
+const kemerBoyu = (w, bicim) => w * (bicim === 's' ? 0.62 : bicim === 'b' ? 0.22 : 0.5);
 
 /** Bir binayı kurar. g: duvar, pencere ve balkon; ince: yalnızca yakında çizilen demir korkuluk (yoksa null) */
 export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
@@ -14,6 +15,7 @@ export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
     const [alt, ust] = k.z;
     const z0 = b.z / 10;
     const saplama = k.panel ? 128 : 0; // kaplama derzleri
+    const DUVAR = k.tas ? TUR.tas : TUR.kaplama; // kesme taş ya da sıva
     k.h.forEach((a, i) => {
       const c = k.h[(i + 1) % k.h.length];
       const en = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -23,13 +25,14 @@ export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
       const duvar = (s0, s1, y0, y1, d, renk) => {
         if (s1 - s0 < 0.01 || y1 - y0 < 0.01) return;
         g.tohum = saplama;
-        g.dortgen([[P(s0, d, y0), s0, y0], [P(s1, d, y0), s1, y0], [P(s1, d, y1), s1, y1], [P(s0, d, y1), s0, y1]], n, 0, 0, TUR.kaplama, renk);
+        g.dortgen([[P(s0, d, y0), s0, y0], [P(s1, d, y0), s1, y0], [P(s1, d, y1), s1, y1], [P(s0, d, y1), s0, y1]], n, 0, 0, DUVAR, renk);
       };
       // Duvara dik yüz; yon: 1 ise sağa (s artan yöne) bakar
+      const ayni = (renk) => (renk === R(k.r) ? DUVAR : TUR.kaplama); // duvarla aynı renkteki çıkıntı duvarın malzemesinden
       const yan = (s, d0, d1, y0, y1, yon, renk, q = g) => {
         q.tohum = 0;
         const [p, r] = yon > 0 ? [d1, d0] : [d0, d1];
-        q.dortgen([[P(s, p, y0), 0, y0], [P(s, r, y0), d1 - d0, y0], [P(s, r, y1), d1 - d0, y1], [P(s, p, y1), 0, y1]], [u[0] * yon, u[1] * yon, 0], 0, 0, TUR.kaplama, renk);
+        q.dortgen([[P(s, p, y0), 0, y0], [P(s, r, y0), d1 - d0, y0], [P(s, r, y1), d1 - d0, y1], [P(s, p, y1), 0, y1]], [u[0] * yon, u[1] * yon, 0], 0, 0, ayni(renk), renk);
       };
       const yatay = (s0, s1, d0, d1, z, yon, renk, q = g) => {
         q.tohum = 0;
@@ -38,7 +41,7 @@ export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
       };
       const kutu = (s0, s1, y0, y1, d0, d1, renk, q = g) => {
         q.tohum = 0;
-        q.dortgen([[P(s0, d1, y0), s0, y0], [P(s1, d1, y0), s1, y0], [P(s1, d1, y1), s1, y1], [P(s0, d1, y1), s0, y1]], n, 0, 0, TUR.kaplama, renk);
+        q.dortgen([[P(s0, d1, y0), s0, y0], [P(s1, d1, y0), s1, y0], [P(s1, d1, y1), s1, y1], [P(s0, d1, y1), s0, y1]], n, 0, 0, ayni(renk), renk);
         yan(s0, d0, d1, y0, y1, -1, renk, q);
         yan(s1, d0, d1, y0, y1, 1, renk, q);
         yatay(s0, s1, d0, d1, y1, 1, renk, q);
@@ -55,6 +58,45 @@ export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
         g.tohum = bicim * 32 + ((sira += 7) % 32);
         const [p, r] = yon > 0 ? [d1, d0] : [d0, d1];
         g.dortgen([[P(s, p, y0), 0, 0], [P(s, r, y0), w, 0], [P(s, r, y0 + on(h)), w, on(h)], [P(s, p, y0 + on(h)), 0, on(h)]], [u[0] * yon, u[1] * yon, 0], w, on(h), TUR.pencere, renk);
+      };
+      // Cepheye koşut çokgen levha: alınlık, kemer
+      const levha = (p, d, kal, renk) => {
+        for (const [q, yon] of [[d, 1], [d - kal, -1]]) {
+          g.tohum = 0;
+          const ilk = p.map(([s, y]) => g.kose(P(s, q, y), n.map((v) => v * yon), s, y, 0, 0, DUVAR, renk));
+          for (const t of ucgenle(p)) g.dizin.push(ilk[t]);
+        }
+        p.forEach(([s, y], j) => {
+          const [s1, y1] = p[(j + 1) % p.length];
+          const l = Math.hypot(s1 - s, y1 - y) || 1;
+          const m = [(u[0] * (y1 - y)) / l, (u[1] * (y1 - y)) / l, -(s1 - s) / l];
+          g.dortgen([[P(s, d, y), 0, 5], [P(s, d - kal, y), kal, 5], [P(s1, d - kal, y1), kal, 6], [P(s1, d, y1), 0, 6]], m, 0, 0, TUR.kaplama, renk);
+        });
+      };
+      // Kemerin sağdan sola noktaları. bicim: y yuvarlak, s sivri, b basık; e: dışa kayma
+      const kemer = (s, w, y, bicim, e = 0) => {
+        const a = w / 2;
+        const r = kemerBoyu(w, bicim);
+        const dis = (x, t) => [s + a + x * (1 + e / a), y + t * (1 + e / r)];
+        if (bicim !== 's') return Array.from({ length: 9 }, (_, j) => dis(a * Math.cos((j * Math.PI) / 8), r * Math.sin((j * Math.PI) / 8)));
+        const R1 = (a * a + r * r) / (2 * a);
+        const son = Math.asin(r / R1);
+        const sag = Array.from({ length: 5 }, (_, j) => [a - R1 + R1 * Math.cos((son * j) / 4), R1 * Math.sin((son * j) / 4)]);
+        return [...sag, ...sag.slice(0, 4).reverse().map(([x, t]) => [-x, t])].map(([x, t]) => dis(x, t));
+      };
+      // Kemerli cam: y0 eşik, h düz kısmın boyu
+      const kemerCam = (s, w, y0, h, d, bicim, renk, giydirme) => {
+        const [L, H] = [on(w), on(h + kemerBoyu(w, bicim))];
+        g.tohum = (giydirme ? CAM.giydirme : CAM.pencere) * 32 + ((sira += 7) % 32);
+        const p = [[s, y0], [s + w, y0], ...kemer(s, w, y0 + h, bicim)];
+        const ilk = p.map(([a1, y]) => g.kose(P(a1, d, y), n, ((a1 - s) * L) / w, ((y - y0) * H) / (h + kemerBoyu(w, bicim)), L, H, TUR.pencere, renk));
+        for (let j = 1; j < ilk.length - 1; j++) g.dizin.push(ilk[0], ilk[j], ilk[j + 1]);
+      };
+      const kemerSove = (s, w, y0, h, d, bicim, renk, e) => {
+        kutu(s - e, s, y0, y0 + h, d, d + 0.12, renk);
+        kutu(s + w, s + w + e, y0, y0 + h, d, d + 0.12, renk);
+        kutu(s - e - 0.06, s + w + e + 0.06, y0 - 0.2, y0, d, d + 0.18, renk);
+        levha([...kemer(s, w, y0 + h, bicim, e), ...kemer(s, w, y0 + h, bicim).reverse()], d + 0.12, 0.12, renk);
       };
       const sove = (s0, s1, y0, y1, d, renk) => { // pencerenin çevresinde 18 cm'lik çıkıntılı çerçeve
         const e = 0.18;
@@ -106,8 +148,18 @@ export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
             const [h, e] = q.t === 'p' ? [q.h ?? 1.4, q.e ?? 0.95] : [q.h ?? 2.2, q.e ?? 0.15];
             for (let l = 0; l < adet; l++) {
               const s = q.s0 + (G * (l + 0.5)) / adet - w / 2;
-              cam(s, w, y + e, h, q.d + 0.02, CAM.pencere, cr);
+              if (q.km) { // kemerli pencere ya da kapı
+                kemerCam(s, w, y + e, h, q.d + 0.02, q.km, cr, q.g);
+                if (q.sv) kemerSove(s, w, y + e, h, q.d, q.km, R(q.sv), q.se ?? 0.24);
+                continue;
+              }
+              cam(s, w, y + e, h, q.d + 0.02, q.g ? CAM.giydirme : CAM.pencere, cr);
               if (q.sv) sove(s, s + on(w), y + e, y + e + on(h), q.d, R(q.sv));
+              if (q.al) { // üstünde üçgen alınlık
+                const [a, c, t] = [s - 0.32, s + w + 0.32, y + e + h + 0.2];
+                kutu(a, c, t, t + 0.14, q.d, q.d + 0.2, R(q.al));
+                levha([[a, t + 0.14], [c, t + 0.14], [(a + c) / 2, t + 0.14 + (c - a) * 0.24]], q.d + 0.16, 0.16, R(q.al));
+              }
               if (q.t === 'f') demir(s - 0.05, s + w + 0.05, y + e, q.d);
             }
             if (q.t !== 'b') continue;
@@ -139,19 +191,9 @@ export function cepheKur(g, ince, b, ucgenle, kirmaCati) {
       duvar(0, en, z, ust + (k.p ?? 0), 0, R(k.r));
       for (const [s0, s1, y0, y1, d0, d1, renk] of yuz.kutu ?? []) kutu(s0 * olcek, s1 * olcek, y0, y1, d0, d1, R(renk));
       for (const [s0, s1, y0, d0, d1, renk] of yuz.camSerit ?? []) cam(s0 * olcek, (s1 - s0) * olcek, y0, 0.9, d1 ?? d0, CAM.korkuluk, R(renk));
+      for (const [s0, s1, y0, y1, d, renk] of yuz.giydirme ?? []) cam(s0 * olcek, (s1 - s0) * olcek, y0, y1 - y0, d, CAM.giydirme, R(renk));
       for (const { k: kose, d = 0, en: kal = 0.3, r } of yuz.kalkan ?? []) { // çatının önündeki alınlık
-        const p = kose.map(([s, y]) => [s * olcek, y]);
-        for (const [q, yon] of [[d, 1], [d - kal, -1]]) {
-          g.tohum = 0;
-          const ilk = p.map(([s, y]) => g.kose(P(s, q, y), n.map((v) => v * yon), s, y, 0, 0, TUR.kaplama, R(r)));
-          for (const t of ucgenle(p)) g.dizin.push(ilk[t]);
-        }
-        p.forEach(([s, y], j) => {
-          const [s1, y1] = p[(j + 1) % p.length];
-          const l = Math.hypot(s1 - s, y1 - y) || 1;
-          const m = [(u[0] * (y1 - y)) / l, (u[1] * (y1 - y)) / l, -(s1 - s) / l];
-          g.dortgen([[P(s, d, y), 0, 5], [P(s, d - kal, y), kal, 5], [P(s1, d - kal, y1), kal, 6], [P(s1, d, y1), 0, 6]], m, 0, 0, TUR.kaplama, R(r));
-        });
+        levha(kose.map(([s, y]) => [s * olcek, y]), d, kal, R(r));
       }
     });
     const C = k.cati ?? {};
