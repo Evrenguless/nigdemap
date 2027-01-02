@@ -210,6 +210,7 @@ Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve par
 
 ### Görevler, garaj ve hız ayarı
 
+- **Küçük harita:** sol üstteki paneli − düğmesi ya da K daraltır, + yeniden açar; seçim bu tarayıcıda kalır.
 - **Görevler:** haritadaki ünlemlere git ya da G ile (telefonda "Görevler" düğmesi) defteri aç. Birbirini açan 11 görev var: yolcu ve ekmek taşıma, tarihi yapıları fotoğraflama, kırılacak yük, elma toplama, kovalamaca, dolmuş sürme, gece yarışı, gizli takip, ilaç yetiştirme ve meydanda şenlik.
   Metinler ve yerler `docs/gorevler.js`, işleyiş `docs/gorev.js`, pencereler `docs/oyunekran.js` içinde. Kişiler, tezgâhlar, konuşmalar ve yarış uydurmadır; gidilen kurumlar ve tarihi yapılar gerçektir.
 - **Garaj:** kazanılan parayla araba ve boya alınır; her arabanın hızı, tutuşu ve taşıma özelliği başkadır. Telefonla gelen taksi işleri defterden açılıp kapanır.

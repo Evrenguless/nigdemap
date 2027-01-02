@@ -649,6 +649,16 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     duyur('Arkadaşın arabanı getirdi. Küçük haritada mavi nokta.');
   }
   $('defterac').onclick = () => { defter(); $('defterac').blur(); };
+  const daralt = (dar) => {
+    $('oyun').classList.toggle('dar', dar);
+    const ad = `Küçük haritayı ${dar ? 'göster' : 'gizle'}`;
+    Object.assign($('daralt'), { textContent: dar ? '+' : '−', title: `${ad} (K)`, ariaLabel: ad, ariaExpanded: String(!dar) });
+    try { localStorage.setItem('nigde-dar', dar ? '1' : ''); } catch { /* gizli sekme */ }
+  };
+  let darKayit = false;
+  try { darKayit = localStorage.getItem('nigde-dar') === '1'; } catch { /* gizli sekme */ }
+  daralt(darKayit);
+  $('daralt').onclick = () => { daralt(!$('oyun').classList.contains('dar')); $('daralt').blur(); };
   $('saat').onclick = () => { saatHedef += 3; $('saat').blur(); };
   $('bakis').onclick = () => { degistir(); $('bakis').blur(); };
   $('in').onclick = () => { inBin(); $('in').blur(); };
@@ -682,6 +692,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     if (e.key.toLowerCase() === 'e' && !e.repeat) return inBin();
     if (e.key.toLowerCase() === 'r' && !e.repeat) return yolaDon();
     if (e.key.toLowerCase() === 'm' && !e.repeat) return radyoCevir();
+    if (e.key.toLowerCase() === 'k' && !e.repeat) return $('daralt').click();
     if (tus(e)) { e.preventDefault(); bas(tus(e)); }
   });
   addEventListener('keyup', (e) => basili.delete(tus(e)));

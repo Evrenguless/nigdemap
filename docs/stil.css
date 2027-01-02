@@ -63,17 +63,20 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 #cadde{display:block;color:var(--yazi);font-size:13px;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 .suruyor :is(#ust,#menu,#kart,.maplibregl-ctrl-scale,.maplibregl-ctrl-top-right){display:none}
 .suruyor #durum{top:14px;bottom:auto}
-#oyun{display:none;position:absolute;top:12px;left:12px;z-index:3;width:190px;background:var(--zemin);border:1px solid var(--cizgi);border-radius:10px;padding:8px}
+#oyun{display:none;position:absolute;top:12px;left:12px;z-index:3;width:142px;background:var(--zemin);border:1px solid var(--cizgi);border-radius:9px;padding:5px}
 .suruyor #oyun{display:block}
 .suruyor #harita canvas{touch-action:none}
 #mini{display:block;width:100%;border-radius:6px}
-#oyun p{display:flex;justify-content:space-between;gap:8px;margin:7px 2px 0;font-size:14px;font-variant-numeric:tabular-nums}
+#oyun p{display:flex;justify-content:space-between;gap:0 6px;margin:4px 2px 0;font-size:12px;line-height:1.3;font-variant-numeric:tabular-nums}
 #oyun p:empty{display:none}
 #elma{color:var(--soluk)}
-#saat{padding:0 7px;font:inherit;font-variant-numeric:tabular-nums}
+#oyun .satir{display:flex;gap:4px;margin-top:5px}#oyun .satir button{flex:1 1 auto;min-width:0;min-height:26px;padding:0 3px;font-size:12px;line-height:1;border-radius:6px;font-variant-numeric:tabular-nums}
+#oyun .satir #daralt{flex:0 0 22px;padding:0;font-size:15px}
+#oyun.dar{width:auto}#oyun.dar .satir button{padding:0 7px}#oyun.dar :is(#mini,p){display:none}#oyun.dar .satir{margin-top:0}
+@media (pointer:coarse){#oyun .satir button{min-height:32px}}
 @media (hover:hover) and (pointer:fine){#surus{bottom:14px}#surus :is(.direksiyon,.pedal){display:none}}
 @media (max-width:620px){#surus .gosterge{position:fixed;top:12px;left:12px;right:12px}#surus .gosterge p{margin-right:auto}#surus .gosterge{gap:5px}#surus .gosterge button{font-size:13px;line-height:1.2;padding:4px 7px}.suruyor #durum{top:84px;width:max-content}}
-@media (max-width:620px){#oyun{top:92px;width:124px;padding:5px}#oyun p{font-size:12px;margin:4px 2px 0;flex-wrap:wrap;gap:0 6px}.suruyor #durum{top:auto;bottom:238px}#surus .gosterge p{min-width:92px}#cadde{max-width:104px}#cik span{display:none}#cik::first-letter{text-transform:uppercase}#cik{display:block}}
+@media (max-width:620px){#oyun{top:92px}.suruyor #durum{top:auto;bottom:238px}#surus .gosterge p{min-width:92px}#cadde{max-width:104px}#cik span{display:none}#cik::first-letter{text-transform:uppercase}#cik{display:block}}
 /* Görev göstergesi, konuşma ve defter */
 #isbilgi{display:none;position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:3;width:330px;background:var(--zemin);border:1px solid var(--cizgi);border-radius:10px;padding:9px 13px}
 .suruyor #isbilgi:not([hidden]){display:block}
@@ -117,13 +120,12 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 #defter article.kapali{color:var(--soluk)}
 #defter .renkler button{width:44px;height:44px;padding:0;border-radius:50%}
 #defter .renkler button.secili{outline:3px solid var(--yazi);outline-offset:2px}
-#defterac{width:100%;margin-top:7px;min-height:34px}
 #flas{position:absolute;inset:0;z-index:5;background:#fff;opacity:0;pointer-events:none}
 #flas.yan{animation:flas .45s ease-out}
 @keyframes flas{0%{opacity:.9}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#flas.yan{animation:none}}
-@media (max-width:620px){#isbilgi{top:92px;left:144px;right:12px;width:auto;transform:none;padding:7px 10px}#isbilgi p{font-size:14px;gap:8px}#isbilgi .alt{font-size:12px}#isbilgi .bar{gap:6px;font-size:12px}#konusma{bottom:52px}#defterac{margin-top:5px;font-size:13px;padding:4px}.suruyor:has(#isbilgi:not([hidden])) #durum{top:auto}}
-@media (max-height:480px){#oyun{width:118px;padding:5px}#oyun p{font-size:12px;margin:3px 2px 0}#konusma{bottom:10px}}
+@media (max-width:620px){#isbilgi{top:92px;left:162px;right:12px;width:auto;transform:none;padding:7px 10px}#isbilgi p{font-size:14px;gap:8px}#isbilgi .alt{font-size:12px}#isbilgi .bar{gap:6px;font-size:12px}#konusma{bottom:52px}.suruyor:has(#isbilgi:not([hidden])) #durum{top:auto}}
+@media (max-height:480px){#konusma{bottom:10px}}
 .seyir :is(#oyun,#isbilgi,#surus .direksiyon,#surus .pedal){visibility:hidden}
 @media (min-width:621px) and (max-width:1000px){#konusma{left:auto;right:14px;transform:none;width:min(520px,calc(100% - 232px))}}
 /* Kombo, geri sayım, aranma */
@@ -151,6 +153,6 @@ body:not(.suruyor) :is(#kombo,#arananlar,#buyuk){display:none}
 @media (max-width:620px){#kombo{top:auto;bottom:252px;right:14px}#kombo b{font-size:30px}#kombo em{font-size:22px}#kombo span{font-size:15px}#arananlar{top:auto;bottom:212px;left:12px;right:auto;font-size:13px;padding:5px 10px}#buyuk{font-size:52px}#defter nav{gap:4px;padding:0 8px 8px}#defter nav button{font-size:13px;padding:4px 5px}}
 @media (max-height:480px){#kombo{top:16%}#arananlar{top:auto;bottom:128px;right:auto;left:50%;transform:translateX(-50%);font-size:13px;padding:5px 10px}#kombo b{font-size:30px}}
 /* Yatay tutulan telefon */
-@media (max-height:480px) and (pointer:coarse){.suruyor #oyun{display:flex;gap:7px;width:236px}#oyun canvas{width:104px;flex:none}#oyun>div{flex:1;min-width:0}#surus{bottom:12px;gap:6px}#surus .direksiyon{flex-wrap:nowrap;width:auto;align-items:flex-end;gap:6px}#kol{width:112px;height:112px}#surus [data-tus=korna]{width:52px;height:46px;font-size:12px}#surus .gosterge{gap:5px;padding:5px 5px 5px 10px}#surus .gosterge button{font-size:12px;line-height:1.2;padding:4px 6px}#cik span{display:none}#surus .pedal{gap:6px}#surus .pedal>div{gap:6px}}
+@media (max-height:480px) and (pointer:coarse){.suruyor #oyun:not(.dar){display:flex;gap:6px;width:248px}#oyun canvas{width:96px;flex:none}#oyun>div{flex:1;min-width:0}#oyun .satir{margin-top:0}#surus{bottom:12px;gap:6px}#surus .direksiyon{flex-wrap:nowrap;width:auto;align-items:flex-end;gap:6px}#kol{width:112px;height:112px}#surus [data-tus=korna]{width:52px;height:46px;font-size:12px}#surus .gosterge{gap:5px;padding:5px 5px 5px 10px}#surus .gosterge button{font-size:12px;line-height:1.2;padding:4px 6px}#cik span{display:none}#surus .pedal{gap:6px}#surus .pedal>div{gap:6px}}
 .seyir :is(#kombo,#arananlar){display:none}
 @media (prefers-reduced-motion:reduce){#buyuk.yan,#kombo em.at{animation-duration:.01s}#buyuk.yan{animation-duration:1s}}
