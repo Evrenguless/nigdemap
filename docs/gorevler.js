@@ -1,23 +1,33 @@
 // Oyunun hikâyesi: görev verenler ve görevler. Kişiler, tezgâhlar ve olaylar uydurmadır; gidilen yerler gerçektir.
 // Yerler [x, y, yön]: docs/oyun.js metresi; kaldırımda, boş ve arabayla ulaşılabilir oldukları yol verisinden hesaplandı.
-import { AKS } from './insan.js';
+import { AKS, GIYSI } from './insan.js';
 
 const kisi = (ad, yer, sahne, g) => ({ ad, yer, sahne, gor: { sac: [0.14, 0.09, 0.06], ten: [0.82, 0.63, 0.49], alt: [0.13, 0.16, 0.24], boy: 1, tohum: 0.4, ...g } });
 const KIR = [0.55, 0.53, 0.5];
 export const KISILER = {
-  hasan: kisi('Hasan Usta', [-111.9, 252.3, 5.9], 'duraktaksi', { aks: AKS.kisaSac | AKS.kasket | AKS.biyik, sac: [0.24, 0.22, 0.2], ust: [0.4, 0.31, 0.22] }),
-  zehra: kisi('Zehra Abla', [52.8, 332.6, 2.85], 'firin', { aks: AKS.ortu | AKS.etek, sac: [0.74, 0.7, 0.62], ust: [0.86, 0.85, 0.82], alt: [0.4, 0.31, 0.22], boy: 0.94 }),
-  deniz: kisi('Deniz', [-177.2, -127.8, 0.54], 'fotografci', { aks: AKS.uzunSac | AKS.sirt, ust: [0.26, 0.4, 0.55], alt: [0.2, 0.27, 0.4], boy: 0.95 }),
-  riza: kisi('Rıza Dayı', [-41.9, -209.8, 2.7], 'comlekci', { aks: AKS.kisaSac | AKS.kasket | AKS.biyik, sac: KIR, ust: [0.28, 0.33, 0.24], boy: 0.97 }),
-  fatma: kisi('Fatma Nine', [-57.9, -645, 3.69], 'elmaci', { aks: AKS.ortu | AKS.etek, sac: [0.58, 0.3, 0.34], ust: [0.3, 0.42, 0.3], alt: [0.33, 0.2, 0.24], boy: 0.9 }),
-  nuri: kisi('Komiser Nuri', [-413.9, 394.4, 2.68], 'polis', { aks: AKS.kisaSac | AKS.kasket, sac: [0.05, 0.07, 0.16], ust: [0.08, 0.13, 0.27], alt: [0.05, 0.07, 0.14], boy: 1.03 }),
-  veli: kisi('Kâhya Veli', [61.7, 501.7, 2.63], 'dolmuscu', { aks: AKS.kisaSac | AKS.biyik, sac: KIR, ust: [0.17, 0.21, 0.31] }),
-  selim: kisi('Selim', [592.3, -221.6, 2.53], 'yarisci', { aks: AKS.kisaSac, ust: [0.62, 0.08, 0.08], alt: [0.1, 0.1, 0.12], boy: 1.02 }),
-  elif: kisi('Elif', [775.4, 446.6, 1.08], 'gizli', { aks: AKS.uzunSac | AKS.canta, sac: [0.24, 0.15, 0.09], ust: [0.5, 0.12, 0.13], alt: [0.13, 0.13, 0.15], boy: 0.95 }),
-  murat: kisi('Eczacı Murat', [-276, 322.6, 4.22], 'eczaci', { aks: AKS.kisaSac, ust: [0.9, 0.9, 0.89], alt: [0.3, 0.29, 0.28] }),
+  hasan: kisi('Hasan Usta', [-111.9, 252.3, 5.9], 'duraktaksi', { aks: AKS.kisaSac | AKS.kasket | AKS.biyik, sac: [0.24, 0.22, 0.2], ust: [0.4, 0.31, 0.22], giysi: GIYSI.yelek, kilo: 0.5, yasli: true }),
+  zehra: kisi('Zehra Abla', [52.8, 332.6, 2.85], 'firin', { aks: AKS.ortu | AKS.etek, sac: [0.74, 0.7, 0.62], ust: [0.86, 0.85, 0.82], alt: [0.4, 0.31, 0.22], boy: 0.94, giysi: GIYSI.onluk, kalip: 1, kilo: 0.35 }),
+  deniz: kisi('Deniz', [-177.2, -127.8, 0.54], 'fotografci', { aks: AKS.uzunSac | AKS.sirt | AKS.gozluk, ust: [0.26, 0.4, 0.55], alt: [0.2, 0.27, 0.4], boy: 0.95, giysi: GIYSI.mont, kalip: 1 }),
+  riza: kisi('Rıza Dayı', [-41.9, -209.8, 2.7], 'comlekci', { aks: AKS.kisaSac | AKS.kasket | AKS.biyik, sac: KIR, ust: [0.28, 0.33, 0.24], boy: 0.97, giysi: GIYSI.ceket, yasli: true }),
+  fatma: kisi('Fatma Nine', [-57.9, -645, 3.69], 'elmaci', { aks: AKS.ortu | AKS.etek, sac: [0.58, 0.3, 0.34], ust: [0.3, 0.42, 0.3], alt: [0.33, 0.2, 0.24], boy: 0.9, giysi: GIYSI.yelek, kalip: 1, kilo: 0.3, yasli: true }),
+  nuri: kisi('Komiser Nuri', [-413.9, 394.4, 2.68], 'polis', { aks: AKS.kisaSac | AKS.kasket, sac: [0.05, 0.07, 0.16], ust: [0.08, 0.13, 0.27], alt: [0.05, 0.07, 0.14], boy: 1.03, giysi: GIYSI.polis }),
+  veli: kisi('Kâhya Veli', [61.7, 501.7, 2.63], 'dolmuscu', { aks: AKS.kisaSac | AKS.biyik, sac: KIR, ust: [0.17, 0.21, 0.31], giysi: GIYSI.ceket, kilo: 0.65 }),
+  selim: kisi('Selim', [592.3, -221.6, 2.53], 'yarisci', { aks: AKS.kisaSac, ust: [0.62, 0.08, 0.08], alt: [0.1, 0.1, 0.12], boy: 1.02, giysi: GIYSI.mont }),
+  elif: kisi('Elif', [775.4, 446.6, 1.08], 'gizli', { aks: AKS.uzunSac | AKS.canta, sac: [0.24, 0.15, 0.09], ust: [0.5, 0.12, 0.13], alt: [0.13, 0.13, 0.15], boy: 0.95, giysi: GIYSI.ceket, kalip: 1 }),
+  murat: kisi('Eczacı Murat', [-276, 322.6, 4.22], 'eczaci', { aks: AKS.kisaSac | AKS.gozluk, ust: [0.9, 0.9, 0.89], alt: [0.3, 0.29, 0.28], giysi: GIYSI.beyaz }),
+  ece: kisi('Ece', [-623.4, 302.5, 5.76], 'kedievi', { aks: AKS.uzunSac, sac: [0.2, 0.11, 0.06], ust: [0.75, 0.3, 0.35], alt: [0.2, 0.25, 0.42], boy: 0.72, giysi: GIYSI.cizgili, kalip: 2, cocuk: true, tohum: 0.7 }),
+  kadir: kisi('Çaycı Kadir', [-191.3, 93.2, 5.55], 'cayocagi', { aks: AKS.kisaSac | AKS.biyik | AKS.kel, sac: KIR, ust: [0.45, 0.5, 0.56], alt: [0.1, 0.1, 0.12], giysi: GIYSI.onluk, kilo: 0.3 }),
+  mert: kisi('Mert', [-125.5, 349.4, 4.18], 'topsepeti', { aks: AKS.kisaSac, sac: [0.05, 0.04, 0.03], ust: [0.08, 0.2, 0.5], alt: [0.07, 0.08, 0.12], boy: 0.78, giysi: GIYSI.forma, kalip: 2, cocuk: true, tohum: 0.15 }),
 };
 
 // Görevin bir adımında rol alanlar
+export const GORUNUS = {
+  davulcu: { ad: 'Davulcu', aks: AKS.kisaSac | AKS.biyik, sac: [0.07, 0.05, 0.04], ten: [0.72, 0.52, 0.39], ust: [0.45, 0.06, 0.07], alt: [0.08, 0.08, 0.1], boy: 1.01, giysi: GIYSI.yelek, kilo: 0.45, tohum: 0.35 },
+  zurnaci: { ad: 'Zurnacı', aks: AKS.kisaSac | AKS.kasket, sac: [0.1, 0.1, 0.11], ten: [0.76, 0.56, 0.42], ust: [0.12, 0.16, 0.24], alt: [0.08, 0.08, 0.1], boy: 0.98, giysi: GIYSI.yelek, tohum: 0.65 },
+  damat: { ad: 'Damat', aks: AKS.kisaSac, sac: [0.06, 0.045, 0.035], ten: [0.82, 0.63, 0.49], ust: [0.045, 0.05, 0.075], alt: [0.045, 0.05, 0.075], boy: 1.03, giysi: GIYSI.ceket, tohum: 0.25 },
+  gelin: { ad: 'Gelin', aks: AKS.uzunSac | AKS.etek, sac: [0.16, 0.09, 0.05], ten: [0.87, 0.69, 0.56], ust: [0.9, 0.89, 0.86], alt: [0.9, 0.89, 0.86], boy: 0.95, giysi: GIYSI.tisort, kalip: 1, tohum: 0.42 },
+  kaleci: { ad: 'Kaleci Yusuf', aks: AKS.kisaSac | AKS.kivircik, sac: [0.09, 0.05, 0.03], ten: [0.8, 0.6, 0.46], ust: [0.85, 0.55, 0.05], alt: [0.06, 0.06, 0.07], boy: 0.86, giysi: GIYSI.forma, kalip: 2, cocuk: true, tohum: 0.02 },
+};
 const EMINE = { ad: 'Emine Teyze', aks: AKS.ortu | AKS.etek | AKS.canta, sac: [0.2, 0.36, 0.33], ten: [0.87, 0.69, 0.56], ust: [0.24, 0.27, 0.4], alt: [0.24, 0.27, 0.4], boy: 0.91, tohum: 0.2 };
 const HIRSIZ = { ad: 'Kapkaççı', aks: AKS.kisaSac, sac: [0.06, 0.05, 0.05], ten: [0.76, 0.57, 0.43], ust: [0.1, 0.1, 0.12], alt: [0.2, 0.27, 0.4], boy: 1, tohum: 0.7 };
 const OZAN = { ad: 'Ozan', aks: AKS.uzunSac | AKS.biyik | AKS.sirt, sac: [0.09, 0.07, 0.06], ten: [0.82, 0.63, 0.49], ust: [0.33, 0.2, 0.12], alt: [0.13, 0.16, 0.24], boy: 1.01, tohum: 0.55 };
@@ -27,6 +37,7 @@ const OZAN = { ad: 'Ozan', aks: AKS.uzunSac | AKS.biyik | AKS.sirt, sac: [0.09, 
  *  git: yer'e var. yaya: yürüyerek; kisi/esya: orada duran; yuk: tavandaki yük, elde: eldeki yük; bunlar değişene dek sürer
  *  topla: hat boyunca dağılan sandıklar; foto: yer'de durup bak'a bakmak; yakala: kaçanı koşarak tutmak
  *  takip: arabayı uzaktan izlemek; kapilar: süreye karşı kapılardan geçmek; durak: dolmuşla durağa yanaşmak; kutla: havai fişek
+ * yürüyerek (docs/gorevek.js): ara: kediyi sesinden bulmak; tepsi: çayı dökmeden dağıtmak; bul: tarifi verilen yapı; penalti: beş vuruş; konvoy: peşindekileri koparmamak; halay: vuruşa göre yön tuşu
  * sure: { hiz, ek }: yolun uzunluğu / hiz + ek saniye; kir: yük kırılabilir; soz: adım başında konuşma [kim, söz]
  */
 export const GOREVLER = [
@@ -41,6 +52,15 @@ export const GOREVLER = [
     son: 'Emine Teyze seni öve öve bitiremedi. Bu şehirde önce güven kazanılır evlat. Artık taksi çağrısı da alabilirsin; deftere bak.',
   },
   {
+    id: 'kedi', kim: 'ece', ad: 'Duman kayıp', ozet: 'Ece\'nin kedisini miyavlamasından bul, ürkütmeden eve getir.', para: 180, xp: 80, once: ['ilk'],
+    teklif: 'Duman kaçtı! Gri bir kedi, korna sesinden ürktü. Müzenin oralara doğru koşmuş. Ben tek başıma gidemiyorum. Sesini duyarsan koşma, korkar. Yavaş yaklaş, olur mu?',
+    adim: [
+      { tur: 'ara', yer: [-421.1, 131], r: 75, tuy: 'duman', ad: 'Müze çevresi', yazi: 'Müzenin oraya git', ara: 'Duman\'ın sesini izle' },
+      { tur: 'git', yer: [-623.4, 302.5], ad: 'Ece', kucak: 'kedi-duman-otur', yuru: true, yazi: 'Duman\'ı Ece\'ye götür', soz: [['Sen', 'Geldin mi oğlum? Gel bakalım, Ece seni bekliyor.']] },
+    ],
+    son: 'Duman! Seni yaramaz! Çok teşekkür ederim. Bak, mırlıyor, seni de sevdi. Artık sokaktaki kediler de senden korkmaz.',
+  },
+  {
     id: 'ekmek', kim: 'zehra', ad: 'Sıcak ekmek', ozet: 'Dört adrese ekmek soğumadan yetişsin.', para: 220, xp: 80, once: ['ilk'],
     teklif: 'Çırak bugün gelmedi, ekmekler de fırından yeni çıktı! Dört adres var. Soğumadan yetiştirirsen hem paranı alırsın hem duamı.',
     adim: [
@@ -50,6 +70,21 @@ export const GOREVLER = [
       { tur: 'git', yer: [-157.7, 139.5], ad: 'Meydanın altı', yuk: 'ekmekler', sure: { hiz: 7.5, ek: 24 } },
     ],
     son: 'Hepsi sıcacık ulaşmış, telefonlar susmuyor. Al bu da senin payın, bir somun da benden.',
+  },
+  {
+    id: 'cay', kim: 'kadir', ad: 'Çay tepsisi', ozet: 'Tepsiyi dökmeden dört esnafa çay yetiştir.', para: 240, xp: 90, once: ['ekmek'],
+    teklif: 'Bugün çırak yok, çarşı çay bekliyor! Tepsiyi eline veriyorum: dört bardak, dört esnaf. Koşarsan dökülür, köşeyi sert dönersen yine dökülür. Yetişir misin?',
+    adim: [{ tur: 'tepsi', yer: [-191.3, 93.2], r: 85, adlar: ['Terzi', 'Berber', 'Saatçi', 'Kitapçı'], ad: 'Çay', sure: { hiz: 1.5, ek: 35 } }],
+    son: 'Bardakların dibi bile kuru geldi! Sende çaycı bileği var. Senin çayın artık bizden.',
+  },
+  {
+    id: 'mac', kim: 'mert', ad: 'Mahalle maçı', ozet: 'Beş penaltının üçünü at, takıma gir.', para: 150, xp: 80, once: ['kedi'], tekrar: true,
+    teklif: 'Abi bize bir kişi lazım! Ama önce penaltı atacaksın, kural böyle. Yusuf kalede, çok iyi tutar. Beş vuruşta üç gol atarsan takımdasın!',
+    adim: [
+      { tur: 'git', yer: [-152, 314], ad: 'Saha', yaya: true, yazi: 'Topun başına geç' },
+      { tur: 'penalti', saha: [-152, 314, 0.35], kaleci: GORUNUS.kaleci, ad: 'Penaltı', soz: [['Yusuf', 'Hazır mısın? Önce yönü, sonra yüksekliği seç. Köşeye atarsan zor tutarım.']] },
+    ],
+    son: 'Takımdasın! Yusuf küstü ama yarına geçer. Ne zaman istersen gel, top hep burada.',
   },
   {
     id: 'foto', kim: 'deniz', ad: 'Taşların hikâyesi', ozet: 'Niğde\'nin dört eski yapısını fotoğrafla.', para: 260, xp: 90, once: ['ilk'],
@@ -62,6 +97,17 @@ export const GOREVLER = [
       { tur: 'git', yer: [-177.2, -127.8], ad: 'Deniz', yazi: 'Makineyi Deniz\'e götür' },
     ],
     son: 'Bunlar harika olmuş! Alaaddin\'in taş kapısındaki ışığı nasıl yakaladın öyle? Sergide adın yazacak.',
+  },
+  {
+    id: 'bilmece', kim: 'deniz', ad: 'Taşın sırrı', ozet: 'Dört bilmece, dört eski yapı. Haritada işaret yok.', para: 380, xp: 130, once: ['foto', 'kedi'],
+    teklif: 'Dedemin defterinde dört bilmece buldum, hepsi Niğde\'nin eski bir yapısını anlatıyor. Yerleri yazmıyor. Sıcak soğuk oynar gibi bulacaksın. Var mısın?',
+    adim: [
+      { tur: 'bul', yer: [-144.5, 541.6], r: 24, ad: 'Hüdavent Hatun Türbesi', baslik: '1/4', kisa: 'Sekiz köşe, yukarıda on altı; başında sivri külah', bilmece: 'Sekiz köşeyle başlarım, yukarıda on altı olurum. Başımda sivri bir külah, 1312\'den beri bir hatunu beklerim. Ben neyim?', bilgi: 'Hüdavent Hatun Türbesi, 1312. Sekizgen gövdesi üstte on altı kenara dönüşür.' },
+      { tur: 'bul', yer: [21.1, -155.2], r: 42, ad: 'Sokullu Mehmet Paşa Bedesteni', baslik: '2/4', kisa: 'Kırk sekiz dükkânlı uzun taş çarşı', bilmece: 'Kırk sekiz dükkân bir çatının altında, yetmiş altı metre boyum var. Beni bir sadrazam yaptırdı, adım onun adı. Ben neyim?', bilgi: 'Sokullu Mehmet Paşa Bedesteni, 1574 dolayı. 76,5 metre boyunda, 48 dükkânlı.' },
+      { tur: 'bul', yer: [161.8, 450.3], r: 32, ad: 'Paşa Camii', baslik: '3/4', kisa: 'Dört kubbe, dördü de ayrı boy', bilmece: 'Dört kubbem var, dördü de başka boyda. Köşemde bir türbe, adım bir paşadan, yaşım 1670\'ten. Ben neyim?', bilgi: 'Murat Paşa Camii, 1670. Farklı çapta dört kubbesi, kuzeybatı köşesinde türbesi var.' },
+      { tur: 'bul', yer: [166.4, 97.3], r: 48, ad: 'Niğde Kalesi ve saat kulesi', baslik: '4/4', kisa: 'Minareye benzer, ezan okumaz; saat tutar', bilmece: 'Uzaktan minare sanırlar, ama ezan okumam. Tepeden bütün şehri görür, herkese vakti söylerim. Ben neyim?', bilgi: 'Kaledeki saat kulesi, 1901-02. Gövdesi ongendir, minareyi andırır.' },
+    ],
+    son: 'Dördünü de buldun! Dedem olsa seninle gurur duyardı. Bu şehrin taşları konuşuyor, dinlemeyi bilene.',
   },
   {
     id: 'comlek', kim: 'riza', ad: 'Kırılacak eşya', ozet: 'Çömlekleri kırmadan adliyenin yanındaki sergiye götür.', para: 320, xp: 110, once: ['ekmek'],
@@ -99,6 +145,16 @@ export const GOREVLER = [
       { tur: 'durak', no: 14, binen: 0, inen: 6, sure: { hiz: 6, ek: 30 }, ad: 'Son durak' },
     ],
     son: 'Hiç şikâyet gelmedi, bu bizim hatta rekor! Ne zaman istersen direksiyon senin.',
+  },
+  {
+    id: 'dugun', kim: 'veli', ad: 'Düğün konvoyu', ozet: 'Gelin arabasını sür, konvoyu koparma, halayda yerini al.', para: 500, xp: 170, once: ['dolmus'], tekrar: true,
+    teklif: 'Bizim şoförün düğünü bugün! Gelin arabası sensin. Arkanda üç araba var, hepsi korna çalacak. Çok basarsan kopar giderler. Meydanda davul zurna hazır.',
+    adim: [
+      { tur: 'konvoy', yer: [-111.9, 252.3], ad: 'Meydan', yazi: 'Konvoyu meydana götür', boyalar: [[0.88, 0.88, 0.87], [0.55, 0.05, 0.06], [0.5, 0.52, 0.55]], soz: [['Kâhya Veli', 'Haydi bismillah! Kornalara aldırma, âdettir. Arkadakileri gözden kaçırma.']] },
+      { tur: 'git', yer: [-92, 257], ad: 'Halay', yaya: true, yazi: 'Arabadan in, halaya katıl' },
+      { tur: 'halay', saha: [-92, 257, 0.3], cumle: 7, ad: 'Halay', konuk: ['damat', 'gelin', 'ben', 'veli', 'zehra', 'hasan'], soz: [['Kâhya Veli', 'Gel gel, ortaya gel! Davulu dinle, ok çizgiye gelince o yöne bas.']] },
+    ],
+    son: 'Helal olsun be! Gelin de damat da seni konuşuyor. Bundan sonra düğünlerin baş şoförü sensin.',
   },
   {
     id: 'yaris', kim: 'selim', ad: 'Gece etabı', ozet: 'Kapılardan geç, en iyi süreyi yap.', para: 450, xp: 140, once: ['comlek'], saat: 21.5, tekrar: true,

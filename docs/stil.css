@@ -128,6 +128,32 @@ button[aria-pressed=true]{background:var(--vurgu);border-color:var(--vurgu);colo
 @media (max-height:480px){#konusma{bottom:10px}}
 .seyir :is(#oyun,#isbilgi,#surus .direksiyon,#surus .pedal){visibility:hidden}
 @media (min-width:621px) and (max-width:1000px){#konusma{left:auto;right:14px;transform:none;width:min(520px,calc(100% - 232px))}}
+/* Konuşma balonları ve E'nin ne yapacağı */
+#balonlar{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+body:not(.suruyor) :is(#balonlar,#ipucu),.seyir #ipucu{display:none}
+#balonlar p{position:absolute;left:0;top:0;margin:0;max-width:230px;width:max-content;padding:6px 11px;border-radius:12px;background:#fffdf8;color:#26221c;font-size:14px;line-height:1.3;box-shadow:0 1px 5px rgb(0 0 0/.35)}
+#balonlar p::after{content:"";position:absolute;left:50%;bottom:-5px;width:11px;height:11px;margin-left:-5px;background:inherit;transform:rotate(45deg);border-radius:2px}
+#ipucu{position:absolute;z-index:3;left:50%;bottom:92px;transform:translateX(-50%);padding:7px 14px;border-radius:9px;background:rgb(28 26 23/.82);color:#fff;font-size:15px;font-weight:600;pointer-events:none;white-space:nowrap}
+#ipucu[hidden]{display:none}
+@media (pointer:coarse){#ipucu{display:none}}
+/* Penaltı düğmesi ve halayın okları */
+#vurus{position:absolute;z-index:5;left:50%;bottom:86px;transform:translateX(-50%);min-width:150px;padding:14px 26px;border:0;border-radius:14px;background:#c8102e;color:#fff;font-size:22px;font-weight:700;box-shadow:0 2px 10px rgb(0 0 0/.4);touch-action:none}
+#vurus small{display:block;font-size:12px;font-weight:500;opacity:.85}
+#vurus:active{background:#9d0c24}
+#ritim{position:absolute;z-index:5;left:50%;bottom:82px;transform:translateX(-50%);width:min(300px,86vw);user-select:none;touch-action:none}
+#ritim p{margin:0 0 6px;text-align:center;color:#fff;font-size:17px;font-weight:700;text-shadow:0 1px 4px #000}
+#ritim .seritler{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;height:min(44vh,330px)}
+#ritim .serit{position:relative;overflow:hidden;border-radius:12px;background:rgb(20 18 16/.55)}
+#ritim :is(b,i){position:absolute;left:50%;width:50px;height:50px;margin-left:-25px;border-radius:50%;display:grid;place-items:center;font-size:27px;font-weight:800;font-style:normal}
+#ritim b{bottom:10px;border:3px solid #fff;color:rgb(255 255 255/.75);box-sizing:border-box}
+#ritim i{background:#ffbf33;color:#26221c}
+#ritim .iyi b{animation:iyi .28s ease-out}
+#ritim .bos b{animation:bos .28s ease-out}
+@keyframes iyi{0%{background:#37c46b;transform:scale(1.3)}100%{background:transparent;transform:none}}
+@keyframes bos{0%{background:#d8322a}100%{background:transparent}}
+body:not(.suruyor) :is(#vurus,#ritim){display:none}
+@media (pointer:coarse){#vurus{bottom:calc(88px + env(safe-area-inset-bottom))}#vurus small{display:none}}
+@media (max-height:480px){#ritim{left:auto;right:12px;bottom:66px;transform:none;width:250px}#ritim .seritler{height:calc(100vh - 130px)}#vurus{left:auto;right:16px;transform:none;bottom:70px}}
 /* Kombo, geri sayım, aranma */
 #kombo{position:absolute;z-index:3;top:20%;right:5%;text-align:right;color:#fff;text-shadow:0 2px 6px rgb(0 0 0/.65),0 0 2px rgb(0 0 0/.8);pointer-events:none;font-variant-numeric:tabular-nums}
 #kombo[hidden]{display:none}

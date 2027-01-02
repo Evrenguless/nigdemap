@@ -54,6 +54,7 @@ export function sesKur() {
     k.start(t, Math.random());
     k.stop(t + sure + 0.02);
   };
+  let halayKazanc = null;
   return {
     get acik() { return acik; },
     basla() {
@@ -121,8 +122,107 @@ export function sesKur() {
     say(son) { this.ezgi([[son ? 1046 : 523, 0]], 'square', son ? 0.7 : 0.22, 0.14); },
     kombo(n) { this.ezgi([[440 * 2 ** (Math.min(n, 14) / 12), 0]], 'triangle', 0.18, 0.2); },
     vin() { vurus(0.32, 1500, 0.55); },
-    /** Ayak sesi: kısa, boğuk bir tıkırtı */
-    ayak(guc = 0.5) { vurus(0.09, 700 + Math.random() * 500, guc * 0.5); },
+    /** Ayak sesi: topuk ve burun, arka arkaya iki kısa vuruş; ıslakta şıpırtı */
+    ayak(guc = 0.5, islak = 0) {
+      const f = 620 + Math.random() * 420;
+      vurus(0.05, f, guc * 0.42);
+      setTimeout(() => vurus(0.07, f * 1.9, guc * 0.2), guc > 0.6 ? 28 : 62);
+      if (islak > 0.25) vurus(0.14, 3400, guc * 0.22 * islak);
+    },
+    /** Kedi mırıltısı */
+    miril() {
+      if (!s || !acik) return;
+      const t = s.c.currentTime;
+      const z = s.kazanc(s.ana);
+      const o = s.c.createOscillator();
+      const [dal, dalG] = [s.c.createOscillator(), s.c.createGain()];
+      o.type = 'sawtooth'; o.frequency.value = 27;
+      dal.frequency.value = 0.72; dalG.gain.value = 0.1;
+      z.gain.setValueAtTime(0, t); z.gain.linearRampToValueAtTime(0.16, t + 0.4); z.gain.setValueAtTime(0.16, t + 3.2); z.gain.linearRampToValueAtTime(0, t + 4);
+      dal.connect(dalG).connect(z.gain);
+      o.connect(s.suzgec('lowpass', 420, 1.2, z));
+      for (const q of [o, dal]) { q.start(t); q.stop(t + 4.1); }
+    },
+    /** Miyav: guc 0-1, ton: ince kalın */
+    miyav(guc = 0.5, ton = 1) {
+      if (!s || !acik || guc < 0.02) return;
+      const t = s.c.currentTime;
+      const z = s.kazanc(s.ana);
+      const [b1, b2] = [s.suzgec('bandpass', 1100 * ton, 3, z), s.suzgec('bandpass', 2400 * ton, 5, z)];
+      b1.frequency.setValueAtTime(700 * ton, t); b1.frequency.linearRampToValueAtTime(1500 * ton, t + 0.2); b1.frequency.linearRampToValueAtTime(650 * ton, t + 0.62);
+      const o = s.c.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(430 * ton, t); o.frequency.linearRampToValueAtTime(690 * ton, t + 0.17); o.frequency.linearRampToValueAtTime(390 * ton, t + 0.62);
+      z.gain.setValueAtTime(0.0001, t); z.gain.linearRampToValueAtTime(0.55 * guc, t + 0.09); z.gain.setValueAtTime(0.5 * guc, t + 0.34); z.gain.exponentialRampToValueAtTime(0.001, t + 0.66);
+      o.connect(b1); o.connect(b2); o.start(t); o.stop(t + 0.7);
+    },
+    hav(guc = 0.5) {
+      if (!s || !acik) return;
+      for (const gec of [0, 0.24]) {
+        const t = s.c.currentTime + gec;
+        const z = s.kazanc(s.ana);
+        const o = s.c.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(330, t); o.frequency.exponentialRampToValueAtTime(140, t + 0.13);
+        z.gain.setValueAtTime(0.0001, t); z.gain.linearRampToValueAtTime(0.6 * guc, t + 0.012); z.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+        o.connect(s.suzgec('bandpass', 760, 1.4, z)); o.start(t); o.stop(t + 0.17);
+      }
+    },
+    top(guc = 1) { vurus(0.12, 480, guc); this.ezgi([[120, 0]], 'sine', 0.12, 0.5 * guc); },
+    seyirci(guc = 1) { vurus(1.6, 1500, 0.5 * guc); setTimeout(() => vurus(1.1, 2200, 0.35 * guc), 160); },
+    sangirti() { this.ezgi([[2700, 0], [3600, 0.03], [3050, 0.07]], 'sine', 0.16, 0.07); },
+    /** Ses saatinin saniyesi; ses çalışmıyorsa null */
+    get saat() { return s?.c.state === 'running' ? s.c.currentTime : null; },
+    /** Halay havası: davul ve zurna, baştan sona sıraya konur. gec: kaç sn sonra başlasın */
+    halay(tempo, cumle, gec = 0) {
+      if (!s) return;
+      this.halayDur();
+      const { c } = s;
+      const ana = s.kazanc(s.ana);
+      ana.gain.value = 0.9;
+      halayKazanc = ana;
+      const v = 60 / tempo;
+      const bas = c.currentTime + gec;
+      // Tokmak kalın ve tok, çubuk ince ve kuru
+      const tokmak = (t, guc) => { const [o, z] = [c.createOscillator(), s.kazanc(ana)]; o.frequency.setValueAtTime(112, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.16); z.gain.setValueAtTime(guc, t); z.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(z); o.start(t); o.stop(t + 0.32); };
+      const cubuk = (t, guc) => { const [k, z] = [c.createBufferSource(), s.kazanc(ana)]; k.buffer = s.gurultu; z.gain.setValueAtTime(guc, t); z.gain.exponentialRampToValueAtTime(0.001, t + 0.06); k.connect(s.suzgec('bandpass', 2300, 1.6, z)); k.start(t, Math.random()); k.stop(t + 0.08); };
+      const z1 = s.suzgec('peaking', 1500, 2, ana);
+      z1.gain.value = 9;
+      const zurna = (t, n, sure, guc = 0.075) => {
+        const f = 440 * 2 ** ((n - 69) / 12);
+        const [o, z, dal, dg] = [c.createOscillator(), s.kazanc(s.suzgec('lowpass', 4200, 0.8, z1)), c.createOscillator(), c.createGain()];
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f * 0.965, t);
+        o.frequency.exponentialRampToValueAtTime(f, t + 0.045);
+        dal.frequency.value = 6.2;
+        dg.gain.setValueAtTime(0, t);
+        dg.gain.linearRampToValueAtTime(f * 0.011, t + Math.min(0.3, sure));
+        dal.connect(dg).connect(o.frequency);
+        z.gain.setValueAtTime(0.0001, t);
+        z.gain.linearRampToValueAtTime(guc, t + 0.025);
+        z.gain.setValueAtTime(guc, t + Math.max(0.03, sure - 0.05));
+        z.gain.linearRampToValueAtTime(0.0001, t + sure);
+        o.connect(z);
+        for (const q of [o, dal]) { q.start(t); q.stop(t + sure + 0.02); }
+      };
+      const toplam = 4 + cumle * 8 + 1;
+      for (let i = 0; i < toplam; i++) {
+        const t = bas + i * v;
+        tokmak(t, i % 4 === 0 ? 0.95 : 0.7);
+        if (i < 4) { cubuk(t, 0.3); continue; }
+        cubuk(t + v / 2, 0.34);
+        if (i % 2) cubuk(t + v * 0.75, 0.24);
+        if (i % 8 === 7) tokmak(t + v / 2, 0.6);
+      }
+      // Ezgiler bu oyun için yazıldı: [nota, kaç vuruş]
+      const A = [[74, 1], [75, 0.5], [74, 0.5], [72, 0.5], [70, 0.5], [69, 1], [70, 0.5], [72, 0.5], [70, 0.5], [69, 0.5], [66, 0.5], [67, 0.5], [69, 1]];
+      const B = [[69, 0.5], [70, 0.5], [72, 0.5], [74, 0.5], [75, 1], [74, 1], [72, 0.5], [74, 0.5], [72, 0.5], [70, 0.5], [69, 0.5], [66, 0.5], [67, 0.5], [62, 0.5]];
+      const C = [[81, 1], [79, 0.5], [78, 0.5], [79, 1], [75, 1], [74, 0.5], [75, 0.5], [74, 0.5], [72, 0.5], [70, 0.5], [72, 0.5], [74, 1]];
+      let t = bas + 4 * v;
+      for (let q = 0; q < cumle; q++) for (const [n, w] of [A, A, B, A, C, B, C][q % 7]) { zurna(t, n, w * v * 0.94); t += w * v; }
+      zurna(t, 74, v * 1.2);
+    },
+    halayDur() { if (!halayKazanc) return; const k = halayKazanc; halayKazanc = null; git(k.gain, 0, 0.08); setTimeout(() => k.disconnect(), 500); },
     kapi() { vurus(0.16, 420, 1.1); setTimeout(() => vurus(0.05, 1800, 0.35), 90); },
     /** Para, elma ve yeni iş: iki notalık çınlama */
     tin(ton = 1) {

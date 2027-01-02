@@ -1,6 +1,7 @@
 // Oyunun kendi eşyaları: görev verenlerin tezgâhları, taşınan yükler, yarış kapısı, yön oku, taksi levhası, havai fişek.
 // Hepsi oyun için uydurulmuştur; gerçek bir dükkânı göstermez. Model ortası sıfırda, +x önü, metre. Çizimi docs/sehir.js.
 import { Dikme } from './isik.js';
+import { HAYVAN_MODEL } from './hayvan3d.js';
 
 const [AHSAP, KOYU, DEMIR, BEYAZ, KIRMIZI, YESIL, SARI, LACI, KREM, LASTIK] = [[0.5, 0.34, 0.19], [0.27, 0.18, 0.11], [0.36, 0.38, 0.4], [0.88, 0.87, 0.84], [0.62, 0.1, 0.09], [0.16, 0.42, 0.2], [0.93, 0.68, 0.08], [0.07, 0.16, 0.38], [0.84, 0.76, 0.6], [0.05, 0.05, 0.055]];
 const PARLAK = (r, g, b) => [10 + r, 10 + g, 10 + b]; // ışıklandırılmadan, olduğu gibi görünür
@@ -29,6 +30,12 @@ class Esya extends Dikme {
         this.yuz([p(a, r0, z0), p(b, r0, z0), p(b, r1, z1), p(a, r1, z1)], [Math.cos(m) * y, Math.sin(m) * y, egim], renk);
       }
     }
+  }
+
+  // İnce ip: iki çapraz şerit
+  cizgi(a, b, r, renk) {
+    const e = [0, 1, 2].map((i) => b[i] - a[i]);
+    for (const u of [[0, 0, r], Math.abs(e[1]) > Math.abs(e[0]) ? [r, 0, 0] : [0, r, 0]]) for (const s of [1, -1]) this.yuz([a, b].flatMap((p, i) => (i ? [1, -1] : [-1, 1]).map((k) => p.map((v, q) => v + u[q] * k))), [s * u[2] / r, s * u[0] / r, s * (u[0] || u[1]) / r], renk);
   }
 
   // Yatay eksenli tekerlek (ekseni y)
@@ -265,6 +272,97 @@ function polisUstu(d, yanan) {
   for (const s of [-1, 1]) { d.yerlestir(-0.05, 0, 0, (s * Math.PI) / 2); d.yazi('POLİS', 0.93, 0, 0.63, 0.1, BEYAZ); }
   d.yerlestir(0, 0, 0, 0);
 }
+/* ---- Yürüyerek oynanan görevlerin eşyaları ---- */
+// Ekseni (ux, uy) yönünde yatan, yarıçapı değişen boru: [[uzaklık, yarıçap, renk]]
+function yatik(d, [x, y, z], [ux, uy, uz], halka, n = 10) {
+  const [px, py] = [-uy, ux];
+  const q = [-uz * ux, -uz * uy, Math.hypot(ux, uy)];
+  const at = (a, [u, r]) => [x + ux * u + r * (Math.cos(a) * px + Math.sin(a) * q[0]), y + uy * u + r * (Math.cos(a) * py + Math.sin(a) * q[1]), z + uz * u + r * Math.sin(a) * q[2]];
+  for (let i = 1; i < halka.length; i++) for (let k = 0; k < n; k++) {
+    const [a, b, m] = [k, k + 1, k + 0.5].map((v) => (v * 2 * Math.PI) / n);
+    const duz = Math.abs(halka[i][0] - halka[i - 1][0]) < 1e-4; // uç kapağı
+    const s = halka[i][1] < halka[i - 1][1] ? 1 : -1;
+    d.yuz([at(a, halka[i - 1]), at(b, halka[i - 1]), at(b, halka[i]), at(a, halka[i])], duz ? [ux * s, uy * s, uz * s] : [Math.cos(m) * px + Math.sin(m) * q[0], Math.cos(m) * py + Math.sin(m) * q[1], Math.sin(m) * q[2]], halka[i][2]);
+  }
+}
+const cayBardagi = (d, x, y, z) => { const c = [0.42, 0.09, 0.02]; d.torna(x, y, [[z, 0.04, BEYAZ], [z + 0.004, 0.044, BEYAZ], [z + 0.006, 0.02, BEYAZ], [z + 0.008, 0.021, c], [z + 0.03, 0.025, c], [z + 0.05, 0.019, c], [z + 0.068, 0.024, c], [z + 0.068, 0.001, [0.3, 0.06, 0.015]], [z + 0.07, 0.025, [0.75, 0.8, 0.82]], [z + 0.08, 0.027, [0.75, 0.8, 0.82]]], 9); };
+Object.assign(MODEL, {
+  // Mahalle kalesi: borudan direkler, arkasında ağ. Önü +x
+  kale: (d) => {
+    const [w, h, g] = [2.45, 2.05, 0.95];
+    for (const s of [-1, 1]) { d.boru([0, s * w, 0], [0, s * w, h], 0.05, BEYAZ); d.boru([-g, s * w, 0.02], [0, s * w, h], 0.02, DEMIR); d.boru([-g, s * w, 0.03], [0, s * w, 0.03], 0.02, DEMIR); }
+    d.boru([0, -w, h], [0, w, h], 0.05, BEYAZ);
+    d.boru([-g, -w, 0.03], [-g, w, 0.03], 0.02, DEMIR);
+    const ip = [0.8, 0.8, 0.78];
+    for (let i = 1; i < 16; i++) { const y = -w + (i * 2 * w) / 16; d.cizgi([-g, y, 0.03], [0, y, h], 0.007, ip); }
+    for (let i = 1; i < 8; i++) { const t = i / 8; d.cizgi([-g * (1 - t), -w, h * t], [-g * (1 - t), w, h * t], 0.007, ip); for (const s of [-1, 1]) d.cizgi([-g * (1 - t), s * w, h * t], [0, s * w, h * t], 0.007, ip); }
+  },
+  top: (d) => {
+    const g = (1 + Math.sqrt(5)) / 2;
+    const kose = [[0, 1, g], [0, -1, g], [0, 1, -g], [0, -1, -g], [1, g, 0], [-1, g, 0], [1, -g, 0], [-1, -g, 0], [g, 0, 1], [-g, 0, 1], [g, 0, -1], [-g, 0, -1]].map((v) => v.map((q) => q / Math.hypot(1, g)));
+    for (let i = 0; i < 20; i++) for (let j = 0; j < 10; j++) {
+      const b = (k) => (k * Math.PI) / 10 - Math.PI / 2;
+      const p = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([u, v]) => [Math.cos(b(v)) * Math.cos((u * Math.PI) / 10), Math.cos(b(v)) * Math.sin((u * Math.PI) / 10), Math.sin(b(v))]);
+      const o = [0, 1, 2].map((e) => (p[0][e] + p[1][e] + p[2][e] + p[3][e]) / 4);
+      const l = Math.hypot(...o) || 1;
+      const siyah = kose.some((k) => (k[0] * o[0] + k[1] * o[1] + k[2] * o[2]) / l > 0.93);
+      d.yuz(p.map((q) => q.map((v) => v * 0.11)), o.map((v) => v / l), siyah ? [0.04, 0.04, 0.045] : [0.9, 0.9, 0.88]);
+    }
+  },
+  // Nişan halkası: önden görünür
+  nisan: (d) => {
+    for (const [r0, r1] of [[0.24, 0.31], [0, 0.06]]) for (let i = 0; i < 20; i++) {
+      const [a, b] = [(i * Math.PI) / 10, ((i + 1) * Math.PI) / 10];
+      const p = (t, r) => [0, r * Math.cos(t), r * Math.sin(t)];
+      for (const s of [1, -1]) d.yuz([p(a, r0), p(b, r0), p(b, r1), p(a, r1)], [s, 0, 0], PARLAK(1, 0.55, 0.05));
+    }
+  },
+  mendil: (d) => {
+    const at = (i, j) => [0.012 * i * Math.sin(i * 1.7 + j), (j - 2) * (0.02 + 0.016 * i), -i * 0.065 + 0.01 * Math.sin(j * 2)];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (const s of [1, -1]) d.yuz([at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)], [0.9 * s, 0.2, 0.3], (i + j) % 2 ? [0.78, 0.08, 0.1] : [0.85, 0.16, 0.14]);
+  },
+  // Davul: derileri iki yanda, önünde asılı
+  davul: (d) => {
+    const [deri, kasnak, ip] = [[0.86, 0.79, 0.64], [0.45, 0.1, 0.07], [0.8, 0.72, 0.5]];
+    yatik(d, [0, 0, 0], [0, 1, 0], [[-0.17, 0.001, deri], [-0.17, 0.29, deri], [-0.18, 0.305, KOYU], [-0.14, 0.305, KOYU], [-0.14, 0.295, kasnak], [0.14, 0.295, kasnak], [0.14, 0.305, KOYU], [0.18, 0.305, KOYU], [0.17, 0.29, KOYU], [0.17, 0.001, deri]], 20);
+    for (let i = 0; i < 16; i++) { const [a, b] = [(i * Math.PI) / 8, ((i + 0.5) * Math.PI) / 8]; d.cizgi([0.3 * Math.cos(a), -0.14, 0.3 * Math.sin(a)], [0.3 * Math.cos(b), 0.14, 0.3 * Math.sin(b)], 0.005, ip); }
+    d.boru([0, -0.16, 0.3], [-0.2, -0.05, 0.52], 0.014, KOYU);
+    d.boru([0, 0.16, 0.3], [-0.2, 0.05, 0.52], 0.014, KOYU);
+  },
+  zurna: (d) => { yatik(d, [0, 0, 0], [0.94, 0, -0.34], [[0, 0.001, KREM], [0, 0.005, KREM], [0.05, 0.006, KREM], [0.05, 0.014, SARI], [0.07, 0.014, SARI], [0.08, 0.013, KOYU], [0.3, 0.017, AHSAP], [0.36, 0.028, AHSAP], [0.42, 0.055, KOYU], [0.42, 0.045, KOYU], [0.36, 0.01, [0.05, 0.03, 0.02]]], 12); },
+  // Gelin arabasının üstündeki çiçek ve kurdele
+  gelincicek: (d) => {
+    for (const s of [-1, 1]) { d.kutu([-0.02, s * 0.1, 0], [0.02, s * 0.72, 0.012], [0.85, 0.08, 0.14]); d.kutu([-0.1, s * 0.16 - 0.05, 0.01], [0.1, s * 0.16 + 0.05, 0.05], [0.85, 0.08, 0.14]); }
+    for (let i = 0; i < 17; i++) { const [a, r] = [i * 2.39996, 0.045 * Math.sqrt(i)]; const [x, y, z] = [r * Math.cos(a), r * Math.sin(a) * 1.5, 0.05 + 0.07 * (1 - r / 0.2)]; const c = [[0.92, 0.9, 0.88], [0.85, 0.2, 0.3], [0.93, 0.62, 0.68]][i % 3]; d.torna(x, y, [[z, 0.02, YESIL], [z + 0.02, 0.045, c], [z + 0.045, 0.05, c], [z + 0.07, 0.03, c], [z + 0.075, 0.001, c.map((v) => v * 0.7)]], 7); }
+  },
+  // Ece'nin kartondan kedi evi, mama kabı
+  kedievi: (d) => {
+    const [k, k2] = [[0.6, 0.44, 0.27], [0.5, 0.35, 0.2]];
+    d.kutu([-1.15, -0.35, 0], [-0.6, 0.35, 0.42], k);
+    for (const s of [-1, 1]) d.yuz([[-1.2, s * 0.42, 0.38], [-0.55, s * 0.42, 0.38], [-0.55, 0, 0.66], [-1.2, 0, 0.66]], [0, s * 0.55, 0.83], k2);
+    for (const x of [-1.15, -0.6]) d.yuz([[x, -0.35, 0.42], [x, 0.35, 0.42], [x, 0, 0.64]], [x < -1 ? -1 : 1, 0, 0], k);
+    d.yuz([[-0.594, -0.14, 0.01], [-0.594, 0.14, 0.01], [-0.594, 0.14, 0.26], [-0.594, 0, 0.34], [-0.594, -0.14, 0.26]].slice(0, 4), [1, 0, 0], [0.06, 0.045, 0.03]);
+    d.yuz([[-0.594, -0.14, 0.01], [-0.594, 0, 0.34], [-0.594, -0.14, 0.26]], [1, 0, 0], [0.06, 0.045, 0.03]);
+    d.yazi('DUMAN', -0.592, 0, 0.45, 0.07, KIRMIZI);
+    for (const [y, c] of [[0.6, [0.35, 0.18, 0.08]], [0.78, [0.5, 0.62, 0.68]]]) d.torna(-0.6, y, [[0, 0.06, KIRMIZI], [0.045, 0.075, KIRMIZI], [0.045, 0.062, KIRMIZI], [0.03, 0.058, c], [0.03, 0.001, c]], 10);
+  },
+  cayocagi: (d) => {
+    d.masa(-0.95, 1.7, AHSAP, KIRMIZI);
+    d.torna(-0.95, 0.42, [[0.79, 0.13, DEMIR], [0.83, 0.1, [0.72, 0.5, 0.18]], [0.9, 0.17, [0.8, 0.58, 0.22]], [1.16, 0.18, [0.8, 0.58, 0.22]], [1.22, 0.11, [0.72, 0.5, 0.18]], [1.25, 0.12, [0.8, 0.58, 0.22]], [1.27, 0.06, DEMIR]], 14);
+    d.torna(-0.95, 0.42, [[1.27, 0.07, BEYAZ], [1.33, 0.095, BEYAZ], [1.4, 0.07, BEYAZ], [1.43, 0.02, KIRMIZI], [1.45, 0.001, KIRMIZI]], 12); // demlik
+    d.boru([-0.78, 0.42, 0.9], [-0.7, 0.42, 0.9], 0.014, DEMIR);
+    for (let i = 0; i < 8; i++) cayBardagi(d, -1.1 + (i % 2) * 0.16, -0.6 + Math.floor(i / 2) * 0.15, 0.79);
+    d.kutu([-0.86, -0.08, 0.79], [-0.72, 0.1, 0.88], BEYAZ);
+    for (const s of [-1, 1]) d.boru([-1.3, s * 0.85, 0], [-1.3, s * 0.85, 2.3], 0.03, DEMIR);
+    d.levha('ÇAY', -1.26, 2.1, 1.1, 0.42, KIRMIZI, BEYAZ);
+  },
+  topsepeti: (d) => {
+    d.kasa(-0.85, 0, 0, [0.16, 0.32, 0.55], [0.6, 0.8, 0.4]);
+    for (const [x, y, z] of [[-0.95, -0.2, 0.2], [-0.72, 0.02, 0.2], [-0.95, 0.22, 0.2], [-0.84, 0.02, 0.36]]) { for (const [z0, r0, z1, r1] of [[-0.11, 0.01, -0.06, 0.092], [-0.06, 0.092, 0, 0.11], [0, 0.11, 0.06, 0.092], [0.06, 0.092, 0.11, 0.01]]) d.torna(x, y, [[z + z0, r0, BEYAZ], [z + z1, r1, z0 === -0.06 ? LASTIK : BEYAZ]], 9); }
+    for (const [y, c] of [[-0.75, SARI], [0.75, [0.85, 0.35, 0.05]]]) d.torna(-0.7, y, [[0, 0.16, c], [0.02, 0.16, c], [0.03, 0.1, c], [0.3, 0.03, c], [0.31, 0.001, c]], 10);
+  },
+});
+for (let n = 1; n <= 5; n++) MODEL[`tepsi${n}`] = (d) => { d.torna(0, 0, [[0, 0.001, DEMIR], [0, 0.18, DEMIR], [0.018, 0.195, [0.72, 0.73, 0.75]], [0.018, 0.185, [0.72, 0.73, 0.75]], [0.006, 0.175, [0.66, 0.67, 0.7]], [0.006, 0.001, [0.66, 0.67, 0.7]]], 20); for (let i = 0; i < n; i++) cayBardagi(d, i ? 0.115 * Math.cos(i * 1.5708) : 0, i ? 0.115 * Math.sin(i * 1.5708) : 0, 0.008); };
 // Havai fişek: birim kürenin yüzeyinde parlak taneler; büyütülerek açılır
 [[1, 0.3, 0.2], [1, 0.8, 0.25], [0.35, 0.75, 1], [0.5, 1, 0.45]].forEach((c, no) => {
   MODEL[`fisek${no}`] = (d) => {
@@ -283,5 +381,5 @@ function polisUstu(d, yanan) {
 });
 
 /** Modelin köşeleri: yer, yön, renk (9 sayı); sırası sıradan üçgenler */
-export function esyaModeli(ad) { const d = new Esya(); MODEL[ad](d); return new Float32Array(d.v); }
+export function esyaModeli(ad) { if (HAYVAN_MODEL[ad]) return new Float32Array(HAYVAN_MODEL[ad]()); const d = new Esya(); MODEL[ad](d); return new Float32Array(d.v); }
 export const ESYALAR = Object.keys(MODEL);

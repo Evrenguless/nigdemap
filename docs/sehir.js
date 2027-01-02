@@ -881,43 +881,53 @@ export function sehirKatmanlari({ o, sinir, dokular }, durum, degisti) {
   }
 
   /* ---- İnsanlar ve oyunun işaretleri ---- */
-  const KISI_ALAN = 24;
-  function insanHazirla(gl) {
-    const ag = insanModeli();
+  const KISI_ALAN = 48;
+  const YAKIN_KISI = dokunmatik ? [9, 3] : [22, 9]; // [m, en çok kişi]: ince ağla çizilenler
+  function insanHazirla(gl, ince) {
+    const ag = insanModeli(ince);
     const vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
     tampon(gl, gl.ARRAY_BUFFER, ag.kose);
     tampon(gl, gl.ELEMENT_ARRAY_BUFFER, ag.dizin);
     for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, INSAN_ALAN * 4, i * 12); }
     const veri = tampon(gl, gl.ARRAY_BUFFER, new Float32Array(KISI_ALAN));
-    for (let i = 0; i < 6; i++) { gl.enableVertexAttribArray(3 + i); gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, KISI_ALAN * 4, i * 16); gl.vertexAttribDivisor(3 + i, 1); }
+    for (let i = 0; i < 12; i++) { gl.enableVertexAttribArray(3 + i); gl.vertexAttribPointer(3 + i, 4, gl.FLOAT, false, KISI_ALAN * 4, i * 16); gl.vertexAttribDivisor(3 + i, 1); }
     gl.bindVertexArray(null);
     return { vao, veri, adet: ag.dizin.length };
   }
+  const DURUS0 = new Float32Array(24);
   function insanCiz(gl, kisiler) {
-    const o = (G.insanAg ??= insanHazirla(gl));
-    const v = [];
+    const o = (G.insanAg ??= [insanHazirla(gl, true), insanHazirla(gl, false)]);
     const [ux, uy] = [-GUNES[0] / GUNES[2], -GUNES[1] / GUNES[2]];
-    for (const k of kisiler) {
+    const uzak = (k) => Math.hypot(k.x - kare.goz[0], k.y - kare.goz[1], k.z - kare.goz[2]);
+    const sirali = kisiler.map((k) => [uzak(k), k]).sort((a, b) => a[0] - b[0]);
+    const yakin = Math.min(YAKIN_KISI[1], sirali.findIndex(([l]) => l > YAKIN_KISI[0]) >>> 0, sirali.length);
+    const v = new Float32Array(sirali.length * KISI_ALAN);
+    sirali.forEach(([, k], i) => {
       const uc = (yukseklik(k.x + ux * 1.7, k.y + uy * 1.7) ?? k.z) - k.z;
-      v.push(k.x, k.y, k.z + (k.hava ?? 0) + 0.02, k.yon, k.evre, k.genlik, k.boy, k.aks, ...k.sac, k.poz ?? 0, ...k.ten, uc / 1.7, ...k.ust, k.kosu, ...k.alt, k.tohum ?? 0.3);
-    }
+      v.set([k.x, k.y, k.z + (k.hava ?? 0) + 0.02, k.yon, k.kilo ?? 0, k.kalip ?? 0, k.boy, k.aks, ...k.sac, k.agiz ?? 0, ...k.ten, uc / 1.7, ...k.ust, k.giysi ?? 0, ...k.alt, k.tohum ?? 0.3], i * KISI_ALAN);
+      v.set(k.P ?? DURUS0, i * KISI_ALAN + 24);
+    });
     const p = G.insan;
     kur(gl, p);
     gl.uniformMatrix4fv(p.matris, false, new Float32Array(kare.matris(dogrusal(kare.goz[1]))));
     gl.uniform1f(p.zaman, araba.zaman);
     gl.uniform2f(p.ekran, gl.drawingBufferWidth, gl.drawingBufferHeight);
-    gl.bindBuffer(gl.ARRAY_BUFFER, o.veri);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.DYNAMIC_DRAW);
-    gl.bindVertexArray(o.vao);
-    const n = v.length / KISI_ALAN;
     gl.uniform1f(p.serim, 0);
-    gl.drawElementsInstanced(gl.TRIANGLES, o.adet, gl.UNSIGNED_SHORT, 0, n);
-    gl.uniform1f(p.serim, 1);
+    const ciz = (ag, ilk, son) => {
+      if (son <= ilk) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, ag.veri);
+      gl.bufferData(gl.ARRAY_BUFFER, v.subarray(ilk * KISI_ALAN, son * KISI_ALAN), gl.DYNAMIC_DRAW);
+      gl.bindVertexArray(ag.vao);
+      gl.drawElementsInstanced(gl.TRIANGLES, ag.adet, gl.UNSIGNED_SHORT, 0, son - ilk);
+    };
+    ciz(o[0], 0, yakin);
+    ciz(o[1], yakin, sirali.length);
+    gl.uniform1f(p.serim, 1); // gölgeler hep kaba ağla
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthFunc(gl.LESS); // aynı derinliğe ikinci kez yazılmasın
-    gl.drawElementsInstanced(gl.TRIANGLES, o.adet, gl.UNSIGNED_SHORT, 0, n);
+    ciz(o[1], 0, sirali.length);
     gl.depthFunc(gl.LEQUAL);
     gl.disable(gl.BLEND);
   }

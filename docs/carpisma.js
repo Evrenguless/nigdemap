@@ -29,13 +29,15 @@ onmessage = async ({ data: { ad, o, kx, ky } }) => {
       cokgen.push(kutu((ax + bx) / 2, (ay + by) / 2, Math.atan2(by - ay, bx - ax), Math.hypot(bx - ax, by - ay), 0.22));
     }
     const daire = [];
+    const bank = [];
     for (const t of [veri.agac, veri.sira ?? []]) for (let i = 0; i < t.length; i += 3) daire.push([t[i] / 10, t[i + 1] / 10, 0.28]);
     for (let i = 0; i < sokak.e.length; i += 4) {
       const [x, y, aci, tur] = [sokak.e[i] / 10, sokak.e[i + 1] / 10, (sokak.e[i + 2] * Math.PI) / 1800, sokak.e[i + 3]];
+      if (tur === 2) bank.push([x, y, aci]);
       if (YARICAP[tur]) daire.push([x, y, YARICAP[tur]]);
       else if (KUTU[tur]) cokgen.push(kutu(x, y, aci, ...KUTU[tur]));
     }
-    postMessage({ ad, cokgen, daire, yuksek });
+    postMessage({ ad, cokgen, daire, bank, yuksek });
   } catch (h) {
     postMessage({ ad, hata: String(h) });
   }

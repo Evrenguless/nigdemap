@@ -52,6 +52,49 @@ export class Ekran {
   /** Ekranın ortasında büyük yazı: geri sayım */
   buyuk(yazi) { const b = $('buyuk'); if (b.textContent === yazi && b.classList.contains('yan')) return; b.textContent = yazi; b.classList.remove('yan'); void b.offsetWidth; b.classList.add('yan'); }
 
+  /** Tek büyük düğme (penaltı); yazi null: kaldır */
+  vurDugme(yazi, is) {
+    $('vurus')?.remove();
+    if (!yazi) return;
+    const b = el('button', { id: 'vurus' }, yazi, el('small', {}, 'Boşluk'));
+    b.onpointerdown = (e) => { e.preventDefault(); is(); };
+    document.body.append(b);
+  }
+
+  /** Halay: dört yön, yukarıdan inen oklar. yonler: tuş adları; null: kaldır */
+  ritim(yonler, bas) {
+    $('ritim')?.remove();
+    this.not = new Map();
+    if (!yonler) return;
+    const OK = { sol: '←', fren: '↓', gaz: '↑', sag: '→' };
+    this.serit = yonler.map((y) => { const s = el('div', { className: 'serit' }, el('b', {}, OK[y])); s.onpointerdown = (e) => { e.preventDefault(); bas(y); }; return s; });
+    this.ok = yonler.map((y) => OK[y]);
+    this.ritimYazi = el('p', {});
+    document.body.append(el('div', { id: 'ritim' }, this.ritimYazi, el('div', { className: 'seritler' }, ...this.serit)));
+  }
+
+  /** notalar: [{ t, yon, bitti, kacti }]; t: şarkının saniyesi */
+  ritimCiz(notalar, t, seri, oran) {
+    if (!this.serit) return;
+    for (const n of notalar) {
+      const kalan = n.t - t;
+      let e = this.not.get(n);
+      if (n.bitti || kalan > 1.7) { if (e) { e.remove(); this.not.delete(n); } continue; }
+      if (!e) { e = el('i', {}, this.ok[n.yon]); this.serit[n.yon].append(e); this.not.set(n, e); }
+      e.style.bottom = `calc(10px + ${(kalan / 1.7) * 100}% - ${(kalan / 1.7) * 60}px)`;
+    }
+    const yazi = t < 0.3 ? 'Davulu dinle' : `${seri > 2 ? `${seri} adım üst üste` : 'Halay'}, %${Math.round(oran * 100)}`;
+    if (this.ritimYazi.textContent !== yazi) this.ritimYazi.textContent = yazi;
+  }
+
+  ritimSonuc(y, yazi) {
+    const s = this.serit?.[y];
+    if (!s) return;
+    s.classList.remove('iyi', 'bos');
+    void s.offsetWidth;
+    s.classList.add(yazi ? 'iyi' : 'bos');
+  }
+
   flas() { const f = $('flas'); f.classList.remove('yan'); void f.offsetWidth; f.classList.add('yan'); }
 
   /* ---- Defter ---- */
@@ -132,7 +175,7 @@ export class Ekran {
       el('article', {}, el('p', {}, el('b', {}, 'Radyo')), el('div', {}, ...KANALLAR.map(([ad, yazi]) => el('button', { className: dis.kayit.radyo === ad ? 'asil' : '', onclick: () => { dis.radyo(ad); this.defter(dis); } }, yazi)))),
       el('article', {}, el('p', {}, el('b', {}, 'Hava')), el('div', {}, ...[['oto', 'Değişken'], ['acik', 'Açık'], ['yagmur', 'Yağmurlu']].map(([ad, yazi]) => el('button', { className: dis.hava() === ad ? 'asil' : '', onclick: () => { dis.hava(ad); this.defter(dis); } }, yazi)))),
       el('article', {}, el('p', {}, el('b', {}, 'Polis kovalamacası')), el('div', {}, ...[[true, 'Açık'], [false, 'Kapalı']].map(([v, yazi]) => el('button', { className: dis.kayit.polis === v ? 'asil' : '', onclick: () => { dis.polisAyar(v); this.defter(dis); } }, yazi)))),
-      el('article', {}, el('p', {}, el('b', {}, 'Tuşlar')), el('p', {}, 'W A S D sür ve yürü, Boşluk el freni ve zıpla, Shift nitro ve koş, E in ve bin, R yola dön, C bakış, M radyo, H korna, G defter, Enter konuşmada ilk düğme, Esc çık. Oyun kolu: sol çubuk, tetikler gaz ve fren, A el freni, X nitro, Y in ve bin.')),
+      el('article', {}, el('p', {}, el('b', {}, 'Tuşlar')), el('p', {}, 'W A S D sür ve yürü, Boşluk el freni ve zıpla, Shift nitro ve koş, E in, bin, otur, sev, T selam ver, K küçük haritayı gizle, R yola dön, C bakış, M radyo, H korna, G defter, Enter konuşmada ilk düğme, Esc çık. Oyun kolu: sol çubuk, tetikler gaz ve fren, A el freni, X nitro, Y in ve bin.')),
       el('article', {}, el('p', {}, el('b', {}, 'Baştan başla')), el('p', {}, 'Para, görevler, arabalar ve elmalar silinir.'), el('div', {}, el('button', { onclick: (e) => { if (!this.emin) { this.emin = true; e.target.textContent = 'Emin misin? Hepsini sil'; return; } this.emin = false; dis.sifirla(); this.defter(dis); } }, 'İlerlemeyi sil'))),
     ];
   }

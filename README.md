@@ -192,14 +192,17 @@ görünür (`docs/sokak.js`); verisini `araclar/sokak.py` üretir. Bahçe kapıl
 ## Oyun: araba, yürüyüş, dolmuş ve taksi
 
 "Oyna" düğmesi, bakılan yere en yakın yola bir araba koyar; şehir uzaktan görünüyorsa en yakın büyük caddeyi seçer. E ile arabadan inilir, yürünür ve yeniden binilir; Esc oyundan çıkar.
-Ok tuşları ya da W A S D sürer ve yürütür, C bakışı değiştirir, sürüklemek etrafa baktırır. Arabada boşluk el freni, Shift nitro, R yola dönüş, M radyo, H korna; yürürken Shift koşu, boşluk zıplama. Telefonda yuvarlak direksiyon ve düğmeler ekrandadır, oyun kolu da çalışır.
+Ok tuşları ya da W A S D sürer ve yürütür, C bakışı değiştirir, sürüklemek etrafa baktırır. Arabada boşluk el freni, Shift nitro, R yola dönüş, M radyo, H korna; yürürken Shift koşu, boşluk zıplama, T selam, E çevredeki işe göre: otur, sev, selam ver. Telefonda yuvarlak direksiyon ve düğmeler ekrandadır, oyun kolu da çalışır.
 Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve park etmiş arabaları karenin dosyalarından `docs/carpisma.js` arka planda çıkarır, `docs/engel.js` yoklar.
 
 - **Araçlar:** ağları `docs/arabamodel.js` üretir, boya, cam ve ışıkları `docs/golgelendirici.js` çizer. Belli bir marka değildir, plakalar uydurmadır; boyaya vuran bina ve gökyüzü temsilîdir.
   Yakındaki park etmiş arabalar da aynı modelle, uzaktakiler sade çizilir.
 - **Trafik:** `docs/trafik.js`. Yolların yeri ve eni ölçülmüş yollardan, tek yönler Overture'dan (`araclar/trafik.py`, `docs/veri/trafik.json`); Dr. Sami Yağız Caddesi'nin tek yönü ile Cumhuriyet Meydanı ve İmam Hatip Meydanı'ndaki bağlantılar elle verildi.
   Araçların sayısı, yeri ve hızı temsilîdir, canlı trafik verisi değildir. Kırmızıda dururlar (oyuncu geçerse oyun içi ceza öder); ışıksız kavşakta sırayla, yola çıkan yayaya her zaman yol verirler.
-- **Yayalar:** `docs/yaya.js` yürütür, ağı ve kıyafetleri `docs/insan.js` üretir. Kaldırımlarda, yaya yollarında ve meydanda dolaşırlar; arabadan kaçarlar, ezilmezler. Hepsi temsilîdir.
+- **Yayalar:** `docs/yaya.js` yürütür, ağı ve kıyafetleri `docs/insan.js` üretir. Kaldırımlarda, yaya yollarında ve meydanda dolaşırlar; arabadan kaçarlar, ezilmezler. Yanlarından geçince bakar, selam alır, çarpınca söylenirler; konuşmaları `docs/balon.js` gösterir. Hepsi temsilîdir.
+- **İnsan modeli ve duruşlar:** yüz, el, saç ve giysiler `docs/insan.js`; yürüyüş, koşu, oturma, halay gibi duruşlar `docs/poz.js` (ayak yere basar, kaymaz). Yalnızca en yakındakiler ayrıntılı ağla çizilir.
+- **Yürüyüş:** hızlanma, dönüş, kamera ve çevreyle etkileşim `docs/yuruyus.js`.
+- **Kediler ve köpekler:** davranışı `docs/hayvan.js`, modeli `docs/hayvan3d.js`; sayıları ve yerleri temsilîdir.
 - **Dolmuş:** `docs/dolmus.js`. Durakta duran ya da el kaldırılan dolmuşa E ile binilir, yolda E "müsait yerde inecek var" demektir. Niğde-TOKİ-Bor hattı, uğradığı belli başlı yerler,
   mavi midibüs ve 30 ₺ tam bilet gerçektir ([Niğde Haber](https://www.nigdehaber.com.tr/nigde-bor-dolmus-ucretlerine-zam-yapildi), [güzergâh](https://www.minibussaatleri.com/nigde-bor-dolmus-saatleri/)).
   Açık bir durak listesi olmadığı için 61 durağın yeri, geçtiği sokakların hepsi ve sıklığı (oyunda birkaç dakikada bir) temsilîdir.
@@ -211,8 +214,8 @@ Oyunu `docs/araba.js` yürütür. Çarpılacak bina, duvar, ağaç, direk ve par
 ### Görevler, garaj ve hız ayarı
 
 - **Küçük harita:** sol üstteki paneli − düğmesi ya da K daraltır, + yeniden açar; seçim bu tarayıcıda kalır.
-- **Görevler:** haritadaki ünlemlere git ya da G ile (telefonda "Görevler" düğmesi) defteri aç. Birbirini açan 11 görev var: yolcu ve ekmek taşıma, tarihi yapıları fotoğraflama, kırılacak yük, elma toplama, kovalamaca, dolmuş sürme, gece yarışı, gizli takip, ilaç yetiştirme ve meydanda şenlik.
-  Metinler ve yerler `docs/gorevler.js`, işleyiş `docs/gorev.js`, pencereler `docs/oyunekran.js` içinde. Kişiler, tezgâhlar, konuşmalar ve yarış uydurmadır; gidilen kurumlar ve tarihi yapılar gerçektir.
+- **Görevler:** haritadaki ünlemlere git ya da G ile (telefonda "Görevler" düğmesi) defteri aç. Birbirini açan 16 görev var: yolcu ve ekmek taşıma, kayıp kedi, çay tepsisi, mahalle maçı (penaltı), taş bilmeceleri, düğün konvoyu ve halay, tarihi yapıları fotoğraflama, kırılacak yük, elma toplama, kovalamaca, dolmuş sürme, gece yarışı, gizli takip, ilaç yetiştirme ve meydanda şenlik.
+  Metinler ve yerler `docs/gorevler.js`, işleyiş `docs/gorev.js` ve yürüyerek oynananlar için `docs/gorevek.js`, pencereler `docs/oyunekran.js` içinde. Kişiler, tezgâhlar, konuşmalar ve yarış uydurmadır; gidilen kurumlar ve tarihi yapılar gerçektir; bilmecelerdeki bilgiler yapıların kartındaki kaynaklardandır. Halay ezgisi oyun için yazıldı.
 - **Garaj:** kazanılan parayla araba ve boya alınır; her arabanın hızı, tutuşu ve taşıma özelliği başkadır. Telefonla gelen taksi işleri defterden açılıp kapanır.
 - **Eşyalar:** tezgâhlar, yükler, yarış kapıları, yoldaki oklar, sahne ve havai fişekler `docs/esya3d.js` ile üretilir.
 - **Akıcılık:** `docs/bolum.js` kareleri 125 metrelik parçalara böler, görünmeyenler çizilmez. `docs/hiz.js` cihaz yavaşlarsa çözünürlüğü kendiliğinden düşürür; Defter, Ayarlar, Görüntü bölümünden elle de seçilir.

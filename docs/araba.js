@@ -2,8 +2,12 @@
 import { sesKur } from './ses.js';
 import { Trafik } from './trafik.js';
 import { Engeller } from './engel.js';
-import { Yayalar, yuruyusAdimi } from './yaya.js';
+import { Yayalar, insanSaati } from './yaya.js';
+import { BAKIS_YAYA, Etkilesim, bosPoz, kameraYaya, yurut } from './yuruyus.js';
+import { Hayvanlar } from './hayvan.js';
+import { Balonlar } from './balon.js';
 import { OYUNCU } from './insan.js';
+import { POZ } from './poz.js';
 import { Oyun } from './oyun.js';
 import { Isiklar, RENK } from './isik.js';
 import { Dolmuslar, UCRET } from './dolmus.js';
@@ -23,13 +27,10 @@ import { KANALLAR } from './radyo.js';
 const TUSLAR = { ArrowUp: 'gaz', w: 'gaz', ArrowDown: 'fren', s: 'fren', ArrowLeft: 'sol', a: 'sol', ArrowRight: 'sag', d: 'sag', ' ': 'el', h: 'korna', Shift: 'kos', n: 'nitro' };
 // Kamera: [bakılan noktaya uzaklık, eğim, bakılan nokta arabanın kaç metre önünde, araba görünsün mü]
 const BAKIS = [['Arkadan', 14.5, 76, 5, true], ['İçeriden', 11.5, 83, 11.3, false], ['Yukarıdan', 52, 52, 10, true]];
-// Yürürken: [ad, kaç metre geriden, yerden yükseklik, eğim]
-const BAKIS_YAYA = [['Arkadan', 5.4, 2.5, 76.5], ['Gözünden', -0.12, 1.66, 83], ['Yukarıdan', 17, 24, 38]];
 // Dolmuştayken: [ad, geriden, yükseklik, eğim]
 const BAKIS_DOLMUS = [['Arkadan', 13, 6.2, 71], ['Ön camdan', -3.75, 2.05, 82], ['Yukarıdan', 24, 38, 40]];
 const CEZA = 50; // ₺, kırmızıda geçince (oyun için, gerçek ceza tutarı değildir)
 const SAAT = 60; // sn: oyunda bir saat
-const [YURUME, KOSMA] = [2.1, 5.8]; // m/sn
 
 const aci = (v) => Math.atan2(Math.sin(v), Math.cos(v));
 const uzaklikYaz = (m) => (m < 950 ? `${Math.max(10, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
@@ -57,6 +58,9 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   let akis;
   let polis;
   let etkinlik;
+  let hayvanlar;
+  let etkilesim;
+  const balon = new Balonlar($('balonlar'));
   let hava = 'oto'; // oto, acik, yagmur
   let yagmur = { var: 0, kalan: 200 };
   let bozuk = 0; // sn: araba tamir beklerken
@@ -79,7 +83,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   let adZamani = 0;
   let sira = 0; // her başlayışta artar: yarıda kesilen başlangıç arabayı geri getirmesin
   let a; // sürülen araba: docs/fizik.js Arac ve kameranın durumu { kamera, uzak, yatis, ileri, kis, bakma, gorunur, boya, fren }
-  const durum = { suruyor: false, basla, bitir, get araba() { return a; }, get trafik() { return trafik?.liste; }, get kisi() { return kisi; }, get yayalar() { return yayalar; }, get oyun() { return oyun; }, get gorevler() { return gorevler; }, get hiz() { return hiz; }, ekran, get dunya() { return dunya; }, get efekt() { return efekt; }, get akis() { return akis; }, get polis() { return polis; }, get etkinlik() { return etkinlik; }, set hava(v) { hava = v; }, get basili() { return basili; }, get dolmus() { return dolmus; }, get isiklar() { return isiklar; }, get saat() { return saat; }, set saat(v) { saat = v; } };
+  const durum = { suruyor: false, basla, bitir, get araba() { return a; }, get trafik() { return trafik?.liste; }, get kisi() { return kisi; }, get yayalar() { return yayalar; }, get oyun() { return oyun; }, get gorevler() { return gorevler; }, get hiz() { return hiz; }, ekran, get dunya() { return dunya; }, get efekt() { return efekt; }, get hayvanlar() { return hayvanlar; }, get etkilesim() { return etkilesim; }, balon, get akis() { return akis; }, get polis() { return polis; }, get etkinlik() { return etkinlik; }, set hava(v) { hava = v; }, get basili() { return basili; }, get dolmus() { return dolmus; }, get isiklar() { return isiklar; }, get saat() { return saat; }, set saat(v) { saat = v; } };
 
   const zemin = (x, y) => sehir().yukseklik(x, y);
   // Direksiyonun başında: klavye, dokunmatik kol ya da oyun kolu
@@ -159,54 +163,41 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     if (ilk(4)) { ses.korna(); trafik?.korna(a); }
   }
 
-  // Yürüyen oyuncunun bir küçük adımı: yön tuşları kameranın baktığı yöne göredir
-  function yurut(dt) {
+  // Yürüyen oyuncu: yön tuşları kameranın baktığı yöne göredir
+  const doluMu = (x, y, sikisik = false) => x < bx + 5 || x > dx - 5 || y < by + 5 || y > dy - 5 || !engel.hazir(x, y) || (!sikisik && (engel.kisi(x, y) || trafik.kisiDegen(x, y, a)));
+  const yuruyusOlayi = { adim: (h) => ses.ayak(h > 3 ? 0.8 : 0.4, efekt.islak), inis: (h) => { ses.ayak(Math.min(1.2, h * 0.28), efekt.islak); if (h > 3) efekt.toz(kisi.x, kisi.y, kisi.z, 3); } };
+  function yuruKare(dt) {
     const k = kisi;
     const kol = kolDurum.on ? kolDurum : pad;
-    const ileri = Math.max(-1, Math.min(1, basili.has('gaz') - basili.has('fren') - kol.y));
-    const yanal = Math.max(-1, Math.min(1, basili.has('sag') - basili.has('sol') + kol.x));
-    const kos = basili.has('kos') || pad.kos || (dokunmatik && basili.has('gaz'));
-    let hiz = ileri || yanal ? (kos ? KOSMA : YURUME) : 0;
-    if (hiz) {
-      const hedef = k.bak + Math.atan2(-yanal, ileri);
-      k.yon += aci(hedef - k.yon) * (1 - Math.exp(-dt * 10));
-      // Kamera yavaşça arkaya geçer; geriye yürürken ve elle bakarken dönmez
-      if (ileri >= 0 && !surukle) k.bak += aci(k.yon - k.bak) * (1 - Math.exp(-dt * (yanal ? 1.5 : 2.5)));
-    }
-    k.hiz += (hiz - k.hiz) * (1 - Math.exp(-dt * 9));
-    if (Math.abs(k.hiz) > 0.05) {
-      const sikisik = engel.kisi(k.x, k.y) || trafik.kisiDegen(k.x, k.y, a);
-      let gitti = false;
-      for (const sap of [0, 0.35, -0.35, 0.75, -0.75, 1.15, -1.15]) {
-        const u = k.hiz * Math.cos(sap) * dt;
-        const [x, y] = [k.x + Math.cos(k.yon + sap) * u, k.y + Math.sin(k.yon + sap) * u];
-        if (x < bx + 5 || x > dx - 5 || y < by + 5 || y > dy - 5 || !engel.hazir(x, y) || (!sikisik && (engel.kisi(x, y) || trafik.kisiDegen(x, y, a)))) continue;
-        [k.x, k.y, gitti] = [x, y, true];
-        break;
-      }
-      if (!gitti) k.hiz = hiz = 0;
-    }
-    k.havaH -= 11 * dt;
-    k.hava += k.havaH * dt;
-    if (k.hava <= 0) { if (k.havaH < -2) ses.ayak(0.9); k.hava = k.havaH = 0; }
-    k.z = sehir().yukseklik(k.x, k.y) ?? k.z;
-    const once = Math.floor(k.evre / Math.PI);
-    if (!k.hava) yuruyusAdimi(k, dt);
-    if (k.hiz > 0.5 && Math.floor(k.evre / Math.PI) !== once) ses.ayak(k.hiz > 3 ? 0.8 : 0.4);
+    const sinirli = (v) => Math.max(-1, Math.min(1, v));
+    const g = { ileri: sinirli(basili.has('gaz') - basili.has('fren') - kol.y), yanal: sinirli(basili.has('sag') - basili.has('sol') + kol.x), kos: basili.has('kos') || pad.kos || (dokunmatik && basili.has('gaz')) };
+    if (dokunmatik && kolDurum.on && basili.has('gaz')) g.ileri = sinirli(-kol.y); // parmak yönü, düğme hızı verir
+    if (gorevler.kontrol || k.seven) Object.assign(g, { ileri: 0, yanal: 0, kos: false });
+    if (k.oturan) { if (Math.hypot(g.ileri, g.yanal) > 0.4) etkilesim.kalk(k); else { g.ileri = g.yanal = 0; } }
+    k.elle = surukle ? 0.9 : Math.max(0, (k.elle ?? 0) - dt);
+    k.selam = Math.max(0, (k.selam ?? 0) - dt);
+    for (let kalan = dt; kalan > 1e-4; kalan -= 1 / 60) yurut(k, g, Math.min(kalan, 1 / 60), { dolu: k.oturan ? () => false : doluMu, yer: zemin, olay: yuruyusOlayi, surukle });
+    if (k.sarsildi) { k.sarsildi = 0; efekt.sars(0.12); gorevler.sarsil?.(1); }
   }
 
-  function kameraYaya(dt) {
-    const [, geri, boy, yatis0] = BAKIS_YAYA[bakis];
+  function kameraYuru(dt) {
     const { clientWidth: gen, clientHeight: yuk } = harita.getCanvas();
-    const yatis = bakis === 0 && gen < yuk ? 81.5 : yatis0; // dik ekranda ufuk, üstteki kutuların altında kalsın
-    const k = kisi;
-    // Arkada duvar varsa kamera yaklaşır
-    const g = bakis ? geri : Math.min(geri, Math.max(engel.bosluk(k.x, k.y, k.bak + Math.PI, geri + 0.6) - 0.6, 1.1));
-    k.geri += (g - k.geri) * (1 - Math.exp(-dt * (g < k.geri ? 14 : 3)));
-    k.boyu += (boy - k.boyu) * (1 - Math.exp(-dt * 7));
-    k.yatis += (yatis - k.yatis) * (1 - Math.exp(-dt * 7));
-    k.goz += (k.z + k.hava * 0.6 - k.goz) * (1 - Math.exp(-dt * 10));
-    gozden(k.x - Math.cos(k.bak) * k.geri, k.y - Math.sin(k.bak) * k.geri, k.goz + k.boyu, k.bak, k.yatis);
+    gozden(...kameraYaya(kisi, dt, bakis, { bosluk: (...v) => engel.bosluk(...v), dik: gen < yuk }));
+  }
+
+  // Dünyadaki nokta ekranda nerede: [x, y, uzaklık] ya da null. Son kameradan (gozden) hesaplanır
+  let kameraYeri;
+  function ekrana(x, y, z) {
+    if (!kameraYeri) return null;
+    const [gx, gy, gz, yon, yatis] = kameraYeri;
+    const [c, s, e] = [Math.cos(yon), Math.sin(yon), ((90 - yatis) * Math.PI) / 180];
+    const [px, py, pz] = [x - gx, y - gy, z - gz];
+    const on = px * c + py * s;
+    const ileri = on * Math.cos(e) - pz * Math.sin(e);
+    if (ileri < 0.4) return null;
+    const { clientWidth: gen, clientHeight: yuk } = harita.getCanvas();
+    const odak = yuk / 2 / Math.tan((harita.getVerticalFieldOfView() * Math.PI) / 360);
+    return [gen / 2 + ((px * s - py * c) / ileri) * odak, yuk / 2 - ((pz * Math.cos(e) + on * Math.sin(e)) / ileri) * odak, ileri];
   }
 
   // Dolmuşta: aracın arkasından, ön camından ya da yukarıdan; elle bakılan yön yavaşça geri döner
@@ -294,7 +285,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   // Hızlandıkça görüş genişler
   function gorusAyarla(dt) {
     gorusAcisi ??= harita.getVerticalFieldOfView();
-    const hedef = gorusAcisi + (kisi || gorevler.kamera || bakis === 2 ? 0 : (dokunmatik ? 6 : 9) * Math.min(1, a.surat / 34) ** 1.6 + (a.nitroda ? 5 : 0));
+    const hedef = gorusAcisi + (kisi && !gorevler.kamera && !kisi.dolmus && bakis !== 2 ? 7 * (kisi.kosu ?? 0) : kisi || gorevler.kamera || bakis === 2 ? 0 : (dokunmatik ? 6 : 9) * Math.min(1, a.surat / 34) ** 1.6 + (a.nitroda ? 5 : 0));
     const su = harita.getVerticalFieldOfView();
     const yeni = su + (hedef - su) * (1 - Math.exp(-dt * 3.5));
     if (Math.abs(yeni - su) > 0.02) harita.setVerticalFieldOfView(yeni);
@@ -312,6 +303,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
 
   // Göz (gx, gy, gz) noktasında dursun: bakılan yere uzaklık öndeki arazinin yüksekliğine göre bulunur
   function gozden(gx, gy, gz, yon, yatis) {
+    kameraYeri = [gx, gy, gz, yon, yatis];
     const [sn, cs] = [Math.sin((yatis * Math.PI) / 180), Math.cos((yatis * Math.PI) / 180)];
     const [c, s] = [Math.cos(yon), Math.sin(yon)];
     let uzak = 10;
@@ -334,7 +326,8 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     engel.iste(ben.x, ben.y, 270);
     zamanGec(dt);
     if (isiklar) isiklar.zaman += dt;
-    if (kisi && !kisi.dolmus) for (let kalan = dt; kalan > 1e-4; kalan -= 1 / 60) yurut(Math.min(kalan, 1 / 60));
+    insanSaati(dt);
+    if (kisi && !kisi.dolmus) yuruKare(dt);
     const g = surus(dt, ben);
     havaGec(dt);
     const yuruyen = kisi?.dolmus ? undefined : kisi;
@@ -342,10 +335,12 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     dolmus?.adim(dt, m, kisi);
     if (isiklar && !kisi) isikDenetle();
     yayalar.adim(dt, m, a, trafik.liste, yuruyen);
+    hayvanlar.adim(dt, m, yuruyen, [a, ...trafik.liste]);
     Object.assign(trafik, { yayalar: yuruyen ? [...yayalar.liste, kisi] : yayalar.liste, oyuncu: yuruyen });
     for (const uzak of trafik.adim(dt, a, m)) ses.korna(Math.max(0.12, 1 - uzak / 60), 0.86 + Math.random() * 0.3, 0.5);
     if (kisi?.dolmus) Object.assign(kisi, { x: kisi.dolmus.x, y: kisi.dolmus.y, z: kisi.dolmus.z, hiz: kisi.dolmus.hiz });
-    if (kisi) { if (kisi.el > 0) kisi.el -= dt; kisi.poz = kisi.el > 0 ? 1 : kisi.yuklu ? 4 : 0; }
+    if (kisi) { if (kisi.el > 0) kisi.el -= dt; kisi.poz = kisi.oturan ? POZ.otur : kisi.seven ? POZ.sev : kisi.gorevPoz ?? (kisi.el > 0 ? POZ.el : kisi.yuklu ? POZ.yuk : kisi.selam > 0 ? POZ.selam : bosPoz(kisi)); }
+    etkilesimYaz(dt, yuruyen);
     const yazi = dolmus?.yazi(m, kisi);
     const isaretler = [...oyun.adim(dt, m, a, Boolean(kisi), yazi, Boolean(gorevler.aktif || ekran.acik || etkinlik.mesgul || polis.acik))];
     etkinlik.adim(ekran.defterAcik ? 0 : dt, a, !kisi, !gorevler.aktif && !gorevler.konusuyor && !gorevler.teklifte && !oyun.is && !polis.acik);
@@ -360,7 +355,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     oyun.bitir(dt, m, a, Boolean(kisi) && !kisi.dolmus, hedef && !hedef.gizli ? { x: hedef.x, y: hedef.y, renk, yol: hedef.yol } : null);
     oyun.noktalar = gorevler.aktif || etkinlik.mesgul ? [] : noktalar;
     if (!yazi && !oyun.is) oyun.gorevYaz(gorevler.aktif || etkinlik.mesgul || !hedef ? '' : `${hedef.yazi}, ${uzaklikYaz(oyun.rota?.uzun ?? Math.hypot(hedef.x - m.x, hedef.y - m.y))}`);
-    const esyalar = [...gorevler.esyalar, ...etkinlik.esyalar, ...polis.esyalar(), ...dunya.esyalar(m)];
+    const esyalar = [...gorevler.esyalar, ...etkinlik.esyalar, ...polis.esyalar(), ...dunya.esyalar(m), ...hayvanlar.esyalar(m)];
     if (polis.acik && kareNo++ % 3 === 0) for (const v of polis.arabalar) { const s = polis.yanan ? 0.3 : -0.3; efekt.isik(v.x - Math.cos(v.yon) * 0.4 - Math.sin(v.yon) * s, v.y - Math.sin(v.yon) * 0.4 + Math.cos(v.yon) * s, v.z + 1.6, polis.yanan ? [1, 0.12, 0.08] : [0.12, 0.3, 1], 1.1, 0.55); }
     // Yolu gösteren oklar: önümüzde, rotanın üstünde akar
     if ((oyun.is || (hedef && !hedef.gizli)) && !kisi?.dolmus) {
@@ -377,7 +372,8 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     document.body.classList.toggle('seyir', Boolean(kam));
     gorusAyarla(dt);
     if (kam) gozden(kam.x, kam.y, (sehir().yukseklik(kam.x, kam.y) ?? ben.z) + kam.boy, kam.yon, kam.yatis);
-    else if (kisi?.dolmus) kameraDolmus(dt); else if (kisi) kameraYaya(dt); else kamera(dt);
+    else if (kisi?.dolmus) kameraDolmus(dt); else if (kisi) kameraYuru(dt); else kamera(dt);
+    balon.adim(dt, ekrana);
     const gaz = kisi || g.dur ? 0 : a.hiz <= 0 ? Math.max(g.gaz, g.fren) : g.gaz;
     const bindigi = kisi?.dolmus;
     const devir = ses.adim(bindigi ? bindigi.hiz : a.hiz, bindigi ? Number(bindigi.fren < 0.3 && bindigi.hiz > 0.5) * 0.6 : gaz, Math.max(kisi ? 0 : a.havada ? 0 : a.kayma, a.siyrik ? 0.4 : 0), dt, !yuruyen && !bozuk, { devir: bindigi || yuruyen ? undefined : a.devir, tur: bindigi ? 4 : a.tur, vitesAra: !bindigi && a.vitesAra > 0, icerden: bindigi ? bakis === 1 : !a.gorunur, yolcu: Boolean(bindigi), nitro: a.nitroda, siren: polis.siren(m), yagmur: efekt.yagis, gergin: polis.acik || ['yaris', 'kovala', 'kurye'].includes(etkinlik.aktif?.e.tur), radyo: yuruyen ? 'kapali' : oyun.kayit.radyo });
@@ -387,7 +383,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     const [c, s] = [Math.cos(yon), Math.sin(yon)];
     const insanlar = yayalar.liste.filter((p) => kam || (p.x - ben.x) * c + (p.y - ben.y) * s > (bakis === 2 ? -60 : -14));
     for (const p of gorevler.insanlar ?? []) { p.z = sehir().yukseklik(p.x, p.y) ?? p.z; insanlar.push(p); }
-    if (yuruyen && bakis !== 1) insanlar.push(kisi);
+    if (yuruyen && !gorevler.gizleBen && (bakis !== 1 || kam)) insanlar.push(kisi);
     sehir().araba({ ana: a, trafik: trafik.liste, icerden: !kisi && !a.gorunur && !a.tur, gosterge: [(Math.abs(a.hiz) * 3.6) / 120, devir / 6000], efekt, zaman: (t / 1000) % 1000, insanlar, isaretler, esyalar });
     gostergeler(ben);
     if (t > adZamani) {
@@ -469,6 +465,9 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     etkinlik = new Etkinlikler({ ag: trafik, dunya, engel, yayalar, duyur, ses, ekran, oyun, akis, polis, odul, araba: () => a, yerlestir: yerlestirArac });
     Object.assign(oyun, { say });
     gorevler.say = say;
+    hayvanlar = new Hayvanlar({ yayalar, engel, yukseklik: zemin, ses, adet: dokunmatik ? 3 : 6, R: dokunmatik ? 55 : 80 });
+    etkilesim = new Etkilesim({ engel, yayalar, hayvanlar, ses, balon, say });
+    Object.assign(gorevler, { hayvanlar, balon });
   }
 
   async function basla() {
@@ -568,6 +567,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     yazilar(true);
     for (const k of HAREKET) harita[k].enable();
     sehir()?.araba(null);
+    balon.temizle();
     if (isiklar) sehir()?.dikmeler(isiklar);
     gunes(null);
     katmanGizle(harita, false, dokunmatik);
@@ -594,15 +594,35 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   // İnince düğmelerin anlamı değişir
   function dugmeYaz() {
     $('bakis').textContent = `Bakış: ${(kisi?.dolmus ? BAKIS_DOLMUS : kisi ? BAKIS_YAYA : BAKIS)[bakis][0]}`;
-    $('in').textContent = kisi?.dolmus ? 'Müsait yerde in' : kisi ? 'Bin' : 'Arabadan in';
+    inYazi = '';
+    etkilesimYaz(0);
     for (const [k, surerken, yururken] of [['gaz', 'Gaz', 'Koş'], ['fren', 'Fren', 'Geri'], ['korna', 'Korna', 'Zıpla'], ['nitro', 'Nitro', ''], ['el', 'El freni', '']]) {
       const b = document.querySelector(`#surus [data-tus=${k}]`);
       if (b) { b.textContent = kisi ? yururken : surerken; b.hidden = Boolean(kisi) && !yururken; }
     }
   }
   const degistir = () => { bakis = (bakis + 1) % BAKIS.length; if (kisi?.dolmus) kisi.aniden = true; dugmeYaz(); };
+  // E'nin o an ne yapacağı: düğmede ve yürürken ekranın altında yazar
+  let inYazi = '';
+  function etkilesimYaz(dt = 0, yuruyen = kisi && !kisi.dolmus ? kisi : undefined) {
+    if (yuruyen && etkilesim && dt) etkilesim.adim(dt, yuruyen, Boolean(gorevler.kontrol || gorevler.kamera || gorevler.konusuyor));
+    const arabada = yuruyen && Math.hypot(yuruyen.x - a.x, yuruyen.y - a.y) < 4.5 && !yuruyen.oturan;
+    const is = yuruyen && !arabada ? gorevler.eylem ?? etkilesim?.secili : null;
+    const yazi = kisi?.dolmus ? 'Müsait yerde in' : yuruyen ? is?.ad ?? 'Bin' : 'Arabadan in';
+    if (yazi === inYazi) return;
+    inYazi = yazi;
+    $('in').textContent = yazi;
+    const ipucu = yuruyen && (is?.ad || arabada) ? `${dokunmatik ? '' : 'E: '}${is?.ad ?? 'Arabaya bin'}` : '';
+    $('ipucu').textContent = ipucu;
+    $('ipucu').hidden = !ipucu;
+  }
   function inBin() {
     if (!a) return;
+    if (gorevler.kontrol || kisi?.seven) return;
+    if (kisi && !kisi.dolmus && (kisi.oturan || Math.hypot(kisi.x - a.x, kisi.y - a.y) > 4.5)) {
+      const is = gorevler.eylem ?? (kisi.oturan ? { is: () => etkilesim.kalk(kisi) } : etkilesim.secili);
+      if (is) { is.is(); inYazi = ''; return; }
+    }
     if (kisi?.dolmus) {
       const yer = dolmus.inecek(kisi.dolmus);
       if (!yer) return duyur('Müsait bir yerde inecek var! Durunca yine E.');
@@ -632,8 +652,8 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
       const yer = [[0.3, 1.45], [0.3, -1.45], [-2.8, 0], [2.8, 0], [-1.2, 1.45], [-1.2, -1.45]].map(([p, q]) => [a.x + c * p - s * q, a.y + s * p + c * q]).find(([x, y]) => !engel.kisi(x, y) && !trafik.kisiDegen(x, y, a));
       if (!yer) return duyur('Burada kapı açılmıyor, biraz ilerle.');
       Object.assign(a, { hiz: 0, teker: 0, bakma: 0 });
-      kisi = { ...OYUNCU, x: yer[0], y: yer[1], z: a.z, goz: a.z, yon: a.yon, bak: a.yon, hiz: 0, genlik: 0, evre: 0, kosu: 0, hava: 0, havaH: 0, poz: 0, tohum: 0.9, geri: 3, boyu: 1.7, yatis: 80 };
-      if (!inBin.anlatildi) duyur(dokunmatik ? 'Koşmak için sağdaki düğme, dönmek için soldakiler. Parmağını sürükleyerek etrafa bak.' : 'W A S D ile yürü, Shift ile koş, Boşluk ile zıpla. Fareyi sürükleyerek etrafa bak. E: arabaya ya da dolmuşa bin.');
+      kisi = { ...OYUNCU, x: yer[0], y: yer[1], z: a.z, goz: a.z, yon: a.yon, bak: a.yon, hiz: 0, evre: 0, kosu: 0, hava: 0, havaH: 0, poz: 0, tohum: 0.9, geri: 2.4, boyu: 1.7, yatis: 80 };
+      if (!inBin.anlatildi) duyur(dokunmatik ? 'Koşmak için sağdaki düğme, dönmek için soldakiler. Parmağını sürükleyerek etrafa bak.' : 'W A S D ile yürü, Shift ile koş, Boşluk ile zıpla, T ile selam ver. Fareyi sürükleyerek etrafa bak. E: bin, otur, sev.');
       inBin.anlatildi = true;
     }
     ses.kapi();
@@ -663,10 +683,11 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   $('bakis').onclick = () => { degistir(); $('bakis').blur(); };
   $('in').onclick = () => { inBin(); $('in').blur(); };
   $('cik').onclick = () => bitir();
-  const zipla = () => { if (!kisi.hava) kisi.havaH = 3.9; };
+  const zipla = () => { if (gorevler.kontrol) return; if (kisi.oturan) return etkilesim.kalk(kisi); if (!kisi.hava && !kisi.seven && !kisi.yavas) { kisi.havaH = kisi.hiz > 3 ? 4.3 : 3.7; kisi.bos = 0; } };
   const bas = (k) => {
     if (gorevler?.konusuyor || ekran.defterAcik) return undefined;
     if (kisi?.dolmus) return undefined;
+    if (kisi && gorevler.kontrol) { if (!basili.has(k)) gorevler.kontrol(k === 'kos' || k === 'nitro' ? 'el' : k); basili.add(k); return undefined; }
     if (kisi && (k === 'korna' || k === 'el')) return zipla();
     if (k === 'korna' && !basili.has(k)) { ses.korna(); trafik?.korna(a); }
     basili.add(k);
@@ -674,11 +695,13 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   // Haritayı sürükleyerek etrafa bakma
   let surukle; // { id, x }
   const tuval = harita.getCanvasContainer();
-  tuval.addEventListener('pointerdown', (e) => { if (durum.suruyor && a && !surukle) surukle = { id: e.pointerId, x: e.clientX }; });
+  tuval.addEventListener('pointerdown', (e) => { if (durum.suruyor && a && !surukle) surukle = { id: e.pointerId, x: e.clientX, y: e.clientY }; });
   addEventListener('pointermove', (e) => {
     if (surukle?.id !== e.pointerId || !a) return;
     const d = (surukle.x - e.clientX) * 0.0065;
     surukle.x = e.clientX;
+    if (kisi && !kisi.dolmus) kisi.egim = Math.max(-26, Math.min(3.5, (kisi.egim ?? 0) - (e.clientY - surukle.y) * 0.12));
+    surukle.y = e.clientY;
     if (kisi?.dolmus) kisi.bakma = aci(kisi.bakma + d); else if (kisi) kisi.bak += d; else a.bakma = aci(a.bakma + d);
   });
   for (const olay of ['pointerup', 'pointercancel']) addEventListener(olay, (e) => { if (surukle?.id === e.pointerId) surukle = undefined; });
@@ -693,9 +716,10 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
     if (e.key.toLowerCase() === 'r' && !e.repeat) return yolaDon();
     if (e.key.toLowerCase() === 'm' && !e.repeat) return radyoCevir();
     if (e.key.toLowerCase() === 'k' && !e.repeat) return $('daralt').click();
+    if (e.key.toLowerCase() === 't' && !e.repeat && kisi && !kisi.dolmus && !gorevler.kontrol) return etkilesim.selamla(kisi);
     if (tus(e)) { e.preventDefault(); bas(tus(e)); }
   });
-  addEventListener('keyup', (e) => basili.delete(tus(e)));
+  addEventListener('keyup', (e) => { basili.delete(tus(e)); if (tus(e)) gorevler?.birakti?.(tus(e)); });
   addEventListener('blur', () => basili.clear());
   // Dokunmatik direksiyon: parmağın ilk değdiği yer orta sayılır
   const kol = $('kol');
@@ -712,7 +736,7 @@ export function arabaKur({ harita, o, sinir, sehir, bekle, yolAdi, duyur, isikVe
   kol.oncontextmenu = (e) => e.preventDefault();
   for (const b of document.querySelectorAll('#surus [data-tus]')) {
     b.onpointerdown = (e) => { e.preventDefault(); bas(b.dataset.tus); };
-    b.onpointerup = b.onpointerleave = b.onpointercancel = () => basili.delete(b.dataset.tus);
+    b.onpointerup = b.onpointerleave = b.onpointercancel = () => { if (basili.delete(b.dataset.tus)) gorevler?.birakti?.(b.dataset.tus); };
     b.oncontextmenu = (e) => e.preventDefault();
   }
   return durum;

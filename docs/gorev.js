@@ -1,6 +1,8 @@
 // Görev motoru: görev verenler, adımlar, süre ve yük, sonuç. Hikâye docs/gorevler.js; ekrandaki kutular docs/oyunekran.js.
 import { ARACLAR, BOYA_PARA, GELISTIRME_PARA, TAMIR_PARA, DOLMUS_ARAC, GOREVLER, KISILER, RENKLER, SEVIYELER } from './gorevler.js';
 import { aci, yuruyusAdimi } from './yaya.js';
+import { EK_ADIMLAR } from './gorevek.js';
+import { POZ } from './poz.js';
 
 const uz = (a, x, y) => Math.hypot(a[0] - x, a[1] - y);
 const SARI = [1, 0.75, 0.2];
@@ -12,7 +14,7 @@ const ISARET_R = 9; // m: arabayla varış
 export class Gorevler {
   /** oyun: docs/oyun.js Oyun; ekran: docs/oyunekran.js; dis: { araba(), saatVer(s), yerlestir(x, y), arac(tur, boya) } */
   constructor({ oyun, ag, yayalar, engel, ses, duyur, ekran, dis }) {
-    Object.assign(this, { oyun, ag, yayalar, engel, ses, duyur, ekran, dis, aktif: null, konusuyor: false, hedef: null, esyalar: [], isaretler: [], reddedilen: null, zaman: 0 });
+    Object.assign(this, { oyun, ag, yayalar, engel, ses, duyur, ekran, dis, aktif: null, konusuyor: false, hedef: null, esyalar: [], isaretler: [], reddedilen: null, zaman: 0, temizlik: [], eylem: null, kontrol: null, gizleBen: false });
     this.verenler = Object.entries(KISILER).map(([id, k]) => ({ id, ...k, k: this.kisiYap(k.gor, ...k.yer) }));
     for (const { yer: [x, y, yon] } of this.verenler) { const [p, q] = [x - Math.cos(yon) * 0.95, y - Math.sin(yon) * 0.95]; engel.koy({ x: p, y: q, r: 0.55 }, p - 0.6, q - 0.6, p + 0.6, q + 0.6); }
   }
@@ -25,7 +27,7 @@ export class Gorevler {
   /** Sıradaki görev: seçilen, yoksa açık olan ilk bitmemiş görev */
   get siradaki() { return GOREVLER.find((g) => g.id === this.secili && this.acikMi(g)) ?? GOREVLER.find((g) => !this.bittiMi(g.id) && this.acikMi(g)); }
 
-  kisiYap(gor, x, y, yon) { return { ...gor, x, y, z: 0, yon, hiz: 0, genlik: 0, evre: 0, kosu: 0, poz: 0, hava: 0 }; }
+  kisiYap(gor, x, y, yon) { return { ...gor, x, y, z: 0, yon, hiz: 0, evre: 0, kosu: 0, poz: 0, hava: 0 }; }
 
   /* ---- Görevin akışı ---- */
   basla(id) {
@@ -49,16 +51,25 @@ export class Gorevler {
     a.esya = null;
     a.d = {}; // adımın kendi durumu
     this.hedef = null;
+    this.adimTemizle();
     const s = a.g.adim[a.i];
     if (!s) return this.tamam();
     a.s = s;
     a.yuk = s.yuk ?? null;
     a.elde = s.elde ?? null;
+    a.kucak = s.kucak ?? null;
     if (s.kir && !a.kir) Object.assign(a, { kir: true, saglam: 100 });
     if (!s.sureSurer) a.sure = null;
     this[`${s.tur}Bas`]?.(s, a.d, a);
     if (s.soz) this.soyle(s.soz);
     return undefined;
+  }
+
+  // Adımın ardında bıraktıkları: düğmeler, kediler, konvoy
+  adimTemizle() {
+    for (const f of this.temizlik.splice(0)) f();
+    Object.assign(this, { eylem: null, kontrol: null, gizleBen: false });
+    if (this.sonKisi) Object.assign(this.sonKisi, { gorevPoz: undefined, denge: 0 });
   }
 
   // Sırayla konuşma; oyun bu sırada bekler
@@ -82,6 +93,7 @@ export class Gorevler {
   yildiz(a) {
     if (a.madalya) return a.madalya;
     const y = [];
+    if (a.cay !== undefined) y.push(a.cay >= 80 ? 3 : a.cay >= 50 ? 2 : 1);
     if (a.kir) y.push(a.saglam >= 90 ? 3 : a.saglam >= 65 ? 2 : 1);
     if (a.sureler) { const oran = ((a.artan ?? 0) + Math.max(a.sure ?? 0, 0)) / a.sureler; y.push(oran > 0.28 ? 3 : oran > 0.1 ? 2 : 1); }
     return y.length ? Math.min(...y) : 3;
@@ -131,7 +143,9 @@ export class Gorevler {
   }
 
   temizle() {
+    this.adimTemizle();
     if (this.aktif?.d?.v) this.aktif.d.v.kalici = false;
+    for (const v of this.aktif?.konvoy ?? []) Object.assign(v, { kalici: false, bitti: true });
     this.aktif = null;
     this.hedef = null;
     this.esyalar = [];
@@ -159,6 +173,10 @@ export class Gorevler {
   adim(dt, m, ana, kisi) {
     this.zaman += dt;
     Object.assign(this, { m, esyalar: [], isaretler: [], insanlar: [], kamera: null });
+    this.sonKisi = kisi;
+    this.eylem = null;
+    if (kisi) kisi.gorevPoz = undefined;
+    if (!kisi && ana) this.izYaz(ana);
     this.verenAdim(dt, m, ana, kisi);
     const { aktif: a } = this;
     if (a) {
@@ -194,9 +212,10 @@ export class Gorevler {
       const uzak = uz(v.yer, m.x, m.y);
       if (uzak > 190) continue;
       const g = this.gorevi(v.id);
-      if (!(aktif?.s?.konuk?.includes(v.id))) {
+      if (!(aktif?.s?.konuk?.includes(v.id))) { // sahnedeyse yerinde durmaz
         v.k.yon += aci((uzak < 12 ? Math.atan2(m.y - y, m.x - x) : yon) - v.k.yon) * (1 - Math.exp(-dt * 4));
-        v.k.poz = g && !aktif ? (uzak < 6 ? 3 : uzak < 45 ? 1 : 0) : 0;
+        v.k.poz = g && !aktif ? (uzak < 6 ? POZ.sohbet : uzak < 45 ? POZ.el : 0) : v.hal ?? 0;
+        yuruyusAdimi(v.k, dt);
         if (uzak < 130) this.insanlar.push(v.k);
       }
       if (uzak < 150) this.esyalar.push({ model: v.sahne, x, y, yon });
@@ -226,7 +245,7 @@ export class Gorevler {
         const l = uz(k.git, k.x, k.y);
         const hiz = k.git[2] ?? 1.5;
         if (l < 0.5) { k.git = null; k.hiz = 0; if (k.sonraYok) k.yok = true; } else { k.yon += aci(Math.atan2(k.git[1] - k.y, k.git[0] - k.x) - k.yon) * (1 - Math.exp(-dt * 8)); const u = Math.min(l, hiz * dt); k.x += ((k.git[0] - k.x) / l) * u; k.y += ((k.git[1] - k.y) / l) * u; k.hiz = hiz; }
-      } else if (!k.kosan) { k.hiz = 0; if (k.bakan) k.yon += aci(Math.atan2(m.y - k.y, m.x - k.x) - k.yon) * (1 - Math.exp(-dt * 4)); }
+      } else if (!k.kosan && !k.elde) { k.hiz = 0; if (k.bakan) k.yon += aci(Math.atan2(m.y - k.y, m.x - k.x) - k.yon) * (1 - Math.exp(-dt * 4)); }
       yuruyusAdimi(k, dt);
     }
     a.kisiler = a.kisiler.filter((k) => !k.yok);
@@ -238,6 +257,11 @@ export class Gorevler {
     if (a.yuk) this.esyalar.push({ model: a.yuk, x: ana.x - Math.cos(ana.yon) * boy.geri, y: ana.y - Math.sin(ana.yon) * boy.geri, z: ana.z + boy.ust, yon: ana.yon });
     if (kisi) kisi.yuklu = Boolean(a.elde);
     if (kisi && a.elde) this.esyalar.push({ model: a.elde, x: kisi.x + Math.cos(kisi.yon) * 0.42, y: kisi.y + Math.sin(kisi.yon) * 0.42, z: kisi.z + kisi.hava + 0.92, yon: kisi.yon + Math.PI / 2, olcek: [0.8, 0.8, 0.8] });
+    if (kisi && a.kucak) { // kucağında kedi
+      kisi.gorevPoz = POZ.kucak;
+      const [c, s] = [Math.cos(kisi.yon), Math.sin(kisi.yon)];
+      this.esyalar.push({ model: a.kucak, x: kisi.x + c * 0.235 + s * 0.06, y: kisi.y + s * 0.235 - c * 0.06, z: kisi.z + kisi.hava + 1.06 * kisi.boy, yon: kisi.yon + Math.PI / 2 - 0.25 });
+    }
     if (a.esya) this.esyalar.push(a.esya);
   }
 
@@ -266,6 +290,7 @@ export class Gorevler {
     const al = s.kisi || s.esya;
     this.hedef = { x, y, r: s.yaya ? 0.9 : 2.2, renk: al ? SARI : YESIL, yazi: s.yazi ?? s.ad, yaya: s.yaya };
     if (s.yaya) { if (!kisi) d.yazi = uzak < 60 ? 'Arabadan in (E)' : undefined; else d.yazi = undefined; return Boolean(kisi) && !kisi.dolmus && uzak < 2; }
+    if (s.yuru && uzak < 45) { d.yazi = kisi ? undefined : 'Arabadan in (E)'; return Boolean(kisi) && !kisi.dolmus && uzak < 4; }
     if (kisi) { d.yazi = uzak < 40 && !kisi.dolmus && !al ? undefined : 'Arabana bin (E)'; return uzak < 3 && !al && !kisi.dolmus && !s.yuk; }
     d.yazi = uzak < (s.r ?? ISARET_R) && Math.abs(ana.hiz) >= 1 ? 'Geldin, dur' : undefined;
     d.bekle = uzak < (s.r ?? ISARET_R) && Math.abs(ana.hiz) < 1 ? (d.bekle ?? 0) + dt : 0;
@@ -565,3 +590,5 @@ export class Gorevler {
     return undefined;
   }
 }
+
+Object.assign(Gorevler.prototype, EK_ADIMLAR);

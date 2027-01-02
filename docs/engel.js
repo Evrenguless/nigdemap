@@ -4,7 +4,7 @@ const KARE = 1000;
 
 export class Engeller {
   constructor(o, kx, ky) {
-    Object.assign(this, { yer: { o, kx, ky }, kareler: new Map(), goz: new Map() });
+    Object.assign(this, { yer: { o, kx, ky }, kareler: new Map(), goz: new Map(), bankListe: [] });
   }
 
   // Arabanın çevresindeki kareleri arka planda hazırlat
@@ -30,6 +30,7 @@ export class Engeller {
         for (let i = 0; i < h.length; i += 2) { a = Math.min(a, h[i]); b = Math.min(b, h[i + 1]); c = Math.max(c, h[i]); d = Math.max(d, h[i + 1]); }
         this.koy({ h, bina: sira < data.yuksek }, a, b, c, d);
       });
+      for (const [x, y, yon] of data.bank ?? []) this.bankListe.push({ x, y, yon });
       for (const [x, y, r] of data.daire) this.koy({ x, y, r }, x - r, y - r, x + r, y + r);
     };
     w.onerror = () => { for (const k of this.kareler.keys()) this.kareler.set(k, 'hazir'); };
@@ -54,6 +55,9 @@ export class Engeller {
     }
     return son;
   }
+
+  /** Çevredeki banklar: [{ x, y, yon (oturanın baktığı yer) }] */
+  banklar(x, y, R) { return this.bankListe.filter((b) => Math.hypot(b.x - x, b.y - y) < R); }
 
   // Yarıçapı r olan kişi burada bir şeye değiyor mu
   kisi(x, y, r = 0.28) {

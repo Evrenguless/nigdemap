@@ -985,51 +985,102 @@ void main() {
   cikti = vec4(0.0, 0.0, 0.0, 1.0 - (1.0 - 0.52 * g) * (1.0 - 0.72 * ao));
 }`;
 
-// İnsanlar (ağ: docs/insan.js). Yürüyüş, koşu, el sallama ve telefon burada bükülür; `serim` 1 iken aynı ağ yere serilip gölge olur
+// İnsanlar (ağ: docs/insan.js, duruş: docs/poz.js). `serim` 1 iken aynı ağ yere serilip gölge olur
 export const INSAN_VS = `${BASLIK}
 layout(location=0) in vec3 yer; layout(location=1) in vec3 yon; layout(location=2) in vec3 tur; // parça, malzeme, aksesuar
-layout(location=3) in vec4 konum; layout(location=4) in vec4 hareket; // evre, genlik, boy, aksesuarlar
-layout(location=5) in vec4 sacR; layout(location=6) in vec4 tenR; layout(location=7) in vec4 ustR; layout(location=8) in vec4 altR; // w: poz, gölge ucunun yüksekliği, koşu, tohum
+layout(location=3) in vec4 konum; layout(location=4) in vec4 hareket; // kilo, kalıp (0 erkek, 1 kadın, 2 çocuk), boy, aksesuarlar
+layout(location=5) in vec4 sacR; layout(location=6) in vec4 tenR; layout(location=7) in vec4 ustR; layout(location=8) in vec4 altR; // w: ağız açıklığı, gölge ucunun yüksekliği, giysi, tohum
+layout(location=9) in vec4 pKD; layout(location=10) in vec4 pBI; layout(location=11) in vec4 pOE; layout(location=12) in vec4 pAG; layout(location=13) in vec4 pBY; layout(location=14) in vec4 pIC; // docs/poz.js sırası
+const vec3 GUNES = vec3(-0.405, -0.579, 0.707); uniform float gece;
 uniform mat4 matris; uniform float serim; uniform float zaman;
-out vec3 vYer; out vec3 vYon; out vec3 vLoc; flat out float vMal; flat out float vAks; out vec3 vRenk; out float vW; flat out vec3 vDuz;
-void don(inout vec3 p, inout vec3 n, vec2 m, float a) {
+out vec3 vYer; out vec3 vYon; out vec3 vLoc; flat out float vMal; flat out float vAks; out vec3 vRenk; out float vW; flat out vec3 vDuz; flat out vec4 vEk; flat out float vParca;
+void don(inout vec3 p, inout vec3 n, vec2 m, float a) { // x-z düzleminde
   float c = cos(a), s = sin(a); vec2 q = p.xz - m;
   p.xz = m + vec2(q.x * c - q.y * s, q.x * s + q.y * c); n.xz = vec2(n.x * c - n.z * s, n.x * s + n.z * c);
 }
+void yana(inout vec3 p, inout vec3 n, vec2 m, float a) { // y-z düzleminde
+  float c = cos(a), s = sin(a); vec2 q = p.yz - m;
+  p.yz = m + vec2(q.x * c - q.y * s, q.x * s + q.y * c); n.yz = vec2(n.y * c - n.z * s, n.y * s + n.z * c);
+}
+void burk(inout vec3 p, inout vec3 n, vec2 m, float a) { // düşey eksende
+  float c = cos(a), s = sin(a); vec2 q = p.xy - m;
+  p.xy = m + vec2(q.x * c - q.y * s, q.x * s + q.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+}
 void main() {
-  vec3 p = yer, n = yon; int parca = int(tur.x + 0.5), aks = int(tur.z + 0.5), kisi = int(hareket.w + 0.5);
-  float evre = hareket.x, A = hareket.y, kosu = ustR.w, poz = sacR.w, z = zaman + altR.w * 40.0;
-  vLoc = yer; vMal = tur.y; vAks = hareket.w; vW = 1.0; vDuz = vec3(0.0);
-  vRenk = tur.y < 0.5 ? tenR.rgb : tur.y < 1.5 ? ustR.rgb : tur.y < 2.5 ? altR.rgb : tur.y < 3.5 ? mix(vec3(0.09, 0.08, 0.08), vec3(0.8), step(0.75, altR.w)) : tur.y < 4.5 ? sacR.rgb : mix(vec3(0.24, 0.13, 0.08), vec3(0.09, 0.1, 0.14), step(0.5, altR.w));
-  if (aks != 0 && (aks & kisi) == 0) { vYer = vec3(0.0); vYon = vec3(0.0, 0.0, 1.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  if (parca == 1 || parca == 2) {
-    float f = evre + (parca == 2 ? 3.14159 : 0.0), kal = A * sin(f) + 0.12 * kosu;
-    float diz = A * (0.35 + 1.15 * max(cos(f), 0.0)) * (0.7 + 0.9 * kosu);
-    if (p.z < 0.12) don(p, n, vec2(-0.02, 0.08), 0.5 * A * max(-sin(f), 0.0) * step(0.0, 0.08 - p.z) * -1.0);
-    don(p, n, vec2(0.0, 0.48), -diz * (1.0 - smoothstep(0.43, 0.53, yer.z)));
-    don(p, n, vec2(0.0, 0.92), kal * (1.0 - smoothstep(0.84, 0.96, yer.z)));
-  } else if (parca == 3 || parca == 4) {
-    float f = evre + (parca == 3 ? 3.14159 : 0.0), sag = parca == 4 ? 1.0 : 0.0;
-    float omuz = A * 0.9 * sin(f), dirsek = 0.16 + A * 0.5 + 1.15 * kosu + A * 0.3 * sin(f);
-    if (poz > 0.5 && poz < 1.5 && sag > 0.5) { omuz = 2.75 + 0.1 * sin(z * 7.0); dirsek = 0.35 + 0.4 * sin(z * 7.0); }
-    else if (poz > 1.5 && poz < 2.5 && sag > 0.5) { omuz = 0.55; dirsek = 1.55; }
-    else if (poz > 3.5) { omuz = 0.62 + A * 0.05 * sin(f); dirsek = 0.98; } // önünde yük taşır
-    else if (poz > 2.5) { float k = max(sin(z * 0.7 + sag * 2.5), 0.0); omuz += k * 0.35; dirsek += k * (1.1 + 0.25 * sin(z * 5.0)); }
-    don(p, n, vec2(0.0, 1.11), dirsek * (1.0 - smoothstep(1.06, 1.16, yer.z)));
-    don(p, n, vec2(0.0, 1.41), omuz * (1.0 - smoothstep(1.36, 1.45, yer.z) * 0.6));
-  } else if (parca == 5) { p.x *= 1.0 + 1.1 * A * abs(sin(evre)) * (1.0 - smoothstep(0.24, 0.9, p.z)); }
-  if (parca == 0 || parca > 2) { // gövde omuzlara doğru hafifçe döner, koşarken öne eğilir, dururken nefes alır
-    float b = A * 0.16 * sin(evre) * smoothstep(0.95, 1.35, p.z) * (1.0 - smoothstep(1.5, 1.6, yer.z)), c = cos(b), s = sin(b);
-    p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c); n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
-    if (p.z > 0.9) don(p, n, vec2(0.0, 0.95), -(0.03 * step(0.05, A) + 0.13 * kosu));
-    if (yer.z > 1.52 && poz > 1.5 && poz < 2.5) don(p, n, vec2(0.0, 1.55), -0.4);
-    p.x += 0.004 * sin(z * 1.6) * smoothstep(1.0, 1.3, yer.z) * step(yer.z, 1.45);
+  vec3 p = yer, n = yon; int parca = int(tur.x + 0.5), aks = int(tur.z + 0.5), kisi = int(hareket.w + 0.5), mal = int(tur.y + 0.5);
+  float kilo = hareket.x, tohum = altR.w; int giysi = int(ustR.w + 0.5); bool kadin = hareket.y > 0.5 && hareket.y < 1.5, cocuk = hareket.y > 1.5;
+  vLoc = yer; vMal = tur.y; vAks = hareket.w; vW = 1.0; vDuz = vec3(0.0); vParca = tur.x;
+  float kirp = smoothstep(0.985, 0.995, sin(zaman * (1.3 + tohum) + tohum * 60.0)); // göz kırpma
+  vEk = vec4(ustR.w, tohum, sacR.w, kirp);
+  vec3 kumas = fract(vec3(tohum * 7.3, tohum * 13.1, tohum * 29.7));
+  vRenk = mal == 0 ? tenR.rgb : mal == 1 ? ustR.rgb : mal == 2 ? altR.rgb : mal == 3 ? (kumas.x > 0.55 ? vec3(0.74, 0.73, 0.7) : kumas.x > 0.3 ? vec3(0.07, 0.07, 0.075) : vec3(0.2, 0.115, 0.07)) : mal == 4 ? sacR.rgb
+    : mal == 5 ? (kumas.y > 0.6 ? vec3(0.09, 0.1, 0.14) : kumas.y > 0.3 ? vec3(0.24, 0.13, 0.08) : vec3(0.17, 0.2, 0.15)) : mal == 6 ? (kumas.x > 0.2 ? vec3(0.8, 0.79, 0.76) : vec3(0.06)) : mal == 7 ? vec3(0.05, 0.045, 0.045) : mix(vec3(0.5, 0.1, 0.1), vec3(0.62, 0.56, 0.44), step(0.5, kumas.z));
+  if (mal == 5 && (kisi & 64) != 0 && kumas.z > 0.45) vRenk = vec3(0.1, 0.16, 0.24);
+  // Başka başlık varken saç onun altında kalır; kısa kollu giyince kolluk tenin rengi olur
+  bool gizli = aks != 0 && (aks & kisi) == 0;
+  if (gizli) { vYer = vec3(0.0); vYon = vec3(0.0, 0.0, 1.0); gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+
+  // Beden ölçüsü
+  bool kolu = parca == 3 || parca == 4; float yanS = parca == 1 || parca == 3 ? 1.0 : -1.0;
+  if (parca == 0 || parca == 5) {
+    float g = smoothstep(0.85, 1.05, p.z) * (1.0 - smoothstep(1.2, 1.4, p.z)), ust2 = 1.0 - smoothstep(1.44, 1.47, p.z);
+    p.xy *= 1.0 + kilo * (0.34 * g + 0.1 * ust2);
+    p.x += kilo * 0.07 * g * step(0.0, yer.x);
+    if (kadin) { p.y *= 1.0 - 0.085 * smoothstep(1.12, 1.3, p.z) * ust2 - 0.075 * exp(-pow((p.z - 1.09) / 0.08, 2.0)) + 0.045 * exp(-pow((p.z - 0.92) / 0.09, 2.0));
+      p.x += step(0.0, yer.x) * 0.026 * exp(-pow((p.z - 1.27) / 0.065, 2.0)) * exp(-pow((abs(p.y) - 0.07) / 0.055, 2.0)); }
+    if (cocuk && p.z < 1.5) p.xy *= 1.0 + 0.04 * (1.0 - smoothstep(1.3, 1.5, p.z));
+    if (giysi == 1 && mal == 1) p.xy *= 1.0 + 0.1 * smoothstep(0.9, 0.95, p.z) * (1.0 - smoothstep(1.4, 1.47, p.z));
+    if (giysi == 3 || giysi == 9) { float e = (1.0 - smoothstep(0.9, 1.02, p.z)); if (mal == 1) { p.xy *= 1.0 + 0.05 * e; p.z -= e * (giysi == 9 ? 0.24 : 0.035); } } // ceketin ve önlüğün eteği
+  } else if (kolu) {
+    float r = 1.0 + kilo * 0.35 + (giysi == 1 && mal == 1 ? 0.22 : 0.0) - (kadin ? 0.1 : 0.0), ek = smoothstep(0.85, 1.35, p.z);
+    vec2 m = vec2(0.0, yanS * mix(0.248, 0.19, ek)); if (mal == 1 || ek > 0.0) p.xy = m + (p.xy - m) * r;
+    if (giysi == 5 || giysi == 10) { float kisa = 1.0 - smoothstep(1.19, 1.2, p.z); if (mal == 1) { p.xy = m + (p.xy - m) * mix(1.06, 0.86, kisa); } }
+    p.y += yanS * (kilo * 0.035 - (kadin ? 0.016 : 0.0));
+  } else { vec2 m = vec2(-0.002, yanS * 0.088); if (p.z > 0.12) p.xy = m + (p.xy - m) * (1.0 + kilo * 0.3 * smoothstep(0.1, 0.7, p.z) + (kadin ? 0.03 : 0.0)); if (kadin && p.z < 0.12 && mal != 2) p.xy = m + (p.xy - m) * 0.93; }
+  if (cocuk && parca == 0) { float b = smoothstep(1.47, 1.53, yer.z); p = mix(p, vec3(0.0, 0.0, 1.5) + (p - vec3(0.0, 0.0, 1.5)) * 1.24, b); }
+
+  // Eklemler
+  float bas = parca == 0 ? smoothstep(1.475, 1.56, yer.z) : 0.0;
+  if (bas > 0.0) { // ağız açılınca çene iner
+    if (mal == 0 || mal == 4) p.z -= sacR.w * 0.007 * (1.0 - smoothstep(1.565, 1.58, yer.z)) * step(0.02, yer.x) * bas;
+    don(p, n, vec2(-0.006, 1.5), -pBY.y * bas); burk(p, n, vec2(-0.004, 0.0), pBY.x * bas);
   }
-  p.z -= 0.9 * (1.0 - cos(A * sin(evre))) * (1.0 - 0.5 * kosu) - kosu * 0.05 * abs(cos(evre));
+  if (parca == 1 || parca == 2) {
+    float kalca = parca == 1 ? pKD.x : pKD.y, diz = parca == 1 ? pKD.z : pKD.w, bilek = parca == 1 ? pBI.x : pBI.y;
+    don(p, n, vec2(-0.012, 0.085), bilek * (1.0 - smoothstep(0.075, 0.115, yer.z)));
+    don(p, n, vec2(0.0, 0.48), -diz * (1.0 - smoothstep(0.425, 0.535, yer.z)));
+    float k = 1.0 - smoothstep(0.82, 0.95, yer.z);
+    don(p, n, vec2(0.0, 0.92), kalca * k);
+    yana(p, n, vec2(yanS * 0.088, 0.92), yanS * (parca == 1 ? pIC.z : pIC.w) * k);
+    burk(p, n, vec2(0.0), pBI.w * 0.6);
+  } else if (kolu) {
+    bool sol = parca == 3;
+    float omuz = sol ? pOE.x : pOE.y, dirsek = sol ? pOE.z : pOE.w, acik = sol ? pAG.x : pAG.y, ic = sol ? pIC.x : pIC.y;
+    float d = 1.0 - smoothstep(1.055, 1.165, yer.z); vec2 m = vec2(0.0, yanS * 0.2335);
+    don(p, n, vec2(0.0, 1.11), dirsek * d);
+    burk(p, n, m, -yanS * ic * smoothstep(0.0, 0.45, d));
+    float w = 1.0 - smoothstep(1.34, 1.45, yer.z) * 0.72;
+    yana(p, n, vec2(yanS * 0.178, 1.4), yanS * acik * w);
+    don(p, n, vec2(-0.004, 1.4), omuz * w);
+    p.z += 0.035 * smoothstep(1.2, 2.6, acik); // kol kalkınca omuz da kalkar
+  } else if (parca == 5) { // etek bacaklarla birlikte savrulur
+    float y = smoothstep(-0.1, 0.1, yer.y), a = mix(pKD.y, pKD.x, y), b = mix(pKD.w, pKD.z, y), u = 0.92 - yer.z;
+    float ot = smoothstep(0.75, 1.15, min(pKD.x, pKD.y));
+    if (ot > 0.0) { don(p, n, vec2(0.0, 0.48), -0.5 * (pKD.z + pKD.w) * ot * (1.0 - smoothstep(0.4, 0.56, yer.z))); don(p, n, vec2(0.0, 0.92), 0.5 * (pKD.x + pKD.y) * ot * (1.0 - smoothstep(0.8, 0.96, yer.z))); }
+    if (u > 0.0) p.x += (1.0 - ot) * (yer.x > 0.0 ? max(sin(max(a, max(pKD.x, pKD.y) * 0.75)), 0.0) * u : min(sin(a - b * 0.62), 0.0) * u * 0.85);
+    burk(p, n, vec2(0.0), pBI.w * 0.6);
+  }
+  if (parca == 0 || kolu) {
+    float e = kolu ? 1.0 : smoothstep(0.86, 1.16, yer.z);
+    burk(p, n, vec2(0.0), mix(pBI.w * 0.6, pAG.w, kolu ? 1.0 : smoothstep(0.95, 1.32, yer.z)));
+    don(p, n, vec2(0.0, 0.95), -pAG.z * e);
+    if (parca == 0) p.x += 0.0035 * sin(zaman * 1.6 + tohum * 40.0) * smoothstep(1.05, 1.28, yer.z) * (1.0 - smoothstep(1.38, 1.45, yer.z)) * step(0.0, yer.x);
+  }
+  p.z -= pBI.z; p.y += pBY.w;
+  yana(p, n, vec2(0.0, 0.0), pBY.z);
   p *= hareket.z;
-  float c = cos(konum.w), s = sin(konum.w);
-  p.xy = vec2(p.x * c - p.y * s, p.x * s + p.y * c);
-  vYon = vec3(n.x * c - n.y * s, n.x * s + n.y * c, n.z);
+  burk(p, n, vec2(0.0), konum.w);
+  vYon = n;
   if (serim > 0.5) { // güneşin tersine yere serilir; yerin eğimi gölge ucundaki yükseklikten
     vec2 u = -GUNES.xy / GUNES.z * mix(1.0, 0.12, gece);
     float k = max(p.z, 0.0);
@@ -1042,11 +1093,12 @@ void main() {
   }
   vYer = konum.xyz + p;
   gl_Position = matris * vec4(vYer, 1.0); vW = gl_Position.w;
-}`.replace('uniform mat4 matris;', 'const vec3 GUNES = vec3(-0.405, -0.579, 0.707); uniform float gece;\nuniform mat4 matris;');
+}`;
 export const INSAN_FS = `${BASLIK}
-in vec3 vYer; in vec3 vYon; in vec3 vLoc; flat in float vMal; flat in float vAks; in vec3 vRenk; in float vW; flat in vec3 vDuz;
+in vec3 vYer; in vec3 vYon; in vec3 vLoc; flat in float vMal; flat in float vAks; in vec3 vRenk; in float vW; flat in vec3 vDuz; flat in vec4 vEk; flat in float vParca;
 uniform float serim; uniform vec2 ekran; out vec4 cikti;
 ${ORTAK}
+float cizgi(float v, float orta, float en, float e) { return 1.0 - smoothstep(en, en + e, abs(v - orta)); }
 void main() {
   if (serim > 0.5) {
     gl_FragDepth = gl_DepthRange.near + gl_DepthRange.diff * clamp(dot(vDuz, vec3(gl_FragCoord.xy / ekran * 2.0 - 1.0, 1.0)) * 0.5 + 0.5, 0.0, 1.0);
@@ -1055,29 +1107,100 @@ void main() {
   }
   gl_FragDepth = gl_FragCoord.z;
   vec3 c = vRenk, n = normalize(vYon), p = vLoc;
-  int aks = int(vAks + 0.5);
-  float e = fwidth(p.z) + 0.001;
-  if (vMal < 0.5 && p.z > 1.52) { // yüz
-    float on = step(0.05, p.x), ay = abs(p.y);
-    float goz1 = on * (1.0 - smoothstep(0.8, 1.0 + e * 60.0, length(vec2((ay - 0.031) / 0.014, (p.z - 1.652) / 0.0065))));
-    c = mix(c, mix(vec3(0.85), vec3(0.08, 0.05, 0.04), 1.0 - smoothstep(0.35, 0.6, abs(ay - 0.031) / 0.014)), goz1);
-    float kas = on * (1.0 - smoothstep(0.003, 0.004 + e, abs(p.z - 1.674 + 0.3 * max(ay - 0.036, 0.0)))) * step(0.013, ay) * step(ay, 0.05);
-    c = mix(c, vRenk * 0.3, kas * 0.8);
-    float agiz = on * (1.0 - smoothstep(0.004, 0.006 + e, abs(p.z - 1.578))) * step(ay, 0.024);
-    c = mix(c, (aks & 6) != 0 ? vec3(0.62, 0.26, 0.24) : vRenk * vec3(0.72, 0.5, 0.48), agiz * 0.8);
-    if ((aks & 128) != 0) c = mix(c, vec3(0.13, 0.1, 0.09), on * step(ay, 0.034) * (1.0 - smoothstep(0.007, 0.009 + e, abs(p.z - 1.593 + ay * 0.15))));
-    c = mix(c, c * vec3(1.05, 0.86, 0.82), 0.4 * on * (1.0 - smoothstep(0.0, 0.03, length(vec2(ay - 0.045, p.z - 1.61)))));
-  } else if (vMal > 0.5 && vMal < 1.5) { // üst: önde fermuar, altta lastik
-    float on = step(0.0, p.x) * step(abs(p.y), 0.2);
-    c *= 1.0 - 0.45 * on * (1.0 - smoothstep(0.003, 0.004 + fwidth(p.y), abs(p.y))) * step(0.93, p.z) * step(p.z, 1.46);
-    c *= 1.0 - 0.25 * (1.0 - smoothstep(0.955, 0.965, p.z)) * step(abs(p.y), 0.19);
-  }
-  if (vMal > 0.5) c *= 0.9 + 0.22 * texture(gurultu, p.yz * 1.7 + p.x).r;
+  int aks = int(vAks + 0.5), mal = int(vMal + 0.5), giysi = int(vEk.x + 0.5), parca = int(vParca + 0.5);
+  float e = fwidth(p.z) + fwidth(p.y) + 0.0004, tohum = vEk.y, ay = abs(p.y), on = step(0.05, p.x);
+  float yakin = 1.0 - smoothstep(0.0015, 0.006, e); // ayrıntılar yalnızca yakından
+  float kabar = 0.0, parla = 0.0, sert = 20.0, gecir = 0.0;
+  bool kol = parca == 3 || parca == 4, kisaKol = giysi == 5 || giysi == 10;
+  if (mal == 1 && kol && kisaKol && p.z < 1.195) { c = vec3(0.0); mal = 0; c = mix(vec3(0.79, 0.58, 0.45), vec3(0.86, 0.67, 0.55), fract(tohum * 3.7)); }
+  if (mal == 1 && parca == 0 && kisaKol && p.z > 1.462) { mal = 0; c = mix(vec3(0.79, 0.58, 0.45), vec3(0.86, 0.67, 0.55), fract(tohum * 3.7)) * 0.9; }
+  if (mal == 0) {
+    gecir = 1.0; parla = 0.09; sert = 18.0;
+    c *= 0.94 + 0.12 * texture(gurultu, p.yz * 5.0 + p.x).r;
+    if (parca == 0 && p.z > 1.52) { // yüz
+      vec2 g = vec2(ay - 0.0325, p.z - 1.6505);
+      float kapak = mix(0.0068, 0.0006, vEk.w), ust2 = g.y - kapak * (1.0 - pow(min(abs(g.x) / 0.0155, 1.0), 2.0)), alt2 = -g.y - 0.0052 * (1.0 - pow(min(abs(g.x) / 0.0155, 1.0), 2.0)) * (1.0 - vEk.w);
+      float ic = on * step(abs(g.x), 0.0155) * (1.0 - smoothstep(-e * 0.4, e * 0.4, max(ust2, alt2)));
+      float iris = length(g - vec2(0.0, 0.0003));
+      vec3 irisR = fract(tohum * 5.3) > 0.8 ? vec3(0.2, 0.27, 0.2) : fract(tohum * 5.3) > 0.72 ? vec3(0.22, 0.3, 0.38) : vec3(0.13, 0.07, 0.035);
+      vec3 goz2 = mix(vec3(0.8, 0.79, 0.77), irisR * (0.7 + 60.0 * iris), 1.0 - smoothstep(0.0054, 0.0054 + e * 0.7, iris));
+      goz2 = mix(goz2, vec3(0.01), 1.0 - smoothstep(0.0024, 0.0024 + e * 0.7, iris));
+      goz2 = mix(goz2, vec3(1.3), 1.0 - smoothstep(0.0009, 0.0009 + e * 0.6, length(g - vec2(0.0018, 0.0022)))); // ışığın yansıması
+      goz2 *= 0.72 + 0.28 * smoothstep(0.0, 0.006, -ust2);
+      c = mix(c, goz2, ic);
+      c = mix(c, vec3(0.035, 0.025, 0.02), on * step(abs(g.x), 0.0168) * (1.0 - smoothstep(0.0009, 0.0011 + e * 0.6, abs(ust2))) * (0.85 - 0.1 * vEk.w)); // kirpik dibi
+      c *= 1.0 - 0.16 * on * exp(-dot(g * vec2(45.0, 90.0), g * vec2(45.0, 90.0))) * (1.0 - ic);
+      bool hanim = (aks & (2 | 4 | 1024)) != 0;
+      float kasZ = 1.6715 - 0.16 * max(ay - 0.037, 0.0) * 2.0 + 0.1 * (ay - 0.03), kas = on * (1.0 - smoothstep(hanim ? 0.0014 : 0.0026, (hanim ? 0.0024 : 0.0042) + e, abs(p.z - kasZ))) * smoothstep(0.012, 0.016, ay) * (1.0 - smoothstep(0.047, 0.055, ay));
+      c = mix(c, vRenk * 0.16, kas * (0.72 + 0.28 * texture(gurultu, p.yz * 40.0).g));
+      // Dudaklar; konuşurken aralanır
+      float du = p.z - 1.5775, dW = 0.0225 * (1.0 - 0.1 * vEk.z), eg = sqrt(max(1.0 - pow(ay / dW, 2.0), 0.0));
+      float dudak = on * step(ay, dW) * smoothstep(-0.0085 * eg - e, -0.0085 * eg + e, du) * (1.0 - smoothstep(0.0075 * eg - e, 0.0075 * eg + e, du));
+      c = mix(c, hanim ? vec3(0.58, 0.25, 0.24) : vRenk * vec3(0.8, 0.56, 0.53), dudak * 0.75);
+      c = mix(c, vec3(0.14, 0.04, 0.04), on * step(ay, dW * 0.97) * cizgi(du, 0.0, 0.0006 + 0.0038 * vEk.z * eg, 0.0006 + e * 0.6) * 0.85);
+      c = mix(c, c * vec3(1.06, 0.83, 0.79), 0.45 * on * exp(-pow((ay - 0.045) / 0.02, 2.0) - pow((p.z - 1.612) / 0.02, 2.0)) + 0.35 * on * exp(-pow(ay / 0.012, 2.0) - pow((p.z - 1.61) / 0.01, 2.0)));
+      if (!hanim && (aks & 512) == 0) c = mix(c, c * vec3(0.74, 0.76, 0.8), 0.5 * on * (1.0 - smoothstep(1.595, 1.612, p.z + 0.25 * max(0.03 - ay, 0.0) * step(1.59, p.z))) * (0.7 + 0.5 * texture(gurultu, p.yz * 30.0).g) * fract(tohum * 11.0)); // tıraş gölgesi
+      if ((aks & 128) != 0) c = mix(c, vec3(0.1, 0.075, 0.06) * (0.6 + 0.9 * texture(gurultu, vec2(p.y * 60.0, p.z * 8.0)).g), on * (1.0 - smoothstep(0.029, 0.033, ay)) * (1.0 - smoothstep(0.0048, 0.0062 + e, abs(p.z - 1.5925 + ay * 0.2))));
+      c *= 1.0 - 0.25 * on * exp(-pow((ay - 0.0065) / 0.0035, 2.0) - pow((p.z - 1.603) / 0.0028, 2.0)) * yakin; // burun deliği
+      parla = 0.14 + 0.5 * ic; sert = mix(18.0, 90.0, ic);
+    } else if (kol && p.z < 0.79) c *= 1.0 - 0.1 * step(abs(p.z - 0.752), 0.001) * yakin;
+  } else if (mal == 1) { // üst giysi
+    float orme = texture(gurultu, vec2(p.y + p.x, p.z) * 38.0).g, kirisik = texture(gurultu, vec2((p.y + p.x) * 2.2, p.z * 4.6) + tohum).r;
+    kabar = kirisik * 0.004 + (kol ? 0.0022 * sin(p.z * 105.0 + 4.0 * sin(p.y * 40.0 + p.x * 30.0) + tohum * 9.0) * exp(-pow((p.z - 1.11) / 0.06, 2.0)) : 0.0014 * sin(p.z * 70.0 + 3.0 * sin(atan(p.y, p.x) * 3.0 + tohum * 20.0)) * (1.0 - smoothstep(0.94, 1.1, p.z)));
+    parla = 0.03; c *= 0.94 + 0.1 * orme * yakin;
+    bool govde = parca == 0; float orta = govde && p.x > 0.0 ? 1.0 : 0.0, yakaV = (1.47 - p.z);
+    if (giysi == 0 || giysi == 1 || giysi == 4 && fract(tohum * 9.0) > 0.5) { c *= 1.0 - 0.5 * orta * cizgi(p.y, 0.0, 0.0028, e) * step(0.92, p.z); c = mix(c, vec3(0.5), orta * cizgi(p.y, 0.0, 0.0009, e * 0.5) * yakin * step(0.92, p.z)); }
+    if (giysi == 0) { c *= 1.0 - 0.35 * orta * cizgi(ay - 0.095 - (p.z - 1.03) * 0.45, 0.0, 0.0012, e) * step(abs(p.z - 1.03), 0.06); c *= 1.0 - 0.22 * step(p.z, 0.945) * step(0.9, p.z) * float(govde); }
+    if (giysi == 1) { float q = abs(fract(p.z / 0.062 + 0.2) - 0.5); kabar += 0.011 * pow(1.0 - 2.0 * abs(q - 0.25) * 2.0, 1.0) * 0.0 + 0.012 * sqrt(max(1.0 - pow((0.5 - q) * 2.0 - 0.0, 2.0) * 0.0 - pow(2.0 * (0.5 - q), 6.0), 0.0)); c *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.05, 0.5 - q)); parla = 0.2; sert = 14.0; }
+    if (giysi == 2) { // kareli ya da düz gömlek
+      float a = atan(p.y, p.x) * 0.15; if (fract(tohum * 17.0) > 0.4) { vec2 k = abs(fract(vec2(kol ? p.y + p.x : a, p.z) / 0.052) - 0.5); c = mix(c, c * 0.52, 0.55 * smoothstep(0.26, 0.28, k.x) + 0.55 * smoothstep(0.26, 0.28, k.y)); c = mix(c, vec3(0.78, 0.76, 0.7), 0.55 * (cizgi(k.x, 0.12, 0.008, 0.02) + cizgi(k.y, 0.12, 0.008, 0.02))); }
+      c *= 1.0 - 0.25 * orta * cizgi(ay, 0.014, 0.0008, e); float d = length(vec2(p.y, (fract(p.z / 0.085) - 0.5) * 0.085)); c = mix(c, vec3(0.85), orta * (1.0 - smoothstep(0.0042, 0.0042 + e, d)) * yakin);
+      c *= 1.0 - 0.3 * orta * cizgi(max(abs(p.y - 0.085) - 0.045, abs(p.z - 1.29) - 0.05), 0.0, 0.0009, e);
+    }
+    if (giysi == 3 && orta > 0.5) { // ceket: gömlek, kravat, yaka
+      float v = 0.072 * smoothstep(1.13, 1.45, p.z); vec3 koyu = c;
+      if (ay < v) { c = vec3(0.82, 0.83, 0.84); if (fract(tohum * 23.0) > 0.45) c = mix(c, mix(vec3(0.36, 0.06, 0.08), vec3(0.08, 0.13, 0.28), step(0.5, fract(tohum * 31.0))) * (0.85 + 0.3 * step(0.5, fract((p.z + p.y) * 45.0))), 1.0 - smoothstep(0.014, 0.014 + e, ay - 0.008 * (1.38 - p.z) * 6.0 * 0.3)); }
+      c = mix(c, koyu * 0.6, cizgi(ay, v, 0.0022, e)); c = mix(c, koyu * 1.22, step(v, ay) * step(ay, v + 0.032 * smoothstep(1.13, 1.2, p.z) * (1.0 - smoothstep(1.38, 1.46, p.z)))); 
+      if (p.z < 1.13) { c *= 1.0 - 0.45 * cizgi(p.y, 0.012 + (1.13 - p.z) * 0.1, 0.0015, e); c = mix(c, vec3(0.04), 1.0 - smoothstep(0.007, 0.007 + e, length(p.yz - vec2(0.0, 1.1)))); c *= 1.0 - 0.3 * cizgi(p.z, 1.03, 0.0035, e) * step(abs(ay - 0.1), 0.045); }
+    }
+    if (giysi == 4) { float cep = max(ay - 0.095 - (1.1 - p.z) * 0.25, abs(p.z - 1.045) - 0.07); c *= 1.0 - 0.3 * orta * cizgi(cep, 0.0, 0.0016, e); if (fract(tohum * 9.0) <= 0.5 || true) c = mix(c, vec3(0.85), orta * cizgi(ay, 0.032 + 0.05 * (1.44 - p.z), 0.0022, e) * step(1.31, p.z) * step(p.z, 1.45)); }
+    if (giysi == 4 || giysi == 6) { float las = float(govde) * step(p.z, 0.95) + float(kol) * step(p.z, 0.905); c *= 1.0 - las * 0.22 * (0.5 + 0.5 * step(0.5, fract((p.y + p.x) * 110.0)) * yakin); }
+    if (giysi == 5 || giysi == 10) { if (!kol && p.z > 1.45) c *= 0.75; if (kol) c *= 1.0 - 0.3 * step(p.z, 1.203); if (giysi == 5 && fract(tohum * 41.0) > 0.45) { float d = length(p.yz - vec2(0.0, 1.27)); c = mix(c, vec3(0.88, 0.87, 0.82), 0.85 * orta * step(d, 0.055) * step(0.45, fract(atan(p.y, p.z - 1.27) * 1.6 + d * 30.0))); } }
+    if (giysi == 6) c = mix(c, mix(vec3(0.82, 0.8, 0.74), c * 0.45, step(0.5, fract(tohum * 19.0))), smoothstep(0.47, 0.5, abs(fract(p.z / 0.085) - 0.5) * 2.0) * step(0.96, p.z));
+    if (giysi == 7) { vec3 o = vec3(0.86, 0.85, 0.81); float on2 = float(govde) * step(-0.02, p.x); c = mix(c, o, on2 * step(ay, 0.1 + 0.06 * (1.0 - smoothstep(1.1, 1.2, p.z))) * step(p.z, 1.36)); c = mix(c, o, on2 * cizgi(ay, 0.075, 0.009, e) * step(1.36, p.z)); if (kol) c *= 1.0 + 0.15 * step(p.z, 0.93); c *= 1.0 - 0.3 * on2 * cizgi(p.z, 1.08, 0.006, e); }
+    if (giysi == 8) { c *= 1.0 - 0.4 * orta * cizgi(p.y, 0.0, 0.0022, e); c = mix(c, vec3(0.85, 0.68, 0.25), orta * (1.0 - smoothstep(0.016, 0.016 + e, length((p.yz - vec2(0.085, 1.32)) * vec2(1.0, 0.85))))); c = mix(c, vec3(0.9), orta * step(abs(p.y + 0.085), 0.034) * step(abs(p.z - 1.325), 0.008)); c = mix(c, vec3(0.03), float(govde) * cizgi(p.z, 0.945, 0.02, e)); c = mix(c, vec3(0.75, 0.62, 0.25), orta * step(ay, 0.022) * cizgi(p.z, 0.945, 0.014, e)); c = mix(c, vec3(0.8, 0.65, 0.25), float(kol) * cizgi(p.z, 1.36, 0.007, e)); }
+    if (giysi == 9 && orta > 0.5) { float v = 0.055 * smoothstep(1.2, 1.45, p.z); if (ay < v) c = vec3(0.3, 0.45, 0.6); c *= 1.0 - 0.35 * cizgi(ay, v, 0.0015, e) - 0.25 * cizgi(max(abs(p.y - 0.085) - 0.04, abs(p.z - 1.3) - 0.045), 0.0, 0.001, e); }
+    if (giysi == 10) { float s = step(0.5, fract(atan(p.y, abs(p.x) + 0.02) * 2.4 + 0.25)); c = mix(c, vec3(0.86, 0.85, 0.82), float(govde) * s * step(0.5, fract(tohum * 13.0))); if (kol) c = mix(c, vec3(0.86), step(p.z, 1.225)); }
+    if (giysi == 11) { if (kol) c = vec3(0.8, 0.79, 0.75) * (0.92 + 0.1 * orme); else { float v = 0.06 * smoothstep(1.15, 1.45, p.z); if (orta > 0.5 && ay < v) c = vec3(0.82, 0.81, 0.77); c *= 1.0 - 0.4 * orta * cizgi(ay, v, 0.0015, e); } }
+  } else if (mal == 2) { // pantolon ya da etek
+    float kirisik = texture(gurultu, vec2((p.y + p.x) * 2.4, p.z * 3.6) + tohum * 3.0).r, kot = step(c.r * 1.25, c.b);
+    kabar = kirisik * 0.004 + (parca == 5 ? 0.0 : 0.0022 * sin(p.z * 85.0 + 3.5 * sin(p.y * 45.0 + p.x * 35.0 + tohum * 9.0)) * (exp(-pow((p.z - 0.49) / 0.06, 2.0)) + 1.2 * (1.0 - smoothstep(0.1, 0.2, p.z)) + 0.6 * smoothstep(0.78, 0.86, p.z)));
+    c *= mix(1.0, 0.86 + 0.3 * texture(gurultu, vec2(p.y + p.x, p.z) * 30.0).g, 0.7 * yakin);
+    if (kot > 0.5 && parca != 5) { c *= 1.0 + 0.45 * step(0.0, p.x) * exp(-pow((ay - 0.088) / 0.04, 2.0)) * (0.35 + texture(gurultu, p.yz * 3.0).r) * smoothstep(0.35, 0.75, p.z); c = mix(c, vec3(0.62, 0.42, 0.18), 0.6 * yakin * cizgi(abs(ay - 0.088), 0.0605, 0.0007, e * 0.5) * step(abs(p.x), 0.012)); }
+    if (parca == 0) { c = mix(c, vec3(0.1, 0.06, 0.04), step(0.945, p.z) * step(p.z, 0.975)); c = mix(c, vec3(0.7), step(0.0, p.x) * step(ay, 0.018) * step(0.945, p.z) * step(p.z, 0.975)); }
+  } else if (mal == 3) { parla = 0.16; sert = 30.0; c *= 0.92 + 0.14 * texture(gurultu, p.xz * 20.0).g; float bag = abs(fract(p.x / 0.017) - 0.5); c = mix(c, vec3(0.86), step(0.055, p.x) * step(p.x, 0.118) * step(abs(ay - 0.088), 0.02) * step(0.046, p.z) * step(0.3, bag) * yakin * step(0.55, fract(tohum * 7.3))); }
+  else if (mal == 4) { // saç, sakal, başörtüsü, kasket
+    bool kumas2 = (aks & 4) != 0 || (aks & (8 | 32768)) != 0 && p.z > 1.685;
+    if (kumas2) { float k = texture(gurultu, vec2(atan(p.y, p.x) * 0.9, p.z * 2.2) + tohum).r; kabar = k * 0.007; c *= 0.93 + 0.14 * texture(gurultu, vec2(p.y + p.x, p.z) * 34.0).g; parla = 0.05; if ((aks & 8) != 0) { c *= 1.0 - 0.3 * step(p.z, 1.704) * step(0.1, p.x); float d = abs(fract(atan(p.y, p.x) / 0.7854 + 0.5) - 0.5); c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0, 0.05, 0.5 - d)) * step(1.73, p.z); } }
+    else { // teller
+      float tel = texture(gurultu, vec2(atan(p.y, p.x + 0.01) * 5.5, p.z * 1.6)).g, tel2 = texture(gurultu, vec2(atan(p.y, p.x + 0.01) * 14.0, p.z * 3.0)).g;
+      kabar = (tel + 0.5 * tel2) * 0.0055; c *= 0.55 + 0.6 * tel + 0.35 * tel2; parla = 0.22; sert = 22.0;
+    }
+  } else if (mal == 5) { c *= 0.9 + 0.2 * texture(gurultu, p.yz * 22.0).g; kabar = texture(gurultu, p.yz * 2.6).r * 0.004; parla = 0.08; if ((aks & 64) != 0 && p.x < -0.1) { c *= 1.0 - 0.45 * cizgi(p.z, p.x < -0.262 ? 1.14 : 1.31, 0.003, e) - 0.3 * cizgi(ay, 0.128, 0.0015, e); } }
+  else if (mal == 6) { c *= 1.0 - 0.5 * step(p.z, 0.006); c *= 1.0 - 0.12 * step(0.5, fract(p.x * 90.0)) * yakin; }
+  else if (mal == 7) { parla = 0.5; sert = 50.0; }
+  else if (mal == 8) { c *= 0.85 + 0.3 * texture(gurultu, vec2(p.y + p.x, p.z) * 30.0).g; c *= 1.0 - 0.35 * step(0.5, fract(p.z * 28.0)); kabar = 0.0015 * sin((p.y + p.x) * 420.0) * yakin; }
+  if (kabar != 0.0 && vW < 45.0) n = normalize(mix(n, kabart(n, vYer, kabar), 1.0 - smoothstep(15.0, 45.0, vW)));
   float s = golgede(vYer + GUNES * 0.35, n);
-  float alt = 0.7 + 0.3 * smoothstep(0.0, 0.9, p.z) - 0.18 * smoothstep(0.0, 0.8, -n.z);
+  float alt = (0.72 + 0.28 * smoothstep(0.0, 0.9, p.z)) * (1.0 - 0.18 * smoothstep(0.0, 0.8, -n.z));
+  if (parca == 0) alt *= 1.0 - 0.3 * smoothstep(1.56, 1.52, p.z) * smoothstep(1.47, 1.5, p.z); // çene altı
+  if (kol && mal != 0) alt *= 1.0 - 0.22 * smoothstep(0.03, -0.02, (abs(p.y) - 0.2335 + 0.2 * max(p.z - 1.11, 0.0))); // kolun gövdeye bakan yanı
   vec3 bak = normalize(goz - vYer);
-  float kenar = pow(1.0 - max(dot(n, bak), 0.0), 3.0);
-  vec3 son = aydinlat(c, n, s) * alt + kenar * mix(vec3(0.10, 0.12, 0.15), vec3(0.03, 0.035, 0.06), gece) * (0.4 + 0.6 * s);
+  float kenar = pow(1.0 - max(dot(n, bak), 0.0), 3.0), yari = pow(max(dot(n, normalize(bak + GUNES)), 0.0), sert);
+  vec3 son = aydinlat(c, n, s) * alt;
+  if (gecir > 0.5) son += c * vec3(0.34, 0.1, 0.05) * smoothstep(-0.35, 0.25, dot(n, GUNES)) * (1.0 - smoothstep(0.1, 0.7, dot(n, GUNES))) * s * (1.0 - gece); // ışığın deriden geçmesi
+  son += yari * parla * s * mix(vec3(1.0, 0.95, 0.86), vec3(0.12, 0.14, 0.2), gece);
+  son += kenar * mix(vec3(0.10, 0.12, 0.15), vec3(0.03, 0.035, 0.06), gece) * (0.3 + 0.55 * s);
   cikti = vec4(puslu(min(son, vec3(1.2)), vW), 1.0);
 }`;
 
@@ -1104,6 +1227,14 @@ void main() {
   if (vRenk.r > 5.0) { cikti = vec4(puslu(vRenk - 10.0, vW), 1.0); return; } // yanan lamba
   vec3 n = normalize(vYon), bak = normalize(goz - vYer);
   float par = pow(max(dot(reflect(-bak, n), GUNES), 0.0), 40.0);
+  if (vRenk.b > 2.5) { // hayvan tüyü: parlamaz, kenarı açılır
+    vec3 t = vec3(vRenk.rg, vRenk.b - 3.0);
+    float tel = texture(gurultu, vec2(atan(n.y, n.x) * 2.3, vZ * 5.0 + n.z)).r * 0.6 + texture(gurultu, vec2(atan(n.y, n.x) * 6.0, vZ * 14.0)).r * 0.4;
+    t *= 0.62 + 0.76 * tel;
+    t += t * 0.55 * pow(1.0 - max(dot(n, bak), 0.0), 2.0);
+    cikti = vec4(puslu(min(aydinlat(t, n, 1.0) + t * 0.1, vec3(1.1)), vW), 1.0);
+    return;
+  }
   vec3 c = vRenk * (0.85 + 0.3 * texture(gurultu, vec2(atan(n.y, n.x) * 0.5, n.z * 0.2)).r);
   cikti = vec4(puslu(min(aydinlat(c, n, 1.0) + par * 0.7 * (1.0 - gece) + c * 0.22 * (1.0 - 0.6 * gece), vec3(1.2)), vW), 1.0);
 }`;

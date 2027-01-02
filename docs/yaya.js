@@ -1,5 +1,6 @@
 // Kaldırımlarda ve meydanda yürüyen insanlar. Hatlar docs/veri/trafik.json'daki yolların iki kenarı ve yaya yollarıdır; kişiler temsilîdir.
-import { AKS, gorunus } from './insan.js';
+import { gorunus } from './insan.js';
+import { POZ, adimBoyu, pozla } from './poz.js';
 import { Isiklar } from './isik.js';
 
 const KALDIRIM = [2.6, 2.4, 2, 1.4, 1.2, 0]; // m; araclar/sehir_detay.py ile aynı
@@ -8,19 +9,24 @@ const YAYA = 5;
 const ARALIK = 0.3; // iki kişi arasında kalacak boşluk (m)
 export const aci = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-/** Yürüyüşün evresini hıza göre ilerletir: ayak yerde kaymasın. a: genlik (rad) */
+let saniye = 0;
+/** İnsanların ortak saati (sn): nefes, bakınma ve konuşma bununla yürür */
+export const insanSaati = (dt) => { saniye += dt; return saniye; };
+
+/** Yürüyüşün evresini alınan yola göre ilerletir ve duruşu hesaplar (docs/poz.js): ayak yerde kaymaz */
 export function yuruyusAdimi(p, dt) {
   const h = Math.abs(p.hiz);
-  const hedef = h < 0.1 ? 0 : Math.min(0.2 + h * 0.16, 0.78) * (p.aks & AKS.etek ? 0.75 : 1);
-  p.genlik += (hedef - p.genlik) * (1 - Math.exp(-dt * 9));
-  if (h > 0.1) p.evre = (p.evre + (dt * h * Math.PI) / (1.8 * p.boy * Math.sin(Math.max(p.genlik, 0.15)))) % (2 * Math.PI);
-  p.kosu += ((h > 3 ? 1 : 0) - p.kosu) * (1 - Math.exp(-dt * 6));
+  const oran = h / (p.boy || 1);
+  p.yur = (p.yur ?? 0) + ((h > 0.12 ? 1 : 0) - (p.yur ?? 0)) * (1 - Math.exp(-dt * (h > 0.12 ? 9 : 6)));
+  p.kosu += ((oran > (p.kosu > 0.5 ? 2.5 : 2.9) ? 1 : 0) - p.kosu) * (1 - Math.exp(-dt * 7));
+  if (h > 0.05) p.evre = (p.evre + (dt * h * 2 * Math.PI) / adimBoyu(Math.max(oran, 0.35), p.kosu, p.boy || 1)) % (2 * Math.PI);
+  pozla(p, dt, saniye);
 }
 
 export class Yayalar {
   /** ag: docs/trafik.js Trafik (yol ağı); engel: docs/engel.js; adet: en çok kişi; R: göründükleri uzaklık (m) */
   constructor(ag, engel, yukseklik, adet, R) {
-    Object.assign(this, { ag, engel, yukseklik, adet, R, liste: [], hatlar: new Map(), dolu: false });
+    Object.assign(this, { ag, engel, yukseklik, adet, R, liste: [], carpilan: [], hatlar: new Map(), dolu: false });
   }
 
   // Yolun bir yanındaki yürüme hattı (yan: 1 sol, -1 sağ). Geçilemeyen yerden kesilir; kalan en uzun parça kullanılır, yoksa null
@@ -62,6 +68,16 @@ export class Yayalar {
     return sonuc;
   }
 
+  // Yanından geçen oyuncuya göz atar
+  bak(p, kisi) {
+    p.bakYon = undefined;
+    if (!kisi || p.kacis > 0) return;
+    const [dx, dy] = [kisi.x - p.x, kisi.y - p.y];
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) return;
+    const f = aci(Math.atan2(dy, dx) - p.yon);
+    if (Math.abs(f) < 1.5 && Math.hypot(dx, dy) < (p.tohum < 0.5 ? 4.5 : 2.2)) p.bakYon = f;
+  }
+
   // Nokta başka bir yolun asfaltında ya da iki yol arasındaki dar refüjde mi
   yolda(x, y, k) {
     for (const q of this.ag.goz.get(`${Math.floor(x / 100)},${Math.floor(y / 100)}`) ?? []) {
@@ -82,8 +98,8 @@ export class Yayalar {
   }
 
   yeni(x, y, yon, ek = {}) {
-    const p = { ...gorunus(), x, y, z: this.yukseklik(x, y) ?? 0, yon, hiz: 0, genlik: 0, evre: Math.random() * 6, kosu: 0, poz: 0, dur: 0, kacis: 0, tohum: Math.random() };
-    p.tempo = (p.yasli ? 0.85 : 1.25) * (0.88 + Math.random() * 0.3);
+    const p = { ...gorunus(), x, y, z: this.yukseklik(x, y) ?? 0, yon, hiz: 0, evre: Math.random() * 6, kosu: 0, poz: 0, dur: 0, kacis: 0, tohum: Math.random() };
+    p.tempo = (p.yasli ? 0.85 : 1.25) * (0.88 + Math.random() * 0.3) * (p.cocuk && Math.random() < 0.4 ? 2 : 1);
     return Object.assign(p, ek);
   }
 
@@ -98,8 +114,21 @@ export class Yayalar {
     return p;
   }
 
+  // Banka oturan biri
+  oturt(m) {
+    const bos = this.engel.banklar(m.x, m.y, this.R).filter((b) => Math.hypot(b.x - m.x, b.y - m.y) > (this.dolu ? 22 : 5) && !this.liste.some((p) => Math.hypot(p.x - b.x, p.y - b.y) < 2.2));
+    if (!bos.length) return;
+    const b = bos[Math.floor(Math.random() * bos.length)];
+    const yan = (Math.random() - 0.5) * 0.9;
+    const [x, y] = [b.x - Math.sin(b.yon) * yan, b.y + Math.cos(b.yon) * yan];
+    const p = this.yeni(x, y, b.yon, { sabit: [x, y], bakis: b.yon, oturan: true, telefonda: Math.random() < 0.3 });
+    if (p.cocuk) p.boy = 0.95;
+    this.liste.push(p);
+  }
+
   // m: oyuncunun yeri ve baktığı yön
   ekle(m) {
+    if (Math.random() < 0.06) this.oturt(m);
     const [a, r] = [Math.random() * 2 * Math.PI, Math.sqrt(Math.random()) * this.R];
     const goz = this.ag.goz.get(`${Math.floor((m.x + Math.cos(a) * r) / 100)},${Math.floor((m.y + Math.sin(a) * r) / 100)}`);
     if (!goz) return;
@@ -125,7 +154,7 @@ export class Yayalar {
       if (!this.engel.kisi(es.x, es.y)) { Object.assign(p, { sohbet: true, dur: 1e9 }); this.liste.push(es); }
     } else if (z < 0.36) { // yan yana yürüyen iki kişi
       this.liste.push(this.yeni(x - Math.sin(yon) * 0.62, y + Math.cos(yon) * 0.62, yon, { onder: p }));
-    } else if (z < 0.42) Object.assign(p, { dur: 20 + Math.random() * 60, telefon: true });
+    } else if (z < 0.46) Object.assign(p, { dur: 20 + Math.random() * 60, telefon: Math.random() < 0.5, hal: [POZ.cep, POZ.kavusuk, POZ.bel][Math.floor(Math.random() * 3)] });
   }
 
   // Hattın sonunda: aynı kavşaktan çıkan, arası boş olan bir hat seç; yoksa geri dön
@@ -186,6 +215,14 @@ export class Yayalar {
 
   yurut(p, dt, ana, araclar, kisi) {
     let kacti = 0;
+    if (p.oturan) { // bankta
+      p.poz = POZ.otur;
+      p.hiz = 0;
+      p.z = this.yukseklik(p.x, p.y) ?? p.z;
+      this.bak(p, kisi, dt);
+      yuruyusAdimi(p, dt);
+      return 0;
+    }
     // Üstüne gelen arabadan yana sıçra
     const [c, s] = [Math.cos(ana.yon), Math.sin(ana.yon)];
     const [dx, dy] = [p.x - ana.x, p.y - ana.y];
@@ -210,13 +247,17 @@ export class Yayalar {
       p.saskin -= dt;
       hedefYon = Math.atan2(-dy, -dx);
       p.poz = 3;
+    } else if (p.selam > 0 && kisi) { // selamını alır
+      p.selam -= dt;
+      hedefYon = Math.atan2(kisi.y - p.y, kisi.x - p.x);
+      p.poz = p.selam > 2.4 ? 0 : p.selam > 1 ? POZ.selam : POZ.sohbet;
     } else if (p.sabit) {
       p.poz = p.bakis === undefined ? 1 : p.telefon ? 2 : 0; // taksi çağıran el sallar, durakta bekleyen yola bakar
       hedefYon = p.bakis ?? Math.atan2(-dy, -dx);
       if (Math.hypot(p.x - p.sabit[0], p.y - p.sabit[1]) > 0.4) { [vx, vy, hiz] = [p.sabit[0] - p.x, p.sabit[1] - p.y, 1.4]; const l = Math.hypot(vx, vy); vx *= hiz / l; vy *= hiz / l; hedefYon = Math.atan2(vy, vx); p.poz = 0; }
     } else if (p.dur > 0) {
       p.dur -= dt;
-      p.poz = p.sohbet ? 3 : p.telefon ? 2 : 0;
+      p.poz = p.sohbet ? 3 : p.telefon ? 2 : p.hal ?? 0;
     } else if (p.onder) {
       const o = p.onder;
       const [hx, hy] = [o.x - Math.sin(o.yon) * 0.62, o.y + Math.cos(o.yon) * 0.62];
@@ -252,7 +293,7 @@ export class Yayalar {
     p.yon += aci(hedefYon - p.yon) * (1 - Math.exp(-dt * (p.kacis > 0 ? 14 : 6)));
     let [x, y] = [p.x + vx * dt, p.y + vy * dt];
     // Oyuncuyla ve araçlarla iç içe geçme
-    if (kisi) { const [kx, ky] = [x - kisi.x, y - kisi.y]; const l = Math.hypot(kx, ky); if (l < 0.5 + ARALIK / 2 && l > 0.01) { x += (kx / l) * (0.65 - l); y += (ky / l) * (0.65 - l); } }
+    if (kisi) { const [kx, ky] = [x - kisi.x, y - kisi.y]; const l = Math.hypot(kx, ky); if (l < 0.5 + ARALIK / 2 && l > 0.01) { if (kisi.hiz > 2.6 && !(p.carpti > 0)) { p.carpti = 4; p.saskin = 1.4; this.carpilan.push(p); kisi.hiz *= 0.35; kisi.sarsildi = 1; } x += (kx / l) * (0.65 - l); y += (ky / l) * (0.65 - l); } }
     for (const v of araclar) {
       const [ax, ay] = [x - v.x, y - v.y];
       if (Math.abs(ax) > 5 || Math.abs(ay) > 5) continue;
@@ -264,7 +305,9 @@ export class Yayalar {
     const bosta = !this.engel.kisi(x, y, 0.22);
     if (bosta || p.biniyor || this.engel.kisi(p.x, p.y, 0.22)) { /* dolmuşa binen, direğe takılmaz */ p.x = x; p.y = y; } else if (!p.kacis && !p.sabit && !p.onder) { p.ileri *= -1; p.i = Math.max(0, Math.min(p.hat.h.length - 1, p.i + p.ileri)); hiz = 0; }
     p.hiz += ((bosta || p.biniyor ? hiz : 0) - p.hiz) * (1 - Math.exp(-dt * 10));
+    if (p.carpti > 0) p.carpti -= dt;
     p.z = this.yukseklik(p.x, p.y) ?? p.z;
+    this.bak(p, kisi, dt);
     yuruyusAdimi(p, dt);
     return kacti;
   }

@@ -238,7 +238,7 @@ export class Trafik {
     for (let i = 0; i < (this.dolu ? 2 : 12) && this.liste.length < this.adet; i++) this.ekle(m);
     if (this.liste.length >= this.adet * 0.7) this.dolu = true;
     for (const v of this.liste) {
-      if (v.fiz) continue; // savruluyor ya da kendi sürücüsü var: docs/dunya.js yürütür
+      if (v.fiz || v.kukla) continue; // savruluyor ya da kendi sürücüsü var: docs/dunya.js yürütür
       const uzak = Math.hypot(v.x - m.x, v.y - m.y);
       // Hedef nokta: yol üstünde aracın biraz ilerisi
       const dingil = v.dingil ?? 2.8;
