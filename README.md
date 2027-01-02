@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik on beş yer var:
+Şimdilik on altı yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -107,6 +107,11 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
   (yalnız havadan fotoğraf), 5 Şubat Ortaokulu'nun giriş yeri ve Milli Eğitim'in arkadaki atölyeleri daha az kesindir; her binanın kaydında ayrıca yazar.
 - **5 Şubat Stadyumu** (`anit_modelle.py`, `stat()`): koltuk yazıları, katlanır çatı, cam gözler, çevre duvarı, ışık direkleri ve iki otopark 2025 havadan fotoğraflarına göre;
   yükseklikler, park çizgisi sayısı ve batı tribünündeki ikinci "51"in yeri yaklaşıktır.
+- **Kalan binalar, üçüncü tur** (basın, okul siteleri, otel tanıtımları, Kültür Envanteri ve Kültür Portalı fotoğrafları; tabanlar uydudan): NESOB Murat Zeren Eğitim-Hizmet Binası,
+  Aşağı Kayabaşı Kilise Camii, İl Göç İdaresi, 5 Şubat Spor Salonu ile Gençlik ve Spor İl Müdürlüğü, Pazartesi Pazarı, Hotel Osmanbey, Stad Otel, Honour Hotel, Hotel Şahiner ve
+  Hazım Tepeyran (B Blok), Necip Fazıl Kısakürek, Kanuni Sultan Süleyman, Mehmet ve Emet Aydoğan, 19 Mayıs, Şehit Fatih Özdemir, Cumhuriyet, Sakarya okulları.
+  Uydu fotoğrafında spor salonunun yeri boş arsadır (eskisi yıkılmış); yeni binanın taban ölçüleri tahmindir. Sakarya ve Cumhuriyet okullarında yalnız giriş ve birkaç parça görüldü.
+  Pazartesi Pazarı'nın direk sayısı, binaların çoğunun arka ve yan cepheleri de tahmindir; her binanın kaydında ayrıca yazar.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):

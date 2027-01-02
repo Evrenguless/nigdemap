@@ -865,17 +865,6 @@
 "revak": 0
 },
 {
-"ad": "Aşağı Kayabaşı Kilise Camii",
-"tip": "besik",
-"x": -849.0,
-"y": -107.9,
-"en": 25,
-"boy": 21,
-"aci": -2.1,
-"renk": "bebcac",
-"minare": null
-},
-{
 "ad": "Abdurrahman Paşa Camii",
 "tip": "kiremit",
 "x": -10085.2,

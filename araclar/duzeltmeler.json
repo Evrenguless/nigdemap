@@ -311,6 +311,12 @@
   ],
   "bina_adi": [],
   "kurumlar": [
+    ["NESOB Murat Zeren Eğitim-Hizmet Binası", 34.684405, 37.971709, "https://www.borhaber.net/"],
+    ["Niğde Gençlik ve Spor İl Müdürlüğü", 34.672053, 37.96933, "https://www.51haber.com/"],
+    ["Şehit Fatih Özdemir İmam Hatip Ortaokulu", 34.67497, 37.971835, "https://nigdeiho.meb.k12.tr/"],
+    ["Mehmet ve Emet Aydoğan İlkokulu", 34.670139, 37.960452, "https://mehmetemet.meb.k12.tr/"],
+    ["Cumhuriyet İlkokulu", 34.671655, 37.968825, "https://nigde.meb.gov.tr/"],
+    ["Aşağı Kayabaşı Kilise Camii", 34.667814, 37.966518, "https://kulturenvanteri.com/"],
     ["Ömer Halisdemir Meydanı", 34.675392, 37.969429, "https://www.dmchaber.com/nigdede-yeni-oturma-alanlari-meydani-hareketlendirdi"],
     ["Postane Sokak", 34.674936, 37.969176, "https://www.sondakika.com/guncel/haber-nigde-de-postane-sokakta-yesillendirme-calismasi-6702052/"],
     ["Niğde Valiliği", 34.673899, 37.970601, "https://www.nigde.gov.tr/iletisim"],
@@ -334,10 +340,15 @@
     ["Niğde Eğitim ve Araştırma Hastanesi", 34.64591, 37.9691, "OpenStreetMap, 20.10.2026"],
     ["Bor Kaymakamlığı", 34.55468, 37.88915, "http://www.bor.gov.tr/iletisim"],
     ["Aile ve Sosyal Hizmetler İl Müdürlüğü", 34.703114, 37.966003, "https://www.aile.gov.tr/nigde/iletisim/"],
-    ["İl Göç İdaresi Müdürlüğü", 34.673389, 37.968363, "https://nigde.goc.gov.tr/iletisim"],
+    ["İl Göç İdaresi Müdürlüğü", 34.673136, 37.968131, "https://nigde.goc.gov.tr/iletisim"],
     ["Niğde İŞKUR İl Müdürlüğü", 34.673238, 37.966085, "https://e-yasamrehberi.com/iskur/adresleri/nigde-iskur.htm"]
   ],
   "gizle": [
+    "NESOB Niğde Esnaf Ve Sanatkarlar Odası",
+    "Nigde Genclik Ve Spor Il Mudurlugu",
+    "Imamhatip Ortaokulu Nigde",
+    "Niğde Ticaret Meslek Lisesi",
+    "Niğde Şehit Varol Tosun Ilkokulu",
     "Ömer halisdemir Meydanı", "ADALET SARAYI",
     "Niğde Tapu İl Müdürlüğü",
     "Niğde Nüfus İl Müdürlüğü",
@@ -382,6 +393,7 @@
     "5 Subat Sehir Stadi"
   ],
   "gizle_yer": [
+    ["Şehit Fatih Özdemir İmam Hatip Ortaokulu", 34.675507, 37.97078],
     ["Niğde Devlet Hastanesi Eğitim Salonu", 34.673919, 37.962655],
     ["Niğde Devlet Hastanesi Yolu", 34.67099, 37.964723],
     ["Niğde Anadolu Ögretmen Lisesi", 34.676187, 37.971656]
@@ -414,6 +426,8 @@
     {"h": 22.4, "r": "d4cfc4", "u": 1, "n": "2023'ten sonra yapılmış; yeri 10 m'lik 2026 uydu görüntüsünden, boyu ve katı yaklaşık", "halka": [[34.647777, 37.963604], [34.647971, 37.963451], [34.6481, 37.963553], [34.647906, 37.963706]]}
   ],
   "guncel_zemin": [
+    {"tur": "beton", "not": "5 Şubat Spor Salonu önü ve çevresi (yeni bina; uyduda yıkılmış salonun boş arsası)", "halka": [[34.671844, 37.96927], [34.672403, 37.969066], [34.672594, 37.969393], [34.672036, 37.969597]]},
+    {"tur": "beton", "not": "Pazartesi Pazarı: örtünün altı beton zemin", "halka": [[34.685347, 37.972175], [34.685874, 37.972855], [34.685398, 37.973086], [34.684871, 37.972405]]},
     {"tur": "yol", "halka": [[34.67664, 37.969825], [34.676635, 37.969851], [34.676623, 37.969875], [34.676603, 37.969895], [34.676577, 37.969911], [34.676547, 37.969921], [34.676514, 37.969925], [34.676482, 37.969921], [34.676452, 37.969911], [34.676426, 37.969895], [34.676406, 37.969875], [34.676393, 37.969851], [34.676389, 37.969825], [34.676393, 37.9698], [34.676406, 37.969776], [34.676426, 37.969755], [34.676452, 37.96974], [34.676482, 37.96973], [34.676514, 37.969726], [34.676547, 37.96973], [34.676577, 37.96974], [34.676603, 37.969755], [34.676623, 37.969776], [34.676635, 37.9698]]},
     {"tur": "beton", "halka": [[34.668387, 37.963002], [34.668382, 37.96302], [34.668369, 37.963036], [34.66835, 37.963046], [34.668327, 37.963049], [34.668305, 37.963046], [34.668285, 37.963036], [34.668273, 37.96302], [34.668268, 37.963002], [34.668273, 37.962985], [34.668285, 37.962969], [34.668305, 37.962959], [34.668327, 37.962956], [34.66835, 37.962959], [34.668369, 37.962969], [34.668382, 37.962985]]},
     {"tur": "beton", "not": "Stadyum: çevresindeki kaldırım", "halka": [[34.682969, 37.967725], [34.682844, 37.967581], [34.682582, 37.966959], [34.682491, 37.966671], [34.682947, 37.96654], [34.683881, 37.9664], [34.684394, 37.966274], [34.685043, 37.966707], [34.685875, 37.967716], [34.68575, 37.967797], [34.685112, 37.967689], [34.685043, 37.967933], [34.684793, 37.968113], [34.684337, 37.968212], [34.683881, 37.968113], [34.683334, 37.967924]]},
