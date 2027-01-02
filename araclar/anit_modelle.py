@@ -732,26 +732,118 @@ def kesikbasturbe():
     return m
 
 
+TRIBUN_HARF = {  # 5 koltuk öbeği eninde, 7 sıra boyunda; üst satır en arkadaki sıra
+    "N": ("1...1", "11..1", "1.1.1", "1.1.1", "1..11", "1...1", "1...1"), "İ": ("..1..", ".....", "..1..", "..1..", "..1..", "..1..", "..1.."),
+    "Ğ": (".111.", ".....", ".111.", "1....", "1.111", "1...1", ".111."), "D": ("1111.", "1...1", "1...1", "1...1", "1...1", "1...1", "1111."),
+    "E": ("11111", "1....", "1....", "1111.", "1....", "1....", "11111"), "5": ("11111", "1....", "1111.", "....1", "....1", "1...1", ".111."),
+    "1": ("..1..", ".11..", "..1..", "..1..", "..1..", "..1..", ".111."),
+}
+
+
 def stat():
-    """2022-2025'te yeniden yapıldı; saha, pist ve tribünlerin yeri Sentinel-2'den (Ekim 2026)."""
+    """2022-2025'te yeniden yapıldı; saha, pist ve tribünlerin yeri Sentinel-2'den (Ekim 2026), görünüşü 2025 havadan fotoğraflarından."""
+    import random
+    zar = random.Random(51)
     e = Eksen((578, -31), -1.2)
-    m = Model("Niğde 5 Şubat Stadyumu", e.o, None, "Yenilenen stat: tribünlerin yeri ve boyu 2026 uydu görüntüsünden; yüksekliği ve ayrıntısı temsilîdir.", "Stadyum")
-    beton, cati, direk = mal(DAM, (196, 194, 188)), mal(SAC, (232, 233, 232)), mal(DUZ, (206, 208, 210))
-    for s, B in ((-1, 58), (1, 58)):
-        D = lambda a0, b0, a1, b1: e.dik(min(s * a0, s * a1), b0, max(s * a0, s * a1), b1)
-        for i in range(10):
-            m.govde(D(48 + i * 2.2, -B, 50.2 + i * 2.2, B), 0, 1.6 + i * 0.95, beton)
-        m.govde(D(70, -B, 74.5, B), 0, 12.6, SIVA, 1, beton)
-        for i in range(24):
-            m.acik(e.n(s * 74.5, -B + (i + 0.5) * B / 12), e.yon(s, 0), 0.3 if i % 4 == 1 else 4.6, 3.2, 3.0, KAPI if i % 4 == 1 else PENCERE, CERCEVE, 0)
-        for i in range(13):
-            b = -B + 0.4 + i * (2 * B - 0.8) / 12
-            m.govde(D(70.4, b - 0.3, 71.2, b + 0.3), 12.6, 15.6, direk)
+    m = Model("Niğde 5 Şubat Stadyumu", e.o, "https://www.sporx.com/nigde-5-subat-sehir-stadi-acildi-SXHBQ1132180SXQ", "2025'te açılan 7.500 kişilik stat. Tribünlerin yeri ve boyu uydudan; koltuklar, katlanır çatı, arka cepheler, çevre duvarı ve ışık direkleri 2025 fotoğraflarından. Yükseklikler yaklaşıktır.", "Stadyum")
+    beton, zar_ = mal(DAM, (196, 194, 188)), mal(DUZ, (238, 239, 239))
+    duvar, acik, celik, koyu = mal(DUZ, (176, 181, 186)), mal(DUZ, (206, 209, 211)), mal(DUZ, (104, 108, 112)), mal(DUZ, (40, 42, 46))
+    beyaz, kirmizi, mavi, sari, siyah = mal(DUZ, (240, 240, 238)), mal(DUZ, (186, 24, 40)), mal(DUZ, (38, 56, 142)), mal(DUZ, (236, 184, 34)), mal(DUZ, (52, 50, 54))
+    yesil = mal(CAM, (58, 84, 84))
+    B, SIRA, DERIN, KAT = 58, 14, 1.58, 0.68  # yarı boy, sıra sayısı, sıranın derinliği ve yükselişi
+    A0 = 48.0
+    for s, harfler in ((1, " NİĞDE "), (-1, "51   51")):
         N = lambda a, b, h: (*e.n(s * a, b), h)
-        m.yuz([N(49, -B - 1, 18.0), N(49, B + 1, 18.0), N(75.5, B + 1, 15.4), N(75.5, -B - 1, 15.4)], cati)
-        m.govde(D(48.8, -B - 1, 49.2, B + 1), 17.3, 18.1, direk)
-        m.kaba.append((D(49, -B - 1, 75.5, B + 1), 15.6, 17.4, cati))
-        m.yuk = max(m.yuk, 18.1)
+        D = lambda a0, b0, a1, b1: e.dik(min(s * a0, s * a1), min(b0, b1), max(s * a0, s * a1), max(b0, b1))
+        U = lambda u: -s * u  # u: sahadan bakana göre soldan sağa
+        m.govde(D(A0, -B, A0 + 0.3, B), 0, 2.3, acik)
+        for i in range(SIRA):
+            m.govde(D(A0 + i * DERIN, -B, A0 + (i + 1) * DERIN + (0.1 if i < SIRA - 1 else 0), B), 0, 1.3 + i * KAT, beton)
+        bolme, mer = 2 * B / 7, 1.7
+        for k in range(7):
+            u0 = -B + k * bolme
+            vip = s < 0 and k in (2, 3, 4)
+            for i in range(SIRA):  # sarı merdiven ve koltuk sıraları
+                z, a = 1.3 + i * KAT, A0 + i * DERIN
+                m.yuz([N(a + 0.02, U(u0 + 0.05), z + 0.06), N(a + 0.02, U(u0 + mer), z + 0.06), N(a + DERIN, U(u0 + mer), z + 0.06 + KAT * 0.9), N(a + DERIN, U(u0 + 0.05), z + 0.06 + KAT * 0.9)], sari)
+                n, harf = 24, harfler[k]
+                en = (bolme - mer) / n
+                renk = []
+                for q in range(n):
+                    r = siyah if vip and (k == 3 or i > 4) else kirmizi
+                    if i == SIRA - 1 or (i >= SIRA - 5 and zar.random() < 0.14 * (i - SIRA + 6)) or zar.random() < 0.04:
+                        r = siyah if vip else mavi
+                    if harf != " " and 3 <= i <= 9 and 7 <= q < 17 and TRIBUN_HARF[harf][9 - i][(q - 7) // 2] == "1":
+                        r = beyaz
+                    renk.append(r)
+                q = 0
+                while q < n:
+                    p = q
+                    while q < n and renk[q] == renk[p]:
+                        q += 1
+                    b0, b1 = U(u0 + mer + p * en), U(u0 + mer + q * en)
+                    m.yuz([N(a + 0.35, b0, z + 0.34), N(a + 0.35, b1, z + 0.34), N(a + 1.1, b1, z + 0.86), N(a + 1.1, b0, z + 0.86)], renk[p])
+        for b in (-B, B):  # tribünün yan duvarları
+            y = b + (0.3 if b > 0 else -0.3)
+            m.govde(D(A0, b, A0 + 8, y), 0, 5.2, acik)
+            m.govde(D(A0 + 8, b, A0 + 16, y), 0, 9.2, acik)
+            m.govde(D(A0 + 16, b, 74.5, y), 0, 12.4, acik)
+        m.govde(D(70.1, -B, 74.5, B), 0, 12.4, duvar)
+        G = 12
+        g = 2 * B / G
+        kar = lambda a, tepe: 14.0 + (74.8 - a) * 0.155 + (2.3 if tepe else 0)  # çatı sahaya doğru yükselir
+        for i in range(G):  # katlanır beyaz örtü: her gözde bir sırt
+            b0, bm, b1 = -B + i * g, -B + (i + 0.5) * g, -B + (i + 1) * g
+            for p, q, tp, tq in ((b0, bm, 0, 1), (bm, b1, 1, 0)):
+                m.yuz([N(49, p, kar(49, tp)), N(49, q, kar(49, tq)), N(75.3, q, kar(75.3, tq)), N(75.3, p, kar(75.3, tp))], zar_)
+            m.yuz([N(74.7, b0, kar(75, 0)), N(74.7, b1, kar(75, 0)), N(74.7, bm, kar(75, 1) - 0.05)], duvar)  # arkadaki gri üçgen
+            serit = lambda P, Q, w=0.16: m.yuz([(P[0], P[1], P[2] - w), (Q[0], Q[1], Q[2] - w), (Q[0], Q[1], Q[2] + w), (P[0], P[1], P[2] + w)], celik)
+            m.govde(D(74.5, b0 - 0.22, 75.0, b0 + 0.22), 0, kar(75, 0), celik)
+            serit(N(75.1, b0, kar(75, 0)), N(75.1, bm, kar(75, 1))), serit(N(75.1, bm, kar(75, 1)), N(75.1, b1, kar(75, 0)))
+            serit(N(75.05, b0, 9.2), N(75.05, bm, 13.9), 0.1), serit(N(75.05, bm, 13.9), N(75.05, b1, 9.2), 0.1)
+            serit(N(49.2, b0, kar(49, 0) - 0.2), N(74.6, b0, kar(75, 0) - 0.2)), serit(N(50, bm, kar(50, 1) - 0.25), N(71, b0, 11.2), 0.13)
+            if i % 2 == 1 or i in (5, 6):  # camlı gözler: altta kapı, üstte pencere
+                m.acik(e.n(s * 74.5, bm), e.yon(s, 0), 0.15, g * 0.72, 3.5, yesil, celik, 0)
+                m.acik(e.n(s * 74.5, bm), e.yon(s, 0), 5.0, g * 0.72, 3.3, yesil, celik, 0)
+            elif i % 4 == 2:
+                m.acik(e.n(s * 74.5, bm), e.yon(s, 0), 0.15, 1.9, 2.4, koyu, celik, 0)
+        m.govde(D(74.5, B - 0.22, 75.0, B + 0.22), 0, kar(75, 0), celik)
+        m.govde(D(74.5, -B, 74.62, B), 4.2, 4.5, acik)
+        m.kaba.append((D(49, -B, 75.3, B), 14.6, 17.6, zar_))
+        m.yuk = max(m.yuk, 20.3)
+        for b in (-20, 20):  # yedek kulübeleri
+            m.govde(D(45.6, b - 5, 47, b + 5), 0.05, 2.1, acik)
+    for s in (-1, 1):  # pistin iki ucunu saran duvar ve üstündeki beyaz kafes
+        n, K = 22, []
+        for i in range(n + 1):
+            t = math.pi * i / n
+            K.append((50.5 * math.cos(t), s * (58 + 36.5 * math.sin(t))))
+        for i, (p, q) in enumerate(zip(K, K[1:])):
+            o = (math.hypot(p[0], p[1] - s * 58), math.hypot(q[0], q[1] - s * 58))
+            dis = lambda v, c: (v[0] * (1 + c / 50), s * 58 + (v[1] - s * 58) * (1 + c / 40))
+            h = [e.n(*p), e.n(*q), e.n(*dis(q, 0.4)), e.n(*dis(p, 0.4))]
+            m.govde(h if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(h, h[1:] + h[:1])) > 0 else h[::-1], 0, 3.1, duvar)
+            P, Q = e.n(*dis(p, 0.2)), e.n(*dis(q, 0.2))
+            bar = lambda X, Y, x, y, w=0.07: m.yuz([(*X, x - w), (*Y, y - w), (*Y, y + w), (*X, x + w)], beyaz)
+            bar(P, Q, 4.95, 4.95, 0.1), bar(P, Q, 3.3, 3.3)
+            O = ((P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2)
+            bar(P, O, 3.2, 4.9), bar(O, Q, 4.9, 3.2)
+    for a, b in ((-60, 68), (60, 68), (-60, -68), (60, -68)):  # dört ışık direği
+        m.donel(e.n(a, b), [(0.55, -1), (0.42, 14), (0.26, 33)], 10, acik)
+        y = math.atan2(-b, -a)
+        d = Eksen(e.n(a, b), math.degrees(y) + e.aci)
+        m.govde(d.dik(-0.1, -2.6, 0.35, 2.6), 30.6, 34.4, acik)
+        for z in (31, 31.9, 32.8, 33.7):
+            k = [d.n(0.42, -2.4), d.n(0.42, 2.4)]
+            m.yuz([(*k[0], z), (*k[1], z), (*k[1], z + 0.55), (*k[0], z + 0.55)], beyaz)
+    m.govde(e.dik(-4.6, 96, 4.6, 96.6), 5.4, 10.6, koyu)  # kuzey uçtaki skor tabelası
+    for a in (-3.4, 3.4):
+        m.govde(e.dik(a - 0.2, 96.1, a + 0.2, 96.5), 0, 5.5, celik)
+    for s in (-1, 1):  # kaleler
+        y = 4 + s * 52.4
+        for a in (-3.66, 3.66):
+            m.govde(e.dik(a - 0.06, y - 0.06, a + 0.06, y + 0.06), 0.05, 2.5, beyaz)
+        m.govde(e.dik(-3.72, y - 0.06, 3.72, y + 0.06), 2.44, 2.56, beyaz)
     return m
 
 

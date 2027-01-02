@@ -57,7 +57,7 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
 ## Elle modellenen cepheler
 
 `araclar/cepheler.json` tek tek modellenen binaları tutar: taban, kat sayısı, sütun sütun pencere-balkon düzeni, renkler ve tabelalar.
-Şimdilik on dört yer var:
+Şimdilik on beş yer var:
 
 - **Derbent kavşağı:** Kardelen, Aşiyan, iki kule ve alt katları, İnanç Apartmanı, UMT, Yerlikaya VIA ve komşuları.
 - **Meydan çevresi:** Niğde Belediyesi, 112, Tarihi Niğdelioğulları, Saffet Öztürk, yeşil iş hanı, Grand Otel, MODA'm, Komten, Uzunkoç İş Merkezi,
@@ -100,6 +100,13 @@ sarı-kahve olan toprak (`araclar/cati/yerrengi.py`). Apartman aralarında çat�
   Yeni hastane bloğu uyduda hâlâ şantiye olduğu için çevresindeki yollar ve kat boyları yaklaşıktır. Defterdarlık'ın yan blokları, hastanenin avluları ve bütün arka cepheler tahmindir.
 - **Kadıoğlu Konağı (1861):** yeri [Wiki Loves Monuments kaydından](https://vikianitlariseviyor.toolforge.org/monuments/Q139425013), taban uydudan; sokağa bakan iki cephesi fotoğraflara göre.
   Sokağın ucundaki dilimli kemerli kapı cephesinin yeri sokak fotoğrafındaki bakıştan çıkarıldı, kesin değildir.
+- **Okullar ve kalan kurumlar:** Şehit Efe Osman Apaydın Anadolu Lisesi, 5 Şubat ve 23 Nisan Havacılar ortaokulları, Selçuk, Mevlana, Nezihe ve Tahsin Kitapçı okulları,
+  Recep Tayyip Erdoğan Anadolu İHL, Halk Eğitimi Merkezi, İl Milli Eğitim (2023'te [eski Endüstri Meslek Lisesi'nin](https://www.borhaber.net/nigde-milli-egitim-mudurlugu-tasinacak) taş binasına taşındı),
+  İŞKUR, Müftülük, İl Tarım ve giriş takı, arkasındaki su kulesi, Çevre ve Şehircilik, İtfaiye, Ticaret ve Sanayi Odası, Nahita Otel, 75. Yıl Spor Salonu.
+  Ön cepheler okul sitelerindeki ve haberlerdeki fotoğraflara, tabanlar uyduya göre. Arka ve yan cepheler tahmindir. Çevre ve Şehircilik (iki küçük fotoğraf), spor salonu
+  (yalnız havadan fotoğraf), 5 Şubat Ortaokulu'nun giriş yeri ve Milli Eğitim'in arkadaki atölyeleri daha az kesindir; her binanın kaydında ayrıca yazar.
+- **5 Şubat Stadyumu** (`anit_modelle.py`, `stat()`): koltuk yazıları, katlanır çatı, cam gözler, çevre duvarı, ışık direkleri ve iki otopark 2025 havadan fotoğraflarına göre;
+  yükseklikler, park çizgisi sayısı ve batı tribünündeki ikinci "51"in yeri yaklaşıktır.
 
 Derbent'te kat, renk ve balkon düzeni Nisan 2026 tarihli Google Sokak Görünümü ekran görüntülerine gözle bakılarak yazıldı; görüntülerin kendisi projede yoktur.
 Meydan çevresi, Codas'ın 22 Nisan 2026'da çekip CC BY-SA 4.0 ile Wikimedia Commons'a koyduğu üç fotoğrafa bakılarak modellendi (fotoğraflar projede yoktur):
