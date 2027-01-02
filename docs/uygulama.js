@@ -3,7 +3,6 @@ import * as maplibregl from './lib/maplibre-gl.mjs';
 import { sehirKatmanlari } from './sehir.js';
 import { Isiklar } from './isik.js';
 import { araziSeyrelt } from './hiz.js';
-import { MAPTILER_ANAHTARI } from './ayar.js';
 
 const $ = (id) => document.getElementById(id);
 const SINIR = [[34.3, 37.7], [35.0, 38.2]];
@@ -13,39 +12,29 @@ const BASLANGIC = { center: [34.6775, 37.9675], zoom: 15.6, pitch: 62, bearing: 
 const GUNDUZ = {
   zemin: '#eee8dd', yesil: '#cbd9b0', tarla: '#e6dfc4', su: '#9cc4d6', yol: '#ffffff', ana: '#f6d9a2', asfalt: '#a5a3a0', kenar: '#cfc4b3',
   yaya: '#cdb79c', yazi: '#443c35', hale: '#fffaf2', alcak: '#e2cfb7', orta: '#d3ae8c', yuksek: '#b9805f',
-  bilinen: '#a8552f', bilinmeyen: '#ddd8cf', foto: '#176b87', gok: '#9fc6e2', ufuk: '#f3eadc', isik: '#ffffff', siddet: 0.4, golge: '#6b5f4c',
+  foto: '#176b87', gok: '#9fc6e2', ufuk: '#f3eadc', isik: '#ffffff', siddet: 0.4, golge: '#6b5f4c',
   anit: { tas: '#dcb878', acik: '#ecd9b0', koyu: '#a98a58', golge: '#6d5436', kubbe: '#7fa18e', kursun: '#98a3ab', alem: '#c9992e', kadran: '#fbfaf5' },
 };
 const GECE = {
   zemin: '#1a2030', yesil: '#1e2f2d', tarla: '#212738', su: '#17364f', yol: '#46506c', ana: '#a37a4a', asfalt: '#343a4d', kenar: '#111623',
   yaya: '#3b435a', yazi: '#e4e0d8', hale: '#141926', alcak: '#3d465f', orta: '#58607c', yuksek: '#8a7f8c',
-  bilinen: '#f0a066', bilinmeyen: '#343c52', foto: '#6cc6e4', gok: '#0c1120', ufuk: '#29304a', isik: '#b9c6ff', siddet: 0.3, golge: '#05070d',
+  foto: '#6cc6e4', gok: '#0c1120', ufuk: '#29304a', isik: '#b9c6ff', siddet: 0.3, golge: '#05070d',
   anit: { tas: '#d79a4e', acik: '#efc27c', koyu: '#8a6136', golge: '#4a3322', kubbe: '#5f8f86', kursun: '#7384a0', alem: '#ffd36b', kadran: '#fff6d8' },
 };
 
 let gece = false;
 let karanlik = 0; // 0 gündüz, 1 gece; oyunda gün batarken arada
-let vurgula = false;
-// Bu cihazda girilen MapTiler anahtarı, ayar.js içindekinin önüne geçer
-const ANAHTAR_YERI = 'maptiler-anahtari';
-let anahtar = MAPTILER_ANAHTARI;
-try { anahtar = localStorage.getItem(ANAHTAR_YERI) || MAPTILER_ANAHTARI; } catch { /* gizli sekme */ }
-// MapTiler fotoğrafı isteğe bağlı: açılmadıkça hiçbir istek gitmez
-const NET_YERI = 'maptiler-acik';
-let netUydu = false;
-try { netUydu = Boolean(anahtar) && localStorage.getItem(NET_YERI) === '1'; } catch { /* gizli sekme */ }
 let uydu = true;
 let sehirHazir = false;
 let hazirKareler = [];
 // Ayrıntılı çizilen karelerde aynı binaların sade kutuları gizlenir
-const ayrintili = () => sehirHazir && !vurgula;
+const ayrintili = () => sehirHazir;
 const uzakSuzgeci = () => ['all', ['has', 'd'], ['!', ['in', ['get', 't'], ['literal', ayrintili() ? hazirKareler : []]]]];
 const renk = () => (gece ? GECE : GUNDUZ);
 
-const binaRengi = (r) => (vurgula
-  ? ['case', ['==', ['get', 'k'], 1], r.bilinen, r.bilinmeyen]
+const binaRengi = (r) => (
   // Gündüz çatının rengi; ayrıntılı çizime geçişte renk değişmesin
-  : gece ? ['interpolate', ['linear'], ['get', 'h'], 3, r.alcak, 12, r.orta, 30, r.yuksek]
+  gece ? ['interpolate', ['linear'], ['get', 'h'], 3, r.alcak, 12, r.orta, 30, r.yuksek]
     : ['to-color', ['concat', '#', ['get', 'c']], r.orta]);
 
 const anitRengi = (r) => (gece ? ['match', ['get', 'm'], 9, r.anit.tas, r.anit.kursun] : ['to-color', ['concat', '#', ['get', 'r']], r.anit.tas]);
@@ -80,14 +69,11 @@ function stil() {
     'fill-extrusion-color': anitRengi(r), 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-vertical-gradient': true,
   };
   const yuvarlak = { 'line-cap': 'round', 'line-join': 'round' };
-  // Uydu açıkken çizim katmanları gizlenir; net görüntüde gölgeler de fotoğraftan gelir
-  const net = uydu && netUydu;
+  // Uydu açıkken çizim katmanları gizlenir
   const gizli = new Set([
     ...(uydu ? ['arazi-ortusu', 'park', 'su', 'dere'] : ['uydu']),
   ]);
-  // Net fotoğrafta yollar zaten görünür; sokak seviyesinde fotoğraf bulanıklaşınca çizim devreye girer
-  const yolSaydam = net ? ['interpolate', ['linear'], ['zoom'], 18, 0, 19.2, 1]
-    : uydu ? ['interpolate', ['linear'], ['zoom'], 13, 0.25, 16, 0.9] : 1;
+  const yolSaydam = uydu ? ['interpolate', ['linear'], ['zoom'], 13, 0.25, 16, 0.9] : 1;
   const s = {
     version: 8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
@@ -123,7 +109,7 @@ function stil() {
         paint: {
           'raster-brightness-max': gece ? 0.35 : 1, 'raster-saturation': gece ? -0.4 : 0,
           // 10 m'lik görüntü yakında bulanıklaşır: zemine karıştır
-          'raster-opacity': net ? ['interpolate', ['linear'], ['zoom'], 18.5, 1, 20, 0.55] : ['interpolate', ['linear'], ['zoom'], 15, 1, 17.5, 0.45],
+          'raster-opacity': ['interpolate', ['linear'], ['zoom'], 15, 1, 17.5, 0.45],
         },
       },
       { id: 'kabartma', type: 'hillshade', source: 'golge', paint: {
@@ -234,9 +220,6 @@ const griye = (c) => karistir(c, karistir('#939ca3', '#1b1f27', karanlik), bulut
 function gokYaz(t) { harita.setSky(Object.fromEntries(Object.entries(arada(iki[0].sky, iki[1].sky, t)).map(([k, v]) => [k, bulut && RENKLI.test(v) ? griye(v) : v]))); if (harita.getLayer('uydu')) { harita.setPaintProperty('uydu', 'raster-brightness-max', (1 - 0.65 * t) * (1 - 0.35 * bulut)); harita.setPaintProperty('uydu', 'raster-saturation', -0.4 * t - 0.45 * bulut * (1 - t)); } }
 
 function uyduKaynagi() {
-  if (netUydu) {
-    return { type: 'raster', tileSize: 512, url: `https://api.maptiler.com/tiles/satellite-v2/tiles.json?key=${encodeURIComponent(anahtar)}` };
-  }
   const [b, g, d, k] = VERI_SINIRI;
   return { type: 'image', url: 'veri/uydu.jpg', coordinates: [[b, k], [d, k], [d, g], [b, g]] };
 }
@@ -293,8 +276,7 @@ async function dokulariAl() {
 }
 Promise.all([dokulariAl(), new Promise((bitti) => { harita.once('style.load', bitti); })]).then(([dokular]) => {
   sehir = sehirKatmanlari({ o: [34.6775, 37.9675], sinir: VERI_SINIRI, dokular }, () => ({
-    gece: karanlik, gorunur: ayrintili(), pus: bulut ? onaltilik(griye(ikiHal(() => ufuk(renk())))) : ikiHal(() => onaltilik(ufuk(renk()))), zemin: !uydu ? 2 : netUydu ? 0 : 1,
-    foto: (uydu && netUydu && harita.getSource('uydu')?.tiles?.[0]) || '',
+    gece: karanlik, gorunur: ayrintili(), pus: bulut ? onaltilik(griye(ikiHal(() => ufuk(renk())))) : ikiHal(() => onaltilik(ufuk(renk()))), zemin: uydu ? 1 : 2, foto: '',
   }), (kareler) => { hazirKareler = kareler; kutulariAyarla(); });
   harita.sehirBekleyen = sehir.bekleyen; // deneme betikleri için
   sehriEkle();
@@ -309,12 +291,6 @@ function duyur(metin) {
 }
 harita.on('error', (e) => {
   console.warn(e.error);
-  if (e.sourceId === 'uydu' && netUydu && [401, 403, 429].includes(e.error?.status)) {
-    netAyarla(false); // anahtar geçersiz ya da aylık kota doldu
-    stiliYenile();
-    duyur(e.error.status === 429 ? 'Bu ayki ücretsiz kota dolmuş, daha az ayrıntılı görüntü gösteriliyor.' : 'MapTiler anahtarı kabul edilmedi. “MapTiler fotoğrafı”ndan kontrol et.');
-    return;
-  }
   if (e.sourceId === 'bina') duyur('Binalar yüklenemedi. Sayfayı yenilemeyi dene.');
   else if (e.sourceId === 'osm') duyur('Yollar yüklenemedi. İnternet bağlantını kontrol et.');
 });
@@ -451,66 +427,20 @@ function stiliYenile() {
   harita.once('styledata', sehriEkle);
   uyduArayuzu();
 }
-function netAyarla(acik) {
-  netUydu = acik && Boolean(anahtar);
-  try { localStorage.setItem(NET_YERI, netUydu ? '1' : ''); } catch { /* gizli sekme: yalnızca bu açılışta geçerli */ }
-}
 function uyduArayuzu() {
   $('uydu').setAttribute('aria-pressed', uydu);
-  $('maptiler').hidden = !(uydu && netUydu);
-  if (uydu && netUydu) $('maptiler').firstElementChild.src = 'https://api.maptiler.com/resources/logo.svg';
-  $('net').hidden = !uydu;
 }
 $('uydu').onclick = () => {
   uydu = !uydu;
   stiliYenile();
 };
 uyduArayuzu();
-// Yürürken sokak görünümü, yukarıdan bakarken uydu
-$('google').onclick = () => {
-  const yer = harita.getCenter();
-  window.open(yuruyor ? googleSokak(yer, harita.getBearing()) : googleUydu(yer), '_blank', 'noopener');
-};
 $('gece').onclick = () => {
   gece = !gece;
   karanlik = Number(gece);
   document.body.classList.toggle('gece', gece);
   $('gece').setAttribute('aria-pressed', gece);
   stiliYenile();
-};
-$('net').onclick = () => {
-  const giris = oge('input', '', { value: anahtar, placeholder: 'Anahtarı yapıştır', autocomplete: 'off', spellcheck: false });
-  giris.setAttribute('aria-label', 'MapTiler anahtarı');
-  const form = oge('form');
-  form.append(giris, oge('button', 'Kaydet', { type: 'submit', id: 'kaydet' }));
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    const yeni = giris.value.trim();
-    anahtar = yeni || MAPTILER_ANAHTARI;
-    netAyarla(true);
-    try { localStorage.setItem(ANAHTAR_YERI, yeni); } catch { duyur('Bu tarayıcı anahtarı saklamıyor, sayfa kapanınca silinir.'); }
-    $('kart').hidden = true;
-    stiliYenile();
-  };
-  const dugme = oge('button', netUydu ? 'Fotoğrafı kapat' : 'Fotoğrafı aç', { type: 'button', id: 'net-ac' });
-  dugme.onclick = () => { netAyarla(!netUydu); $('kart').hidden = true; stiliYenile(); };
-  kart(
-    oge('h2', 'MapTiler uydu fotoğrafı'),
-    oge('p', 'İsteğe bağlı. Açarsan çizilmiş zeminin yerine MapTiler’ın gerçek uydu fotoğrafı gelir ve aylık ücretsiz kotandan harcar.'),
-    anahtar && dugme,
-    oge('p', 'Başka bir anahtar kullanacaksan yapıştır. Yalnızca bu cihazda saklanır; boş kaydedersen silinir.', { className: 'soluk' }),
-    form,
-    bag('Ücretsiz anahtar al', 'https://cloud.maptiler.com/account/keys/'),
-  );
-};
-$('tahmin').onclick = async () => {
-  vurgula = !vurgula;
-  $('tahmin').setAttribute('aria-pressed', vurgula);
-  for (const k of ['binalar', 'binalar-genel', 'binalar-uzak']) harita.setPaintProperty(k, 'fill-extrusion-color', binaRengi(renk()));
-  kutulariAyarla();
-  if (!vurgula) return;
-  const b = await (await fetch('veri/bilgi.json')).json();
-  duyur(`${b.bina.toLocaleString('tr')} binanın ${b.yuksekligi_bilinen} tanesinde kayıtlı yükseklik var (koyu renkli). Diğerleri uydu ölçümü ya da tahmin.`);
 };
 
 /* ---- Arama ---- */
@@ -701,7 +631,6 @@ const araba = arabaKur({
 window.araba = araba;
 $('araba').onclick = () => {
   $('araba').blur();
-  if (vurgula) return duyur('Araba için önce tahmini yükseklikleri kapat.');
   if (yuruyor) yuruyusuBitir();
   sonGidis++;
   araba.basla();

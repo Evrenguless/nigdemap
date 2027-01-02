@@ -48,7 +48,7 @@ Yükseklikler üç kaynağın birleşimidir (`araclar/cati/`: `golgefit.py`, `go
 - **Tahmin (yaklaşık %8'i):** ikisi de yoksa taban alanından ve komşulardan. Kartta tahmin diye yazar.
 
 OpenStreetMap'te kat sayısı yazan binalar (yaklaşık 100) olduğu gibi kalır. Ölçülenler de 1-2 kat şaşabilir; ağaç dibindeki küçük
-yapılarda ve bitişik sıralarda hata daha çoktur. **Bilinen yükseklikler** düğmesi gerçek kat verisi olan binaları gösterir.
+yapılarda ve bitişik sıralarda hata daha çoktur.
 Gölgesi hiç olmayan ve yükseklik verisinde de bulunmayan 940 şekil (saha, branda, beton zemin, araç yığını) bina listesinden çıkarıldı.
 
 Boş arsa, tarla ve avluların yüzeyi de fotoğrafın renginden ayrılır: gri olan beton ya da asfalt, bej olan sıkışmış toprak-çakıl,
@@ -251,15 +251,10 @@ Rakipler, polis, rampalar ve meydan okumalar oyun için uydurulmuştur; yollar v
 ## Uydu zemini
 
 Uydu açık başlar ve `araclar/uydu_zemini.py` ile üretilen Sentinel-2 görüntüsünü (10 m ayrıntı) gösterir.
-MapTiler isteğe bağlıdır ve kapalı başlar; açılmadıkça hiçbir istek gitmez. Gerçek fotoğraf için **MapTiler fotoğrafı**
-düğmesinden aç; gerekirse oraya ücretsiz anahtarını yapıştır. Yapıştırdığın anahtar yalnızca
-o cihazda saklanır. Tüm cihazlar için `docs/ayar.js` dosyasına da yazılabilir; o zaman herkese görünür, bu yüzden MapTiler
-panelinde "Allowed HTTP origins" ile sitenin adresine sınırlanmalı. Aylık kota dolarsa harita kendiliğinden Sentinel-2 görüntüsüne döner.
 
-## Google'da aç
+## Google bağlantıları
 
-Bulunduğun noktayı Google Haritalar'da yeni sekmede açar: yürürken sokak görünümü, yukarıdan bakarken uydu. Bina ve cami
-kartlarında da aynı bağlantılar var; sokak görünümü binanın önündeki yoldan binaya bakarak açılır. Google'dan veri ya da görüntü
+Bina ve cami kartlarında Google Haritalar'ı yeni sekmede açan sokak görünümü ve uydu bağlantıları var; sokak görünümü binanın önündeki yoldan binaya bakarak açılır. Google'dan veri ya da görüntü
 alınmaz: şartları görüntüyü kopyalamayı, modele işlemeyi ve başka bir haritayla aynı ekranda göstermeyi yasaklıyor.
 Tek istisna `araclar/cepheler.json` içindeki Derbent, Bankalar Caddesi, Bor Yolu ve Atatürk Bulvarı binaları ile `araclar/meydanlar.json` ve `araclar/duzeltmeler.json` içindeki Bankalar Caddesi, meydan, Bor Yolu ve Atatürk Bulvarı zemini: bunlar Google Haritalar ekran görüntülerine gözle bakılarak yazıldı.
 
@@ -278,7 +273,6 @@ Tek istisna `araclar/cepheler.json` içindeki Derbent, Bankalar Caddesi, Bor Yol
 | Bina yükseklikleri | 3D-GloBFP (Che ve ark., 2024) | CC BY 4.0 |
 | Çatı renkleri ve uydu zemini | Copernicus Sentinel-2 (2026, işlenmiş) | Kaynak gösterme |
 | Ağaçlar | Meta ve World Resources Institute, High Resolution Canopy Height Maps (2024); kaynak görüntü © 2016 Maxar | CC BY 4.0 |
-| Net uydu zemini (isteğe bağlı) | MapTiler Satellite | Ücretsiz plan: ticari olmayan kullanım, logo zorunlu |
 | Yüzey dokuları | Poly Haven | CC0 (kamu malı) |
 | Sokak fotoğrafları | Panoramax | Fotoğrafa göre (kartta yazar) |
 
